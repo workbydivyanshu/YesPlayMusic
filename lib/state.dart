@@ -15,6 +15,7 @@ import 'l10n/l10n.dart';
 import 'lyrics/lyrics_models.dart' as lm;
 import 'lyrics/lyrics_repository.dart' as lr;
 import 'lyrics/lyrics_providers.dart' as lp;
+import 'music/local/local_index.dart';
 import 'music/local/local_source.dart';
 import 'music/lrc.dart' as lrc;
 import 'cache/audio_cache.dart';
@@ -340,6 +341,14 @@ class AppState extends ChangeNotifier {
   int _scanGen = 0;
   LocalSource? _scanSrc;
 
+  /// 本会话里是否已经完成过一次 [musicFolders] 的磁盘同步。
+  bool _localSynced = false;
+
+  /// 启动时处于插件模式、把首次本地扫描推迟到进入本地模式后再做时置位。
+  bool _localDeferred = false;
+
+  static String _localIndexPath() => p.join(supportDir(), 'local_index.json');
+
   /// 本地音乐要扫描的文件夹，存在 prefs 里；没设置过时用 [defaultMusicFolders]。
   late List<String> musicFolders = [
     for (final x
@@ -347,7 +356,40 @@ class AppState extends ChangeNotifier {
       '$x',
   ];
 
-  /// 加一个音乐文件夹并重新扫描。已经在列表里（或在已有文件夹里面）就不加。
+  /// 启动时先从磁盘缓存水合本地音乐库，再仅在本地模式处于激活状态时跑增量扫描
+  /// （插件模式则推迟磁盘扫描，等需要时再做）。
+  Future<void> initLocalLibrary() async {
+    hydrateLocalLibrary();
+    if (localMode) {
+      _localDeferred = false;
+      await loadLibrary();
+    } else {
+      _localDeferred = true;
+    }
+  }
+
+  /// 同步地从 `local_index.json` 填充 [local] 和书架（如果存在）。
+  @visibleForTesting
+  void hydrateLocalLibrary() {
+    if (local != null || musicFolders.isEmpty) return;
+    final cached = loadLocalIndex(_localIndexPath());
+    if (cached.isEmpty) return;
+    final src = LocalSource(folders: musicFolders, cacheDir: _cacheDir())
+      ..hydrate(cached);
+    if (src.trackCount == 0) return;
+    local = src;
+    sources.add(src);
+    final out = _buildLocalShelf(src);
+    libraryAlbums = out;
+    _libraries.remove('local');
+    if (out.isNotEmpty && !out.any((a) => a.id == shelfId)) {
+      shelfId = out.first.id;
+    }
+    notifyListeners();
+    unawaited(CoverColors.instance.preload(out.map((a) => a.cover)));
+  }
+
+  /// 加一个音乐文件夹并做增量扫描。已经在列表里（或在已有文件夹里面）就不加。
   Future<void> addMusicFolder(String dir) async {
     dir = p.normalize(dir);
     if (musicFolders.any((f) => f == dir || p.isWithin(f, dir))) {
@@ -357,7 +399,7 @@ class AppState extends ChangeNotifier {
     // 新加的文件夹包含了已有的，就把已有的去掉
     musicFolders = [...musicFolders.where((f) => !p.isWithin(dir, f)), dir];
     _savePrefs({'musicFolders': musicFolders});
-    await rescanLibrary();
+    if (await loadLibrary() && !hasLibrary) showToast(L.sourceNoMusicFound);
   }
 
   Future<void> removeMusicFolder(String dir) async {
@@ -366,9 +408,11 @@ class AppState extends ChangeNotifier {
     await loadLibrary();
   }
 
-  /// 空状态里的「重新扫描」：扫完还是空的就提示一下。
+  /// 手动「重新扫描」：强制完整重读标签与封面，扫完还是空的就提示一下。
   Future<void> rescanLibrary() async {
-    if (await loadLibrary() && !hasLibrary) showToast(L.sourceNoMusicFound);
+    if (await loadLibrary(forceFull: true) && !hasLibrary) {
+      showToast(L.sourceNoMusicFound);
+    }
   }
 
   /// 停止正在进行的扫描；音乐库保留扫描前的内容。
@@ -376,14 +420,17 @@ class AppState extends ChangeNotifier {
 
   /// 扫描本地音乐，生成书架；有歌时把播放队列换成第一张专辑（不自动播放）。
   /// 新的调用会取代正在进行的扫描。扫描被取消或被取代时返回 false。
-  Future<bool> loadLibrary({List<String>? folders}) async {
+  Future<bool> loadLibrary({
+    List<String>? folders,
+    bool forceFull = false,
+  }) async {
     final gen = ++_scanGen;
     _scanSrc?.cancelScan();
     scanning = true;
     scanProgress = 0;
     notifyListeners();
     try {
-      return await _scanLocal(folders, gen);
+      return await _scanLocal(folders, gen, forceFull: forceFull);
     } on ScanCancelled {
       return false;
     } finally {
@@ -395,14 +442,54 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<bool> _scanLocal(List<String>? folders, int gen) async {
-    final src = LocalSource(
-      folders: folders ?? musicFolders,
-      cacheDir: _cacheDir(),
-    );
+  List<Album> _buildLocalShelf(LocalSource src) {
+    final found = src.albums;
+    final out = <Album>[];
+    _albumTracks.clear();
+    for (final a in found) {
+      final tracks = src.tracksOfAlbum(a.id);
+      _albumTracks[a.id] = tracks.map(Track.of).toList();
+      out.add(
+        Album(
+          id: a.id,
+          title: a.name,
+          artist: a.artists.map((x) => x.name).join(', '),
+          artistImage: a.artists.firstOrNull?.imageUrl ?? '',
+          cover: a.imageUrl,
+          year: a.year ?? 0,
+          added: DateTime.tryParse(a.added)?.toLocal(),
+          released: DateTime.tryParse(a.released),
+          copyright: a.copyright,
+          // 书脊宽度随曲目数变化，和设计稿的 42~64 区间一致
+          spine: 42 + tracks.length.clamp(0, 22).toDouble(),
+        ),
+      );
+    }
+    out.sort((a, b) {
+      final c = a.artist.toLowerCase().compareTo(b.artist.toLowerCase());
+      return c != 0 ? c : a.year.compareTo(b.year);
+    });
+    return out;
+  }
+
+  Future<bool> _scanLocal(
+    List<String>? folders,
+    int gen, {
+    bool forceFull = false,
+  }) async {
+    final customFolders = folders != null;
+    final targetFolders = folders ?? musicFolders;
+    final prevEntries = (local != null && local!.entries.isNotEmpty)
+        ? local!.entries
+        : (customFolders
+              ? const <LocalEntry>[]
+              : loadLocalIndex(_localIndexPath()));
+    final src = LocalSource(folders: targetFolders, cacheDir: _cacheDir());
     _scanSrc = src;
     final sinceNotify = Stopwatch()..start();
     await src.scan(
+      cached: prevEntries,
+      forceFull: forceFull,
       onProgress: (n) {
         scanProgress = n;
         // 每个文件都重建界面太浪费，200ms 通知一次。
@@ -413,10 +500,32 @@ class AppState extends ChangeNotifier {
       },
     );
     if (gen != _scanGen) return false;
+    if (!customFolders) _localSynced = true;
+
+    final entriesUnchanged =
+        local != null && sameLocalEntries(local!.entries, src.entries);
+    if (!customFolders &&
+        (forceFull ||
+            !sameLocalEntries(prevEntries, src.entries) ||
+            !File(_localIndexPath()).existsSync())) {
+      try {
+        saveLocalIndex(_localIndexPath(), src.entries);
+      } catch (e) {
+        debugPrint('local_index: $e');
+      }
+    }
+
+    final unreadableUnchanged = listEquals(unreadableFolders, src.unreadable);
     unreadableFolders = src.unreadable;
     if (src.unreadable.isNotEmpty) {
       showToast(L.sourceFoldersUnreadable(src.unreadable.length));
     }
+
+    // 增量扫描后什么都没变：保留已水合的书架，不重建界面。
+    if (!forceFull && entriesUnchanged && unreadableUnchanged) {
+      return true;
+    }
+
     if (local != null) await sources.remove(local!.id);
     local = src;
     sources.add(src);
@@ -432,33 +541,7 @@ class AppState extends ChangeNotifier {
       unawaited(_loadLyrics(current));
     }
 
-    final home = await src.home();
-    final found = home.sections.expand((s) => s.albums).toList();
-    final out = <Album>[];
-    _albumTracks.clear();
-    for (final a in found) {
-      final page = await src.album(a.id);
-      _albumTracks[a.id] = page.tracks.map(Track.of).toList();
-      out.add(
-        Album(
-          id: a.id,
-          title: a.name,
-          artist: a.artists.map((x) => x.name).join(', '),
-          artistImage: a.artists.firstOrNull?.imageUrl ?? '',
-          cover: a.imageUrl,
-          year: a.year ?? 0,
-          added: DateTime.tryParse(a.added)?.toLocal(),
-          released: DateTime.tryParse(a.released),
-          copyright: a.copyright,
-          // 书脊宽度随曲目数变化，和设计稿的 42~64 区间一致
-          spine: 42 + page.tracks.length.clamp(0, 22).toDouble(),
-        ),
-      );
-    }
-    out.sort((a, b) {
-      final c = a.artist.toLowerCase().compareTo(b.artist.toLowerCase());
-      return c != 0 ? c : a.year.compareTo(b.year);
-    });
+    final out = _buildLocalShelf(src);
     if (gen != _scanGen) return false;
     libraryAlbums = out;
     _libraries.remove('local');
@@ -611,6 +694,10 @@ class AppState extends ChangeNotifier {
       pluginsLoaded = true;
       _pickStart();
       _schedulePluginUpdates();
+      if (localMode && _localDeferred && !_localSynced && !scanning) {
+        _localDeferred = false;
+        unawaited(loadLibrary());
+      }
     }
     _leaveMissingTabs();
     _direct.clear();
@@ -1104,6 +1191,10 @@ class AppState extends ChangeNotifier {
     clearQueue();
     _scheduleRefresh();
     _resetToStart();
+    if (id == 'local' && _localDeferred && !_localSynced && !scanning) {
+      _localDeferred = false;
+      unawaited(loadLibrary());
+    }
     notifyListeners();
   }
 
@@ -4027,6 +4118,8 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _scanGen++;
+    _scanSrc?.cancelScan();
     _pluginGen++; // 正在自动重启的插件不再放回来
     mcp.stop(notify: false);
     _trimTimer?.cancel();

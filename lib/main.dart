@@ -91,7 +91,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
     _notifications.attach();
     // 窗口回到前台时重取音乐库（可能在官方客户端里刚喜欢了歌）
     _lifecycle = AppLifecycleListener(onResume: state.onAppResume);
-    state.loadLibrary();
+    state.initLocalLibrary();
     state.loadPlugins();
     state.startMcpIfEnabled();
     Updater.instance.start();

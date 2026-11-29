@@ -58,14 +58,20 @@ class LocalEntry {
     required this.durationMs,
     required this.cover,
     required this.modified,
-  });
+    this.size = 0,
+    String? tagAlbumArtist,
+  }) : tagAlbumArtist = tagAlbumArtist ?? albumArtist;
 
   final String path, title, album, cover;
+
+  /// 文件标签里原始的专辑艺人（没有就是空）。和 [albumArtist] 分开保存，
+  /// 这样增量扫描后 [_fillAlbumArtists] 能干净地重新推断兜底值。
+  final String tagAlbumArtist;
 
   /// 标签里没写时，扫描结束后由 [_fillAlbumArtists] 补上。
   String albumArtist;
   final List<String> artists;
-  final int year, disc, number, durationMs;
+  final int year, disc, number, durationMs, size;
   final DateTime modified;
 }
 
@@ -122,42 +128,99 @@ class LocalSource extends Source {
   /// 上一次 [scan] 因为读不了或卡住而跳过的文件夹。
   List<String> unreadable = const [];
 
+  /// 上一次 [scan] 里真正解析了音频标签的文件数（缓存未命中）。
+  int lastScanParsedCount = 0;
+
   /// 停止正在进行的 [scan]：它会抛 [ScanCancelled]，索引保持原样。
   void cancelScan() {
     if (!_cancel.isCompleted) _cancel.complete();
   }
 
+  /// 用持久化的条目填充内存索引，只保留属于 [folders] 的条目，不触碰磁盘。
+  void hydrate(Iterable<LocalEntry> entries) {
+    final roots = {for (final f in folders) p.normalize(f)};
+    final seen = <String>{};
+    final list = <LocalEntry>[];
+    for (final e in entries) {
+      final path = p.normalize(e.path);
+      if (!roots.any((r) => path == r || p.isWithin(r, path))) continue;
+      if (!seen.add(path)) continue;
+      list.add(_cloneEntry(e, path: path));
+    }
+    _fillAlbumArtists(list);
+    _index(list);
+  }
+
+  /// 同步的专辑列表，按名称排序，用于快速水合书架。
+  List<Album> get albums =>
+      _albums(_entries)..sort((a, b) => fold(a.name).compareTo(fold(b.name)));
+
+  /// 同步返回某专辑 id 的曲目列表。
+  List<Track> tracksOfAlbum(String id) => [
+    for (final e in _byAlbum[id] ?? const <LocalEntry>[]) track(e),
+  ];
+
   /// 重新扫描所有文件夹。读标签是同步 IO，所以每个文件夹都在自己的后台
   /// isolate 里跑。失败或 [stall] 内没有进展的文件夹会被跳过并记入
-  /// [unreadable]，其余仍会进入索引。[onProgress] 收到已读取的文件数。
+  /// [unreadable]；若 [cached] 里有该文件夹的条目则保留它们。
+  /// [forceFull] 为 false 时，路径、mtime、size 和封面都没变的文件复用 [cached]。
+  /// [onProgress] 收到已处理的文件数。
   Future<void> scan({
     void Function(int files)? onProgress,
     Duration stall = stallTimeout,
+    Iterable<LocalEntry> cached = const [],
+    bool forceFull = false,
   }) async {
     final folders = {for (final f in this.folders) p.normalize(f)};
+    final cachedList = cached.toList();
+    final folderCaches = <String, Map<String, LocalEntry>>{
+      for (final folder in folders)
+        folder: {
+          for (final e in cachedList)
+            if (p.normalize(e.path) == folder ||
+                p.isWithin(folder, p.normalize(e.path)))
+              p.normalize(e.path): _cloneEntry(e, path: p.normalize(e.path)),
+        },
+    };
     var done = 0;
     final results = await Future.wait([
       for (final folder in folders)
-        _scanFolder(folder, cacheDir, stall, _cancel.future, () {
-          onProgress?.call(++done);
-        }),
+        _scanFolder(
+          folder,
+          cacheDir,
+          forceFull ? const {} : folderCaches[folder]!,
+          stall,
+          _cancel.future,
+          () {
+            onProgress?.call(++done);
+          },
+        ),
     ]);
     if (_cancel.isCompleted) throw ScanCancelled();
     final failed = <String>[];
     final seen = <String>{};
     final list = <LocalEntry>[];
+    var parsed = 0;
     for (final (i, folder) in folders.indexed) {
       final r = results[i];
       if (r == null) {
         failed.add(folder);
+        // 暂时读不了的文件夹（比如断开的硬盘）保留缓存条目。
+        final retained = folderCaches[folder]!.values.toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
+        for (final e in retained) {
+          if (seen.add(e.path)) list.add(_cloneEntry(e));
+        }
         continue;
       }
-      for (final e in r) {
+      parsed += r.parsedCount;
+      for (final e in r.entries) {
         if (seen.add(e.path)) list.add(e);
       }
     }
     _fillAlbumArtists(list);
     unreadable = failed;
+    lastScanParsedCount = parsed;
     _index(list);
   }
 
@@ -475,24 +538,26 @@ class ScanCancelled implements Exception {}
 
 /// worker → 主 isolate：扫描完成的文件夹。
 class _Done {
-  const _Done(this.entries);
+  const _Done(this.entries, this.parsedCount);
   final List<LocalEntry> entries;
+  final int parsedCount;
 }
 
 /// 在自己的 isolate 里扫描一个文件夹。失败或 [stall] 内没有进展时返回 null；
 /// 这时会杀掉 isolate，因为阻塞在 IO 上的调用没法用别的方式打断。
-Future<List<LocalEntry>?> _scanFolder(
+Future<_Done?> _scanFolder(
   String folder,
   String cacheDir,
+  Map<String, LocalEntry> cached,
   Duration stall,
   Future<void> cancel,
   void Function() onFile,
 ) async {
   final port = ReceivePort();
-  final result = Completer<List<LocalEntry>?>();
+  final result = Completer<_Done?>();
   Isolate? iso;
   Timer? watchdog;
-  void finish(List<LocalEntry>? r) {
+  void finish(_Done? r) {
     if (result.isCompleted) return;
     watchdog?.cancel();
     port.close();
@@ -509,8 +574,8 @@ Future<List<LocalEntry>?> _scanFolder(
   arm();
   port.listen((msg) {
     switch (msg) {
-      case _Done(:final entries):
-        finish(entries);
+      case final _Done done:
+        finish(done);
       case 1:
         onFile();
         arm();
@@ -523,7 +588,7 @@ Future<List<LocalEntry>?> _scanFolder(
   try {
     iso = await Isolate.spawn(
       _folderWorker,
-      (port.sendPort, folder, cacheDir),
+      (port.sendPort, folder, cacheDir, cached),
       onError: port.sendPort,
       onExit: port.sendPort,
     );
@@ -534,29 +599,39 @@ Future<List<LocalEntry>?> _scanFolder(
   return result.future;
 }
 
-/// 在 worker isolate 里运行。每列一个目录发 0，每读一个文件发 1
+/// 在 worker isolate 里运行。每列一个目录发 0，每处理一个文件发 1
 /// （两者都会重置看门狗），最后用 [_Done] 带上所有识别到的音频文件。读不出
 /// 标签的文件也收录，用文件名兜底。
-void _folderWorker((SendPort, String, String) args) {
-  final (out, folder, cacheDir) = args;
+void _folderWorker((SendPort, String, String, Map<String, LocalEntry>) args) {
+  final (out, folder, cacheDir, cached) = args;
   final root = Directory(folder);
   // 文件夹不存在（比如没插上的移动硬盘或默认目录不存在）就当空的。
-  if (!root.existsSync()) return out.send(const _Done([]));
+  if (!root.existsSync()) return out.send(const _Done([], 0));
   final files = <File>[];
   _walk(root, files, () => out.send(0), isRoot: true);
   files.sort((a, b) => a.path.compareTo(b.path));
   final folderCovers = <String, String>{};
   final tagCovers = <String, String>{}; // 专辑键 → 已提取的封面
   final entries = <LocalEntry>[];
+  var parsedCount = 0;
   for (final f in files) {
     final path = p.normalize(f.absolute.path);
-    entries.add(_entry(f, path, cacheDir, folderCovers, tagCovers));
+    final (entry, parsed) = _entry(
+      f,
+      path,
+      cacheDir,
+      folderCovers,
+      tagCovers,
+      cached[path],
+    );
+    if (parsed) parsedCount++;
+    entries.add(entry);
     out.send(1);
   }
-  out.send(_Done(entries));
+  out.send(_Done(entries, parsedCount));
 }
 
-/// 收集 [dir] 下的音频文件。读不了的子文件夹跳过；根目录读不了则抛出。
+/// 收集 [dir] 下的音频文件。隐藏子目录和读不了的子文件夹跳过；根目录读不了则抛出。
 void _walk(
   Directory dir,
   List<File> out,
@@ -573,7 +648,9 @@ void _walk(
   onDir();
   for (final e in items) {
     if (e is Directory) {
-      _walk(e, out, onDir);
+      if (!p.basename(e.path).startsWith('.')) {
+        _walk(e, out, onDir);
+      }
     } else if (e is File &&
         audioTypes.containsKey(p.extension(e.path).toLowerCase()) &&
         // macOS 资源分叉文件
@@ -597,11 +674,30 @@ final _discFolder = RegExp(r'^(?:cd|disc|disk)\s*(\d+)$', caseSensitive: false);
 /// 这样多碟专辑不会被拆开。
 String albumDir(String path) => _albumLocation(p.dirname(path)).folder;
 
+LocalEntry _cloneEntry(LocalEntry e, {String? path, String? cover}) =>
+    LocalEntry(
+      path: path ?? e.path,
+      title: e.title,
+      artists: List.of(e.artists),
+      album: e.album,
+      albumArtist: e.tagAlbumArtist,
+      tagAlbumArtist: e.tagAlbumArtist,
+      year: e.year,
+      disc: e.disc,
+      number: e.number,
+      durationMs: e.durationMs,
+      cover: cover ?? e.cover,
+      modified: e.modified,
+      size: e.size,
+    );
+
 /// 标签里缺专辑艺人时，先继承同文件夹 + 同专辑名里唯一明确的专辑艺人标签，
 /// 这样部分标注的专辑不会被拆开；否则取未标注曲目里出现最多的艺人，让合辑保持完整。
 void _fillAlbumArtists(List<LocalEntry> entries) {
   final groups = <(String, String), List<LocalEntry>>{};
   for (final e in entries) {
+    // 先复位成标签里的原始值，再重新推断，这样增量扫描后合辑的专辑艺人能干净地重算。
+    e.albumArtist = e.tagAlbumArtist;
     if (e.album.isEmpty) continue;
     (groups[(albumDir(e.path), fold(e.album))] ??= []).add(e);
   }
@@ -653,13 +749,40 @@ tags.AudioMetadata _readScanMetadata(File file) {
   return tags.readMetadata(file, getImage: true);
 }
 
-LocalEntry _entry(
+(LocalEntry, bool) _entry(
   File f,
   String path,
   String cacheDir,
   Map<String, String> folderCovers,
   Map<String, String> tagCovers,
+  LocalEntry? cached,
 ) {
+  final stat = f.statSync();
+  final dir = p.dirname(path);
+  final (folder: albumFolder, disc: folderDisc) = _albumLocation(dir);
+  String coverIn(String folder) =>
+      folderCovers.putIfAbsent(folder, () => _folderCover(folder));
+  var folderCover = coverIn(dir);
+  // 唱片子文件夹（CD1、Disc 2 等）自己没有封面时，退回专辑文件夹的封面。
+  if (folderCover.isEmpty && albumFolder != dir) {
+    folderCover = coverIn(albumFolder);
+  }
+
+  if (cached != null &&
+      cached.modified.millisecondsSinceEpoch ==
+          stat.modified.millisecondsSinceEpoch &&
+      cached.size == stat.size) {
+    if (folderCover.isNotEmpty) {
+      // 文件夹封面始终优先于内嵌封面，所以无需重读标签。
+      return (_cloneEntry(cached, path: path, cover: folderCover), false);
+    }
+    if (cached.cover.isEmpty ||
+        (p.isWithin(cacheDir, cached.cover) &&
+            File(cached.cover).existsSync())) {
+      return (_cloneEntry(cached, path: path), false);
+    }
+  }
+
   tags.AudioMetadata? m;
   try {
     m = _readScanMetadata(f);
@@ -682,31 +805,31 @@ LocalEntry _entry(
   final isMp3 = p.extension(path).toLowerCase() == '.mp3';
   final duration = (isMp3 ? infoHeaderDuration(f) : null) ?? m?.duration;
 
-  final dir = p.dirname(path);
-  final (folder: albumFolder, disc: folderDisc) = _albumLocation(dir);
-  String coverIn(String folder) =>
-      folderCovers.putIfAbsent(folder, () => _folderCover(folder));
-  var cover = coverIn(dir);
-  // 唱片子文件夹（CD1、Disc 2 等）自己没有封面时，退回专辑文件夹的封面。
-  if (cover.isEmpty && albumFolder != dir) cover = coverIn(albumFolder);
+  var cover = folderCover;
   if (cover.isEmpty && m != null && m.pictures.isNotEmpty) {
     // 专辑艺人此时可能还没确定，按文件夹 + 专辑名去重。
     final key = album.isEmpty ? path : '$albumFolder\x01${fold(album)}';
     cover = tagCovers[key] ??= _saveCover(m.pictures, key, cacheDir);
   }
 
-  return LocalEntry(
-    path: path,
-    title: title,
-    artists: artists,
-    album: album,
-    albumArtist: album.isEmpty ? '' : albumArtist,
-    year: m?.year?.year ?? 0,
-    disc: m?.discNumber ?? folderDisc ?? 0,
-    number: m?.trackNumber ?? 0,
-    durationMs: duration?.inMilliseconds ?? 0,
-    cover: cover,
-    modified: f.statSync().modified,
+  final rawAlbumArtist = album.isEmpty ? '' : albumArtist;
+  return (
+    LocalEntry(
+      path: path,
+      title: title,
+      artists: artists,
+      album: album,
+      albumArtist: rawAlbumArtist,
+      tagAlbumArtist: rawAlbumArtist,
+      year: m?.year?.year ?? 0,
+      disc: m?.discNumber ?? folderDisc ?? 0,
+      number: m?.trackNumber ?? 0,
+      durationMs: duration?.inMilliseconds ?? 0,
+      cover: cover,
+      modified: stat.modified,
+      size: stat.size,
+    ),
+    true,
   );
 }
 
