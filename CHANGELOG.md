@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Improvements & Fixes
+
+- Remember the window's position and size across restarts (maximized, full-screen and minimized states don't overwrite it). If its monitor is gone, the resolution shrank or the window ended up off-screen, it moves back onto the primary monitor and shrinks to fit.
+
 ## [3.0.4] - 2026-11-25
 
 ### Improvements & Fixes
