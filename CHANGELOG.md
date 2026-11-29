@@ -5,9 +5,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Improvements & Fixes
+## [3.0.6] - 2026-11-29
 
-- Remember the window's position and size across restarts (maximized, full-screen and minimized states don't overwrite it). If its monitor is gone, the resolution shrank or the window ended up off-screen, it moves back onto the primary monitor and shrinks to fit.
+### Features & Enhancements
+
+- **Live Capsule Spectrum & Frame Clock**: Added native CoreAudio/WASAPI audio tap + shared C DSP analyzer (`native/audio_tap.c`, `native/spectrum.{h,c}`), macOS menu bar `Spectrum.swift`, shared 60 Hz `FrameClock` pausing automatically when hidden, repaint boundary isolation in shell/mini-player, and smooth playing-bar animations.
+- **Customizable Keyboard & Global Shortcuts**: Added customizable in-app and global shortcuts (`ShortcutsTab` in Settings) with conflict resolution popover, hotkey capture, and native handlers across Windows (`WM_HOTKEY`), macOS (`Carbon.HIToolbox`), and Linux (`yesplaymusic/hotkeys` channel).
+- **Persistent Local Library Index**: Persisted local library metadata in `local_index.json` for instant startup hydration with incremental scan validation (modified timestamp + file size) and `rescan_local_library` MCP force-full trigger.
+- **Unified Cross-Platform Window Placement**: Shared pure-C window placement engine (`native/window_placement.h`) across Linux, Windows, and macOS persisting `window.json` (debounced 500 ms), ignoring maximized/fullscreen/minimized/tiled states, and recovering cleanly onto the primary monitor on display changes while keeping Linux short-display height limits.
+- **Dynamic Scroll Edge Fades & Visual Polish**: Applied smooth dynamic `ScrollEdgeFade` fades across 14+ views, aligned the library year scrubber indicator to the top tick, centered hero & artist bubble layout, prevented plugin startup source flashes, and cached cover-art color extraction (`CoverColors`) with startup image eviction guard.
+- **Default Library Tab, Plugin Playlist Saving & Search Tabs**: Added default library tab preference (`Settings → General`), playlist saving support for plugin sources, dynamic capability-filtered search tabs, and persisted 3-state `RepeatMode` (`off` / `all` / `one`) across `player.json` and MCP tools.
+- **Taskbar Controls & Track Notifications**: Added Windows taskbar thumbnail toolbar media buttons + AppUserModelID (`0xTangerine.YesPlayMusic`) identity registration, plus cross-platform debounced track-change notifications with downscaled artwork on Linux (D-Bus), macOS (`UserNotifications`), and Windows.
+- **Plain Lyrics & Stability Hardening**: Retained track header and lyrics control dialog access when displaying plain lyrics with forced synced-race reset on switch; hardened playback restart generation tokens, UTF-16 sidecar `.lrc` decoding, localized count formatting, and MCP artwork data URIs.
+
+## [3.0.5] - 2026-11-26
+
+### Features & Enhancements
+
+- **Playback & Lyrics Engine**: Added space-separated millisecond LRC timestamp parsing, stable `mergeSort` candidate ordering, intro lyric prelude dimming, mpv `sub-auto=no` subtitle suppression, and gapless duplicate queue cleanup.
+- **Local Scanner & Metadata**: Added CBR MP3 LAME/Xing info duration parsing, uppercase `.LRC`/`.TXT` sidecar matching, split `TPE1`/`TPE2` album-artist inheritance, and multi-disc cover fallback.
+- **Platform & UI**: Added Windows System Media Transport Controls (SMTC) with early `WM_CLOSE` hide-to-tray interception and downscaled artwork, album header avatar, mini-player clearance, shelf spines, and dual repository buttons in `Settings → About`.
 
 ## [3.0.4] - 2026-11-25
 
@@ -75,7 +92,9 @@ Initial release of YesPlayMusic rewritten in Flutter.
 - Local logging: diagnostic logs written to local storage, accessible in Settings → About.
 - Anonymous analytics: opt-out usage statistics in Settings → About.
 
-[Unreleased]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.4...HEAD
+[Unreleased]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.6...HEAD
+[3.0.6]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.5...v3.0.6
+[3.0.5]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.4...v3.0.5
 [3.0.4]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.3...v3.0.4
 [3.0.1]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/workbydivyanshu/YesPlayMusic/releases/tag/v3.0.0

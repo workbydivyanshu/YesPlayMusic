@@ -11,8 +11,8 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 ## 1. Upstream Sync Protocol
 
 1. **Baseline Marker**:
-   - The current reviewed upstream baseline marker is **`1778b57`**.
-   - The upstream sync through `23539c5` (including Intel Mac, Windows title bar, notch mini-player, and Release.xcconfig architecture fix) is fully reviewed and shipped. Start the next sync from `23539c5`.
+   - The current reviewed upstream baseline marker is **`6b574b3`** (all approved `upstream/main` commits through `6b574b3` synced across Waves 12–14; Chinese Pinyin sort `a42293d` intentionally excluded).
+   - Start the next upstream sync review from `6b574b3`.
 2. **Commit Triage Matrix**:
    - **SKIP (Unconditional)**:
      - Telemetry & analytics (e.g. `lib/analytics.dart`, GA4 tokens, external tracking endpoints).
@@ -30,7 +30,7 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
    - All ports and new features land on the **`mainline` branch first**.
    - Verification gate:
      - `flutter analyze --no-fatal-infos` (0 issues).
-     - `flutter test` (all tests passing, currently 291+).
+     - `flutter test --exclude-tags=live` (all tests passing, currently 601+).
      - `readelf -d` on Linux runner verifying `libgcc_s.so.1` precedes `libflutter_linux_gtk.so`.
      - Standalone AppImage build and packaging verification.
    - Fast-forward merge `mainline` → `main`.
@@ -53,7 +53,7 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
   - Per-track persistent timing offsets (`lyricsOffsets` in `prefs.json`) and Now Playing lyrics control popover must be maintained.
 * **Linux Platform Native Citizenship**:
   - Runner CMake: `--no-as-needed,-lgcc_s` linker options must precede `flutter_linux_gtk` in `linux/runner/CMakeLists.txt` to prevent LuaJIT/libmpv SIGSEGV.
-  - Window state: JSON persistence in `~/.config/yesplaymusic/window_state.json` with 500ms debounce, destroy cleanup, and display workarea clamping via GTK monitor API.
+  - Window placement: unified pure-C placement rules in `native/window_placement.h` persisting `window.json` (`g_get_user_data_dir()/YesPlayMusic/window.json`) with 500ms debounce, maximized/fullscreen/minimized/tiled skip, multi-monitor clamping, and Linux short-display height limits.
   - Packaging: AppImage packaged with relative library symlinks, `${LD_LIBRARY_PATH:-}` safe wrapper expansion, and installed to `~/Applications/YesPlayMusic-<version>-x86_64.AppImage`.
 
 ---
@@ -75,6 +75,9 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 | **Wave 09** | `96b11e0`, `17eb5c0`, `1f2278b`, `a1dd7ad` | Windows custom title bar, macOS Intel x64 support + per-arch updater, Dynamic Island notch mini-player & unified waveform, Release.xcconfig arm64e fix (342 tests) |
 | **Wave 10** | `6676633`, `95d268b`, `1c9c0db`, `abf2152`, `c5b7157`, `c0e635e`, `54a6ab6` (7 audited, clean); `c660b56`, `2982e6c`, `bcbcfd4` (new) | Upstream audit of 7 landed commits (all clean), media-keys platform gating, artist on-demand discography cards, LRC offset tags applied anywhere — analyze 0 issues, 351 tests passing, Linux build + AppImage verified |
 | **Wave 11** | `078998b`, `67a25b2`, `2781119`, `a28b20e`, `7b7d6ef`, `6190b8c`, `08db255`, `628f53b`, `172d4c9` | Queue relaunch order & distinct repeated entries, engine duration fallback + unified seek, local lyrics cache rescan, disc subfolder cover inheritance, enhanced LRC prefix text + nearest translation cue, MCP search truncation indicator, equalizer wheel/trackpad isolation, library song-list year rail via ValueNotifier, playlist card refresh + self-exclusion — analyze 0 issues, 381 tests passing |
+| **Wave 12** | `c2d614c`, `1c580c5`, `d49b649`, `c5d12d7`, `57aff4c`, `7fccf1e`, `39256a5` | Space-separated LRC milliseconds, stable search mergeSort, prelude dimming, mpv `sub-auto=no`, gapless cleanup, dual About buttons, MP3 LAME duration & uppercase sidecars, TPE1/TPE2 split, multi-disc fallback, album header avatar, mini-player clearance, shelf spines, Windows SMTC + early hide-to-tray, plain-lyrics controls & forced synced race |
+| **Wave 13** | `dae347b`, `6ffb279`, `9c7b07a`, `1e82515` | Playback restart guard, UTF-16 sidecar `.lrc`, localized count formatting & MCP artwork data URIs, artist bubble & centered hero layout, short-display Linux height cap, default library tab setting, plugin playlist saving, cached cover-art colors & startup image eviction fix, Windows taskbar media buttons + AUMID identity, cross-platform track notifications, dynamic `ScrollEdgeFade` across 14+ views (497 passed) |
+| **Wave 14** | `c0b60fa`, `d43c4bc`, `e5c87b4`, `7de7510`, `e434d74` | Year scrubber top-tick alignment, 3-state `RepeatMode` persistence (`player.json`/MCP), plugin startup flash fix, dynamic capability-filtered search tabs, persistent `local_index.json` + incremental scan, customizable in-app/global shortcuts (`ShortcutsTab` + Win/macOS/Linux handlers), live 6-band capsule spectrum (`audio_tap.c`/`spectrum.{h,c}`/`Spectrum.swift`), shared 60 Hz `FrameClock` & repaint isolation, unified C `native/window_placement.h` across all runners — analyze 0 issues, 601 passed (1 skipped) |
 
 ---
 
@@ -84,15 +87,15 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 # 1. Static analysis (must be 0 issues)
 flutter analyze --no-fatal-infos
 
-# 2. Automated test suite (all 291+ tests must pass)
-flutter test
+# 2. Automated test suite (all 601+ tests must pass)
+flutter test --exclude-tags=live
 
 # 3. Release build verification
-flutter build linux --release
+flutter build linux --release --build-name 3.0.6 --build-number 30600
 
 # 4. AppImage packaging & local installation
-bash linux/packaging/build_appimage.sh build/linux/x64/release/bundle dist 3.0.1
-cp dist/YesPlayMusic-3.0.0-x86_64.AppImage ~/Applications/YesPlayMusic-3.0.1-x86_64.AppImage.new
-chmod +x ~/Applications/YesPlayMusic-3.0.1-x86_64.AppImage.new
-mv -f ~/Applications/YesPlayMusic-3.0.1-x86_64.AppImage.new ~/Applications/YesPlayMusic-3.0.1-x86_64.AppImage
+VERSION=3.0.6 ./linux/packaging/build_appimage.sh
+cp dist/YesPlayMusic-3.0.6-x86_64.AppImage ~/Applications/YesPlayMusic-3.0.6-x86_64.AppImage.new
+chmod +x ~/Applications/YesPlayMusic-3.0.6-x86_64.AppImage.new
+mv -f ~/Applications/YesPlayMusic-3.0.6-x86_64.AppImage.new ~/Applications/YesPlayMusic-3.0.6-x86_64.AppImage
 ```
