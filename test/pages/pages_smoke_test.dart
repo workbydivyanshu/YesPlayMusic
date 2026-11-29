@@ -4,25 +4,33 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:path/path.dart' as p;
+import 'package:yesplaymusic/data.dart';
 import 'package:yesplaymusic/l10n/l10n.dart';
 import 'package:yesplaymusic/music/eq.dart';
+import 'package:yesplaymusic/music/models.dart' as m;
 import 'package:yesplaymusic/pages/settings.dart';
 import 'package:yesplaymusic/shell.dart';
 import 'package:yesplaymusic/state.dart';
 import 'package:yesplaymusic/theme.dart';
 import 'package:yesplaymusic/ui/tap.dart';
+import 'package:yesplaymusic/ui/toggle.dart';
 
 import '../music/local_source_test.dart' show wav;
 
-Widget appFor(AppState state, {Widget child = const Shell()}) => WidgetsApp(
+Widget appFor(
+  AppState state, {
+  Widget child = const Shell(),
+  Locale locale = const Locale('zh'),
+}) => WidgetsApp(
   color: const Color(0xFF0B0B0D),
-  locale: const Locale('zh'),
+  locale: locale,
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: const [
     AppLocalizations.delegate,
@@ -97,14 +105,34 @@ void main() {
   Future<void> boot(
     WidgetTester t, {
     double width = 1280,
+    double height = 800,
     Widget child = const Shell(),
+    Locale locale = const Locale('zh'),
   }) async {
-    t.view.physicalSize = Size(width, 800);
+    t.view.physicalSize = Size(width, height);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(appFor(app, child: child));
+    await t.pumpWidget(appFor(app, child: child, locale: locale));
     await _frames(t);
   }
+
+  testWidgets('library mini-player fits in a short Linux window', (t) async {
+    app.queue = [
+      Track.of(const m.Track(id: 'fixture', source: 'local', name: 'Track')),
+    ];
+    app.open('/library/albums');
+    await boot(t, height: 640);
+
+    final play = find.descendant(
+      of: find.byType(MiniPlayer),
+      matching: find.byWidgetPredicate(
+        (w) => w is Tap && w.tip == L.actionPlay,
+      ),
+    );
+    expect(t.takeException(), isNull);
+    expect(play.hitTestable(), findsOneWidget);
+    expect(t.getBottomRight(play).dy, lessThanOrEqualTo(640));
+  });
 
   for (final route in [
     'home',
@@ -140,8 +168,8 @@ void main() {
   });
 
   // 设置页的每个标签页。
-  // 最小窗口（1280）下「通用」「快捷键」「MCP」两列 512 固定宽放不下，溢出 160px，
-  // 要先定设计怎么收窄；这里先用 1440 宽测，最小窗口那条见下面 skip 的测试。
+  // 「通用」已能在最小窗口（1280）放下；「快捷键」「MCP」两列仍放不下，
+  // 这里先用 1440 宽测，最小窗口那条见下面 skip 的测试。
   Future<void> settingsTabs(WidgetTester t, double width) async {
     await boot(t, width: width);
     app.open('/settings');
@@ -204,6 +232,65 @@ void main() {
   });
 
   testWidgets('设置页各标签', (t) => settingsTabs(t, 1440));
+
+  testWidgets('General Settings switches fit the minimum window', (t) async {
+    await boot(t);
+    app.open('/settings');
+    await _frames(t);
+    await t.tap(find.text(L.settingsGeneral));
+    await _frames(t);
+    expect(t.takeException(), isNull);
+
+    final keepRunningRow = find
+        .ancestor(
+          of: find.text(L.settingsKeepRunning),
+          matching: find.byType(Row),
+        )
+        .first;
+    final equalizerSection = find
+        .ancestor(
+          of: find.text(L.settingsEqualizer),
+          matching: find.byType(Column),
+        )
+        .first;
+    for (final parent in [keepRunningRow, equalizerSection]) {
+      final toggle = find.descendant(of: parent, matching: find.byType(Toggle));
+      expect(toggle, findsOneWidget);
+      final scrollView = find
+          .ancestor(of: toggle, matching: find.byType(SingleChildScrollView))
+          .first;
+      final viewport = t.getRect(scrollView);
+      final bounds = t.getRect(toggle);
+      expect(bounds.size, const Size(44, 26));
+      expect(bounds.intersect(viewport), bounds);
+      expect(toggle.hitTestable(), findsOneWidget);
+    }
+  });
+
+  testWidgets('Russian volume normalization info is tappable at 1280', (
+    t,
+  ) async {
+    await boot(t, locale: const Locale('ru'));
+    app.open('/settings');
+    await _frames(t);
+    await t.tap(find.text(L.settingsGeneral));
+    await _frames(t);
+
+    final title = t.renderObject<RenderParagraph>(
+      find.text(L.settingsReplayGain),
+    );
+    final info = find.byWidgetPredicate(
+      (w) => w is Tap && w.semanticLabel == L.settingsReplayGain,
+    );
+    expect(L.localeName, 'ru');
+    expect(info.hitTestable(), findsOneWidget);
+    expect(title.didExceedMaxLines, isTrue);
+    expect(title.overflow, TextOverflow.ellipsis);
+    expect(t.takeException(), isNull);
+    await t.tap(info);
+    await _frames(t);
+    expect(find.text(L.settingsReplayGainHint), findsOneWidget);
+  });
 
   testWidgets('restores the selected accent color after restart', (t) async {
     Future<void> openSettings(AppState state) async {
@@ -400,6 +487,6 @@ void main() {
   testWidgets(
     '设置页各标签（最小窗口）',
     (t) => settingsTabs(t, 1280),
-    skip: true, // 已知问题：两列设置页在最小窗口下溢出，等设计
+    skip: true, // 已知问题：「快捷键」「MCP」两列在最小窗口下溢出，等设计
   );
 }

@@ -1,5 +1,6 @@
 #include "my_application.h"
 
+#include <algorithm>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -259,26 +260,40 @@ static void my_application_activate(GApplication* application) {
 
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
-  gtk_window_set_default_size(window, saved_width, saved_height);
+
+  // Query the startup monitor's work area once: it caps the default/minimum
+  // height on short displays and clamps a restored position on monitor change.
+  GdkRectangle workarea = {0, 0, 0, 0};
+  GdkDisplay* display = gdk_display_get_default();
+  if (display != nullptr) {
+    GdkMonitor* monitor = gdk_display_get_primary_monitor(display);
+    if (monitor == nullptr) {
+      monitor = gdk_display_get_monitor(display, 0);
+    }
+    if (monitor != nullptr) {
+      gdk_monitor_get_workarea(monitor, &workarea);
+    }
+  }
+
+  // The UI is designed for 1440 × 900, with a 1280 × 800 minimum. On shorter
+  // displays cap the default (and minimum) height to the work area minus
+  // decoration space, whose exact size is not known before the window is mapped.
+  gint default_h = saved_height;
   GdkGeometry hints = {};
   hints.min_width = 1280;
-  hints.min_height = 800;
+  if (workarea.height > 0) {
+    const gint max_client_h = std::max(1, workarea.height - 64);
+    default_h = std::min(saved_height, max_client_h);
+    hints.min_height = std::min(800, max_client_h);
+  } else {
+    hints.min_height = 800;
+  }
+  gtk_window_set_default_size(window, saved_width, default_h);
   gtk_window_set_geometry_hints(window, nullptr, &hints, GDK_HINT_MIN_SIZE);
 
   if (saved_x >= 0 && saved_y >= 0) {
     // Clamp the restored position to the current workarea so a window saved
     // on a since-disconnected external monitor doesn't open off-screen.
-    GdkRectangle workarea = {0, 0, 0, 0};
-    GdkDisplay* display = gdk_display_get_default();
-    if (display != nullptr) {
-      GdkMonitor* monitor = gdk_display_get_primary_monitor(display);
-      if (monitor == nullptr) {
-        monitor = gdk_display_get_monitor(display, 0);
-      }
-      if (monitor != nullptr) {
-        gdk_monitor_get_workarea(monitor, &workarea);
-      }
-    }
     gint clamped_w = saved_width;
     gint clamped_h = saved_height;
     if (workarea.width > 0 && clamped_w > workarea.width) {

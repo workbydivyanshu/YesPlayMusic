@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -12,6 +13,7 @@ import '../menus.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
+import 'artist_cloud_layout.dart';
 import 'common.dart';
 import 'settings.dart' show openPluginSettings;
 import 'remote.dart' show Notice, errorText;
@@ -1194,6 +1196,12 @@ class TicksPainter extends CustomPainter {
 
 // ═════════════ 歌曲 ═════════════
 
+const _songsTopPad = 28.0;
+const _songsBottomPad = 200.0;
+const _songRowH = 52.0;
+const _firstMonthH = 36.0;
+const _monthH = 58.0;
+
 class _SongsBody extends StatefulWidget {
   const _SongsBody();
 
@@ -1204,12 +1212,15 @@ class _SongsBody extends StatefulWidget {
 class _SongsBodyState extends State<_SongsBody> {
   final _scroll = ScrollController();
   final _frac = ValueNotifier(0.0);
+  double _maxExtent = 0;
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(() {
-      final max = _scroll.position.maxScrollExtent;
+      final max = _maxExtent > 0
+          ? _maxExtent
+          : _scroll.position.maxScrollExtent;
       _frac.value = max <= 0 ? 0 : (_scroll.offset / max).clamp(0.0, 1.0);
     });
   }
@@ -1236,20 +1247,44 @@ class _SongsBodyState extends State<_SongsBody> {
     if (empty != null) return empty;
     final tracks = _byAdded(lib.tracks);
     final months = _months(tracks, l);
-    // 一行一个：月份标题或歌曲。歌曲可能有几千首，按需构建。
+    // One per row: a month header or a song. There may be thousands of songs, so build on demand.
     final rows =
         <(({SongMonth month, int? year, int? monthNum}), SongRow?, int)>[];
+    final rowStarts = <double>[];
+    final rowEnds = <double>[];
+    var y = 0.0;
     for (final m in months) {
-      rows.add((m, null, rows.isEmpty ? 0 : 1));
+      final gap = rows.isEmpty ? 0 : 1;
+      rows.add((m, null, gap));
+      rowStarts.add(y);
+      y += gap == 0 ? _firstMonthH : _monthH;
+      rowEnds.add(y);
       for (final r in m.month.rows) {
         rows.add((m, r, 0));
+        rowStarts.add(y);
+        y += _songRowH;
+        rowEnds.add(y);
       }
     }
+    final rowsTotalH = y;
     final seconds = tracks.fold<int>(0, (a, t) => a + t.seconds);
-    final years = <String>{
-      for (final m in months)
-        if (m.year != null) '${m.year}',
-    }.toList();
+    String monthLabel(({SongMonth month, int? year, int? monthNum}) m) =>
+        m.year == null || m.monthNum == null
+        ? m.month.label
+        : '${m.year}.${'${m.monthNum}'.padLeft(2, '0')}';
+    int rowAtOffset(double scrollY) {
+      var lo = 0, hi = rows.length - 1;
+      while (lo < hi) {
+        final mid = (lo + hi) >> 1;
+        if (_songsTopPad + rowEnds[mid] > scrollY) {
+          hi = mid;
+        } else {
+          lo = mid + 1;
+        }
+      }
+      return lo;
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1278,65 +1313,108 @@ class _SongsBodyState extends State<_SongsBody> {
           ),
         ),
         Expanded(
-          child: Stack(
-            children: [
-              ListView.builder(
-                controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(32, 28, 122, 200),
-                itemCount: rows.length,
-                itemBuilder: (_, i) {
-                  final (m, r, gap) = rows[i];
-                  if (r == null) {
-                    return Padding(
-                      padding: EdgeInsets.fromLTRB(8, gap == 0 ? 0 : 22, 8, 17),
-                      child: Row(
-                        children: [
-                          tx(m.month.label, 12, w: w500, c: P.faint),
-                          const Spacer(),
-                          tx(m.month.count, 12, w: w500, c: P.faint),
-                        ],
-                      ),
-                    );
-                  }
-                  return FadeIn(
-                    delay: math.min(i, 12) * 25,
-                    child: _SongRowView(
-                      row: r,
-                      track: tracks[r.n - 1],
-                      onPlay: () =>
-                          app.playList(tracks, start: r.n - 1, from: 'library'),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final totalExtent = _songsTopPad + rowsTotalH + _songsBottomPad;
+              final maxExtent = math.max(0.0, totalExtent - box.maxHeight);
+              _maxExtent = maxExtent;
+              final marks = <YearMark>[];
+              final seenYears = <int>{};
+              for (var i = 0; i < rows.length; i++) {
+                final (m, r, _) = rows[i];
+                if (r != null || m.year == null || !seenYears.add(m.year!)) {
+                  continue;
+                }
+                final target = i == 0 ? 0.0 : _songsTopPad + rowStarts[i];
+                final frac = maxExtent > 0
+                    ? (target / maxExtent).clamp(0.0, 1.0)
+                    : (rowsTotalH > 0
+                          ? (rowStarts[i] / rowsTotalH).clamp(0.0, 1.0)
+                          : 0.0);
+                marks.add((
+                  label: '${m.year}',
+                  frac: frac,
+                  hoverLabel: monthLabel(m),
+                ));
+              }
+              return Stack(
+                children: [
+                  ListView.builder(
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(
+                      32,
+                      _songsTopPad,
+                      122,
+                      _songsBottomPad,
                     ),
-                  );
-                },
-              ),
-              Positioned(
-                right: 24,
-                top: 24,
-                child: ValueListenableBuilder(
-                  valueListenable: _frac,
-                  builder: (_, frac, _) => _YearScrubber(
-                    frac: frac,
-                    years: years,
-                    labelAt: (f) {
-                      if (rows.isEmpty) return '';
-                      // Estimate the row at the scroll position from the row count and use its month
-                      final m = rows[(f * (rows.length - 1)).round()].$1;
-                      return m.year == null || m.monthNum == null
-                          ? m.month.label
-                          : '${m.year}.${'${m.monthNum}'.padLeft(2, '0')}';
+                    itemCount: rows.length,
+                    itemExtentBuilder: (i, _) {
+                      final (_, r, gap) = rows[i];
+                      if (r != null) return _songRowH;
+                      return gap == 0 ? _firstMonthH : _monthH;
                     },
-                    onPick: (f) {
-                      if (!_scroll.hasClients) return;
-                      _scroll.animateTo(
-                        f * _scroll.position.maxScrollExtent,
-                        duration: const Duration(milliseconds: 420),
-                        curve: Curves.easeOutCubic,
+                    itemBuilder: (_, i) {
+                      final (m, r, gap) = rows[i];
+                      if (r == null) {
+                        return Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            8,
+                            gap == 0 ? 0 : 22,
+                            8,
+                            17,
+                          ),
+                          child: Row(
+                            children: [
+                              tx(m.month.label, 12, w: w500, c: P.faint),
+                              const Spacer(),
+                              tx(m.month.count, 12, w: w500, c: P.faint),
+                            ],
+                          ),
+                        );
+                      }
+                      return FadeIn(
+                        delay: math.min(i, 12) * 25,
+                        child: _SongRowView(
+                          row: r,
+                          track: tracks[r.n - 1],
+                          onPlay: () => app.playList(
+                            tracks,
+                            start: r.n - 1,
+                            from: 'library',
+                          ),
+                        ),
                       );
                     },
                   ),
-                ),
-              ),
-            ],
+                  Positioned(
+                    right: 24,
+                    top: 24,
+                    child: ValueListenableBuilder(
+                      valueListenable: _frac,
+                      builder: (_, frac, _) => _YearScrubber(
+                        frac: frac,
+                        marks: marks,
+                        labelAt: (f) {
+                          if (rows.isEmpty) return '';
+                          final scrollY = maxExtent > 0
+                              ? f * maxExtent
+                              : _songsTopPad + f * rowsTotalH;
+                          return monthLabel(rows[rowAtOffset(scrollY)].$1);
+                        },
+                        onPick: (f) {
+                          if (!_scroll.hasClients || maxExtent <= 0) return;
+                          _scroll.animateTo(
+                            (f * maxExtent).clamp(0.0, maxExtent),
+                            duration: const Duration(milliseconds: 420),
+                            curve: Curves.easeOutCubic,
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ],
@@ -1559,17 +1637,27 @@ class HeartSmall extends StatelessWidget {
 
 /// 歌曲列表右侧竖着的「水柱」刻度，跟专辑页下面那条是一套（悬停样式 D）：
 /// 隆起只跟着当前位置；光标下那根水柱变成白 60% 的指针，左边写它对应的月份。
+/// A year label on the Songs vertical scrubber rail, positioned at the
+/// scroll fraction [frac] where that year's songs begin.
+typedef YearMark = ({String label, double frac, String hoverLabel});
+
+/// A laid-out year label on the Songs vertical rail.
+typedef PlacedYearMark = ({YearMark mark, int tick, double top, double bottom});
+
+/// 歌曲列表右侧竖着的「水柱」刻度，跟专辑页下面那条是一套（悬停样式 D）：
+/// 隆起只跟着当前位置；光标下那根水柱变成白 60% 的指针，左边写它对应的月份。
 class _YearScrubber extends StatefulWidget {
   const _YearScrubber({
     required this.frac,
     required this.onPick,
-    this.years,
+    this.marks = const [],
     this.labelAt,
   });
   final double frac;
 
-  /// 从新到旧的年份标签；为空时用设计稿的 2026~2021。
-  final List<String>? years;
+  /// Year markers from newest to oldest, each carrying the scroll fraction
+  /// where that year's songs begin.
+  final List<YearMark> marks;
   final ValueChanged<double> onPick;
 
   /// 滚动位置 [0, 1] 处的时间，写在指针旁边。
@@ -1580,41 +1668,77 @@ class _YearScrubber extends StatefulWidget {
 }
 
 class _YearScrubberState extends State<_YearScrubber> {
-  double? _hy; // 悬停的纵坐标
-  double _lastHy = 0; // 离开后保留，指针淡出时还画在原处
-  static const n = 56;
-  static const step = 9.786;
+  Offset? _hoverPos;
+  // Kept after leaving so the pointer is drawn in place while fading out
+  Offset _lastPos = Offset.zero;
+  late List<PlacedYearMark> _placed;
 
-  static double _frac(double y) => ((y / step - 3) / (n - 4)).clamp(0.0, 1.0);
+  @override
+  void initState() {
+    super.initState();
+    _placed = YearTicksPainter.layoutMarks(widget.marks);
+  }
+
+  @override
+  void didUpdateWidget(_YearScrubber oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!listEquals(oldWidget.marks, widget.marks)) {
+      _placed = YearTicksPainter.layoutMarks(widget.marks);
+    }
+  }
+
+  ({int tick, double frac, YearMark? mark}) _resolve(Offset local) {
+    if (local.dx >= YearTicksPainter.right) {
+      for (final p in _placed) {
+        if (local.dy >= p.top - 2 && local.dy <= p.bottom + 2) {
+          return (tick: p.tick, frac: p.mark.frac, mark: p.mark);
+        }
+      }
+    }
+    final tick = ((local.dy - 1.5) / YearTicksPainter.step).round().clamp(
+      0,
+      YearTicksPainter.n - 1,
+    );
+    for (final p in _placed) {
+      if (p.tick == tick) {
+        return (tick: tick, frac: p.mark.frac, mark: p.mark);
+      }
+    }
+    return (tick: tick, frac: YearTicksPainter.fracForTick(tick), mark: null);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final cur = (3 + widget.frac * (n - 4)).round();
-    // 指针吸附到最近的刻度
-    final hi = ((_lastHy - 1.5) / step).round().clamp(0, n - 1);
+    final cur = YearTicksPainter.tickForFrac(widget.frac);
+    final resolved = _resolve(_lastPos);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      onHover: (e) => setState(() => _hy = _lastHy = e.localPosition.dy),
-      onExit: (_) => setState(() => _hy = null),
+      onHover: (e) => setState(() => _hoverPos = _lastPos = e.localPosition),
+      onExit: (_) => setState(() => _hoverPos = null),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapUp: (d) => widget.onPick(_frac(d.localPosition.dy)),
-        onVerticalDragUpdate: (d) => widget.onPick(_frac(d.localPosition.dy)),
+        onTapUp: (d) => widget.onPick(_resolve(d.localPosition).frac),
+        onVerticalDragUpdate: (d) =>
+            widget.onPick(YearTicksPainter.fracForY(d.localPosition.dy)),
         child: TweenAnimationBuilder<double>(
-          tween: Tween(end: _hy != null ? 1 : 0),
+          tween: Tween(end: _hoverPos != null ? 1 : 0),
           duration: const Duration(milliseconds: 120),
           curve: Curves.easeOut,
           builder: (_, t, _) => CustomPaint(
-            size: const Size(44, n * step),
-            painter: _VTicks(
+            size: const Size(44, YearTicksPainter.railHeight),
+            painter: YearTicksPainter(
               cur: cur,
-              hover: hi,
+              hover: resolved.tick,
               hoverT: t,
-              hoverLabel: t > 0 && widget.labelAt != null
-                  ? widget.labelAt!(_frac(hi * step + 1.5))
+              hoverLabel: t > 0
+                  ? (resolved.mark?.hoverLabel ??
+                        widget.labelAt?.call(
+                          YearTicksPainter.fracForTick(resolved.tick),
+                        ) ??
+                        '')
                   : '',
               ink: P.dark ? white : darkInk,
-              years: widget.years,
+              placedMarks: _placed,
             ),
           ),
         ),
@@ -1623,28 +1747,66 @@ class _YearScrubberState extends State<_YearScrubber> {
   }
 }
 
-class _VTicks extends CustomPainter {
-  _VTicks({
+class YearTicksPainter extends CustomPainter {
+  YearTicksPainter({
     required this.cur,
     required this.ink,
     this.hover = -1,
     this.hoverT = 0,
     this.hoverLabel = '',
-    this.years,
+    this.placedMarks = const [],
   });
   final int cur, hover;
   final double hoverT;
   final String hoverLabel;
   final Color ink;
-  final List<String>? years;
+  final List<PlacedYearMark> placedMarks;
+
+  static const n = 56;
+  static const step = 9.786;
+  static const railHeight = n * step;
+  static const right = 20.0;
+  static const _labelGap = 6.0;
+
+  static int tickForFrac(double frac) =>
+      (3 + frac.clamp(0.0, 1.0) * (n - 4)).round().clamp(3, n - 1);
+
+  static double yForTick(int tick) => tick * step + 1.5;
+
+  static double fracForTick(int tick) => ((tick - 3) / (n - 4)).clamp(0.0, 1.0);
+
+  static double fracForY(double y) =>
+      (((y - 1.5) / step - 3) / (n - 4)).clamp(0.0, 1.0);
+
+  static List<PlacedYearMark> layoutMarks(List<YearMark> marks) {
+    final placed = <PlacedYearMark>[];
+    for (final m in marks) {
+      final tick = tickForFrac(m.frac);
+      final cy = yForTick(tick);
+      final tp = TextPainter(
+        text: TextSpan(text: m.label, style: ts(10, w: w600, c: white)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final len = tp.width;
+      final top = (cy - len / 2)
+          .clamp(0.0, math.max(0.0, railHeight - len))
+          .toDouble();
+      final bottom = top + len;
+      if (placed.any(
+        (p) => top < p.bottom + _labelGap && bottom > p.top - _labelGap,
+      )) {
+        continue;
+      }
+      placed.add((mark: m, tick: tick, top: top, bottom: bottom));
+    }
+    return placed;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    const step = _YearScrubberState.step;
-    const right = 20.0;
     final strong = Paint()..color = ink;
-    final peak = cur * step + 1.5;
-    for (var i = 0; i < _YearScrubberState.n; i++) {
+    final peak = yForTick(cur);
+    for (var i = 0; i < n; i++) {
       final y = i * step;
       final d = y + 1.5 - peak;
       var w = 5 + 12 * math.exp(-(d * d) / (2 * 26 * 26));
@@ -1686,21 +1848,19 @@ class _VTicks extends CustomPainter {
       )..layout();
       tp.paint(
         canvas,
-        Offset(right - 21 - tp.width, hover * step + 1.5 - tp.height / 2),
+        Offset(right - 21 - tp.width, yForTick(hover) - tp.height / 2),
       );
     }
-    const ys = [10.0, 103.6, 211.3, 318.9, 426.6, 520.2];
-    final labels = years ?? [for (var i = 0; i < ys.length; i++) '${2026 - i}'];
-    for (var i = 0; i < ys.length && i < labels.length; i++) {
+    for (final p in placedMarks) {
       final tp = TextPainter(
         text: TextSpan(
-          text: labels[i],
+          text: p.mark.label,
           style: ts(10, w: w600, c: ink.withValues(alpha: 0.4)),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
       canvas.save();
-      canvas.translate(33 + tp.height, ys[i] - tp.width / 2 + 10);
+      canvas.translate(33 + tp.height, p.top);
       canvas.rotate(math.pi / 2);
       tp.paint(canvas, Offset.zero);
       canvas.restore();
@@ -1708,13 +1868,13 @@ class _VTicks extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_VTicks old) =>
+  bool shouldRepaint(YearTicksPainter old) =>
       old.cur != cur ||
       old.hover != hover ||
       old.hoverT != hoverT ||
       old.hoverLabel != hoverLabel ||
       old.ink != ink ||
-      old.years != years;
+      !listEquals(old.placedMarks, placedMarks);
 }
 
 // ═════════════ 歌单 ═════════════
@@ -1952,9 +2112,6 @@ class _ArtistCloud extends StatelessWidget {
   const _ArtistCloud({required this.artists});
   final List<LibraryArtist> artists;
 
-  // 设计稿里气泡直径 96~184
-  static const minD = 96.0, maxD = 184.0, label = 28.0, gap = 18.0;
-
   @override
   Widget build(BuildContext context) {
     final app = context.app;
@@ -1997,48 +2154,13 @@ class _ArtistCloud extends StatelessWidget {
 final _clouds =
     Expando<(double, List<(LibraryArtist, Offset, double)>, double)>();
 
-/// 气泡排版：从中心沿螺线往外，每个气泡放在第一个不和已有气泡（含名字）
-/// 重叠的位置；只受宽度限制，高度随数量增长。按列表和宽度缓存。
 (List<(LibraryArtist, Offset, double)>, double) _cloud(
   List<LibraryArtist> artists,
   double width,
 ) {
   final hit = _clouds[artists];
   if (hit != null && hit.$1 == width) return (hit.$2, hit.$3);
-  const minD = _ArtistCloud.minD, maxD = _ArtistCloud.maxD;
-  const gap = _ArtistCloud.gap, label = _ArtistCloud.label;
-  final top = artists.isEmpty ? 1 : math.max(1, artists.first.weight);
-  final cx = width / 2;
-  final out = <(LibraryArtist, Offset, double)>[];
-  for (final a in artists) {
-    final d = (minD + (maxD - minD) * math.sqrt(a.weight / top))
-        .clamp(minD, maxD)
-        .roundToDouble();
-    final r = d / 2;
-    var p = const Offset(0, 0);
-    // 每步沿螺线走大约 8 像素
-    for (var ang = 0.0, rad = 0.0; rad < 100000; ang += 8 / math.max(rad, 8)) {
-      rad = 4.0 * ang;
-      p = Offset(cx + rad * math.cos(ang), rad * 0.6 * math.sin(ang));
-      if (p.dx - r < 0 || p.dx + r > width) continue;
-      final free = out.every((q) {
-        final need = r + q.$3 / 2 + gap;
-        final dx = p.dx - q.$2.dx;
-        // 下面那个气泡还要让出上面那个的名字
-        final dy = (p.dy - q.$2.dy).abs() * need / (need + label);
-        return dx * dx + dy * dy >= need * need;
-      });
-      if (free) break;
-    }
-    out.add((a, p, d));
-  }
-  var lo = double.infinity, hi = 0.0;
-  for (final (_, c, d) in out) {
-    lo = math.min(lo, c.dy - d / 2);
-    hi = math.max(hi, c.dy + d / 2 + label);
-  }
-  final shifted = [for (final (a, c, d) in out) (a, c.translate(0, -lo), d)];
-  final height = out.isEmpty ? 0.0 : hi - lo;
+  final (shifted, height) = layoutArtistCloud(artists, width);
   _clouds[artists] = (width, shifted, height);
   return (shifted, height);
 }
