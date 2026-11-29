@@ -58,6 +58,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get actionSaveAlbum => 'アルバムを保存';
 
   @override
+  String get actionSavePlaylist => 'プレイリストを保存';
+
+  @override
   String get actionUnsave => '保存を解除';
 
   @override
@@ -426,6 +429,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsLanguage => '言語';
+
+  @override
+  String get settingsLibraryDefaultPage => 'ライブラリのデフォルトページ';
 
   @override
   String get langSystem => 'システムに従う';
@@ -1607,6 +1613,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get toastAlbumUnsaved => '保存を解除しました';
+
+  @override
+  String get toastSavePlaylistFailed => 'プレイリストを保存できませんでした';
+
+  @override
+  String get toastUnsavePlaylistFailed => '保存を解除できませんでした';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return '「$title」を保存しました';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => '保存を解除しました';
 
   @override
   String pluginErrIdTaken(String id) {

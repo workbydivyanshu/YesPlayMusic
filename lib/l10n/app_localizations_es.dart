@@ -58,6 +58,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get actionSaveAlbum => 'Guardar álbum';
 
   @override
+  String get actionSavePlaylist => 'Guardar playlist';
+
+  @override
   String get actionUnsave => 'Quitar de la biblioteca';
 
   @override
@@ -428,6 +431,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsLanguage => 'Idioma';
+
+  @override
+  String get settingsLibraryDefaultPage => 'Página inicial de biblioteca';
 
   @override
   String get langSystem => 'Seguir al sistema';
@@ -1649,6 +1655,20 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get toastAlbumUnsaved => 'Quitado de la biblioteca';
+
+  @override
+  String get toastSavePlaylistFailed => 'No se pudo guardar esta playlist';
+
+  @override
+  String get toastUnsavePlaylistFailed => 'No se pudo quitar esta playlist';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return '«$title» guardada';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => 'Quitada de la biblioteca';
 
   @override
   String pluginErrIdTaken(String id) {

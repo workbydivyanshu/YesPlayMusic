@@ -1,9 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'cache/image_cache.dart';
@@ -29,12 +30,25 @@ class CoverPalette {
   /// 卡片底色是否偏浅（需要深色文字）。
   bool get darkText => onCard != const Color(0xFFFFFFFF);
 
+  /// 提取完成前或封面不可用时的中性深灰兜底色。
   static const fallback = CoverPalette(
-    dominant: Color(0xFF7B1D2E),
-    deep: Color(0xFF7B1D2E),
-    card: Color(0xFF7B1D2E),
+    dominant: Color(0xFF242428),
+    deep: Color(0xFF1C1C20),
+    card: Color(0xFF242428),
     onCard: Color(0xFFFFFFFF),
   );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CoverPalette &&
+          dominant == other.dominant &&
+          deep == other.deep &&
+          card == other.card &&
+          onCard == other.onCard;
+
+  @override
+  int get hashCode => Object.hash(dominant, deep, card, onCard);
 
   /// 纯函数：从 RGBA 像素里算出调色板。单独拿出来方便测试。
   factory CoverPalette.fromPixels(Uint8List rgba) {
@@ -141,35 +155,209 @@ Color _dominant(Uint8List rgba) {
   return Color.fromARGB(255, r ~/ n, g ~/ n, b ~/ n);
 }
 
-/// 封面颜色缓存。启动时 [preload] 全部封面，之后页面里可以同步取色；
-/// 没预加载到的封面会异步计算，算完通知监听者重建。
+/// 封面颜色缓存，可选轻量的磁盘持久化。
+///
+/// 启动时 [initDiskCache] 同步水合之前提取过的颜色，[preload] 再预热其余封面；
+/// 没缓存的封面异步计算，算完通知监听者重建。
 class CoverColors extends ChangeNotifier {
   CoverColors._();
   static final instance = CoverColors._();
 
+  static const _schemaVersion = 1;
+  static const defaultMaxEntries = 2000;
+  static const defaultSaveDebounce = Duration(milliseconds: 500);
+
   final _cache = <String, CoverPalette>{};
   final _pending = <String, Future<CoverPalette>>{};
+  // 插入有序 map（最旧在前，最近使用在后），用于 LRU 淘汰。
+  final _diskEntries = <String, int>{};
+
+  String? _diskPath;
+  int _maxEntries = defaultMaxEntries;
+  Duration _saveDebounce = defaultSaveDebounce;
+  Timer? _saveTimer;
+  Future<void> _writing = Future.value();
+
+  /// 测试钩子：覆盖封面提取逻辑，避免触盘或联网。
+  @visibleForTesting
+  Future<CoverPalette?> Function(String coverId)? debugExtractor;
+
+  /// 配置磁盘缓存文件路径并同步水合已缓存的颜色。
+  /// 传 `null` 关闭磁盘持久化（例如在测试中）。
+  void initDiskCache(
+    String? filePath, {
+    int maxEntries = defaultMaxEntries,
+    Duration saveDebounce = defaultSaveDebounce,
+  }) {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    _diskPath = filePath;
+    _maxEntries = math.max(1, maxEntries);
+    _saveDebounce = saveDebounce;
+    _diskEntries.clear();
+    if (filePath == null) return;
+
+    try {
+      final file = File(filePath);
+      if (!file.existsSync()) return;
+      final decoded = jsonDecode(file.readAsStringSync());
+      if (decoded is! Map || decoded['v'] != _schemaVersion) return;
+      final entries = decoded['entries'];
+      if (entries is! Map) return;
+      for (final entry in entries.entries) {
+        final key = entry.key;
+        final val = entry.value;
+        if (key is String && key.isNotEmpty && val is int) {
+          _diskEntries.remove(key);
+          _diskEntries[key] = val;
+          _cache[key] = CoverPalette.fromColor(Color(val));
+        }
+      }
+      _trimDiskEntries();
+    } catch (_) {
+      // 缓存文件损坏或不可读时静默忽略。
+      _diskEntries.clear();
+    }
+  }
 
   /// 同步取色；还没算出来时返回 null 并开始计算。
   CoverPalette? peek(String coverId) {
+    if (coverId.isEmpty) return null;
     final hit = _cache[coverId];
-    if (hit == null) load(coverId);
+    if (hit == null) {
+      load(coverId);
+      return null;
+    }
+    final argb = _diskEntries.remove(coverId);
+    if (argb != null) _diskEntries[coverId] = argb;
     return hit;
   }
 
   Future<CoverPalette> load(String coverId) {
+    if (coverId.isEmpty) return SynchronousFuture(CoverPalette.fallback);
     final hit = _cache[coverId];
-    if (hit != null) return SynchronousFuture(hit);
-    return _pending[coverId] ??= _extract(coverId).then((p) {
-      _cache[coverId] = p;
+    if (hit != null) {
+      final argb = _diskEntries.remove(coverId);
+      if (argb != null) _diskEntries[coverId] = argb;
+      return SynchronousFuture(hit);
+    }
+    return _pending[coverId] ??= _runExtract(coverId).then((extracted) {
+      final palette = extracted ?? CoverPalette.fallback;
+      _cache[coverId] = palette;
       _pending.remove(coverId);
+      if (extracted != null) {
+        _recordDiskEntry(coverId, extracted.dominant.toARGB32());
+      }
       notifyListeners();
-      return p;
+      return palette;
     });
   }
 
   Future<void> preload(Iterable<String> coverIds) =>
       Future.wait(coverIds.toSet().map(load));
+
+  /// 冲刷任何待写入的磁盘缓存，并等待正在进行的写入完成。
+  Future<void> flush() async {
+    if (_saveTimer != null) {
+      _saveTimer!.cancel();
+      _saveTimer = null;
+      _enqueueWrite();
+    }
+    await _writing;
+  }
+
+  /// 同时清空内存与磁盘封面颜色缓存。
+  Future<void> clear() async {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    _cache.clear();
+    _diskEntries.clear();
+    final path = _diskPath;
+    if (path != null) {
+      _writing = _writing.then((_) async {
+        for (final target in [path, '$path.tmp']) {
+          try {
+            final f = File(target);
+            if (await f.exists()) await f.delete();
+          } catch (_) {}
+        }
+      });
+      await _writing;
+    }
+    notifyListeners();
+  }
+
+  /// 重置所有内存状态与测试钩子，不删除任何磁盘文件。
+  @visibleForTesting
+  void resetForTest() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    _cache.clear();
+    _pending.clear();
+    _diskEntries.clear();
+    _diskPath = null;
+    _maxEntries = defaultMaxEntries;
+    _saveDebounce = defaultSaveDebounce;
+    debugExtractor = null;
+  }
+
+  /// 在内存中种入一个调色板（若启用则安排磁盘持久化）。
+  @visibleForTesting
+  void debugPut(String coverId, CoverPalette palette) {
+    _cache[coverId] = palette;
+    _recordDiskEntry(coverId, palette.dominant.toARGB32());
+    notifyListeners();
+  }
+
+  void _recordDiskEntry(String coverId, int argb) {
+    _diskEntries.remove(coverId);
+    _diskEntries[coverId] = argb;
+    _trimDiskEntries();
+    _scheduleSave();
+  }
+
+  void _trimDiskEntries() {
+    while (_diskEntries.length > _maxEntries) {
+      final oldest = _diskEntries.keys.first;
+      _diskEntries.remove(oldest);
+      _cache.remove(oldest);
+    }
+  }
+
+  void _scheduleSave() {
+    if (_diskPath == null) return;
+    _saveTimer?.cancel();
+    _saveTimer = Timer(_saveDebounce, () {
+      _saveTimer = null;
+      _enqueueWrite();
+    });
+  }
+
+  void _enqueueWrite() {
+    final path = _diskPath;
+    if (path == null) return;
+    final snapshot = jsonEncode({
+      'v': _schemaVersion,
+      'entries': Map<String, int>.from(_diskEntries),
+    });
+    _writing = _writing.then((_) async {
+      try {
+        final file = File(path);
+        await file.parent.create(recursive: true);
+        final tmp = File('$path.tmp');
+        await tmp.writeAsString(snapshot, flush: true);
+        await tmp.rename(path);
+      } catch (_) {
+        // 磁盘缓存是尽力而为；I/O 出错也绝不拖垮界面。
+      }
+    });
+  }
+
+  Future<CoverPalette?> _runExtract(String coverId) {
+    final custom = debugExtractor;
+    if (custom != null) return custom(coverId);
+    return _extract(coverId);
+  }
 
   static Future<Uint8List> _bytes(String id) async {
     if (id.startsWith('http://') || id.startsWith('https://')) {
@@ -180,7 +368,7 @@ class CoverColors extends ChangeNotifier {
     return File(path).readAsBytes();
   }
 
-  static Future<CoverPalette> _extract(String coverId) async {
+  static Future<CoverPalette?> _extract(String coverId) async {
     try {
       final codec = await ui.instantiateImageCodec(
         await _bytes(coverId),
@@ -193,20 +381,23 @@ class CoverColors extends ChangeNotifier {
       );
       frame.image.dispose();
       codec.dispose();
-      if (bytes == null) return CoverPalette.fallback;
+      if (bytes == null) return null;
       return CoverPalette.fromPixels(bytes.buffer.asUint8List());
     } catch (_) {
-      return CoverPalette.fallback;
+      return null;
     }
   }
 }
 
 /// 按封面取色并在封面切换时平滑过渡。
 ///
+/// 切到新封面、其调色板仍在加载时，保留上一个有效调色板，让背景直接过渡到
+/// 新封面的颜色，而不是闪回 [CoverPalette.fallback]。
+///
 /// ```dart
 /// CoverTone(coverId: al.cover, builder: (context, p) => Container(color: p.deep))
 /// ```
-class CoverTone extends StatelessWidget {
+class CoverTone extends StatefulWidget {
   const CoverTone({
     super.key,
     required this.coverId,
@@ -221,16 +412,33 @@ class CoverTone extends StatelessWidget {
   final Curve curve;
 
   @override
+  State<CoverTone> createState() => _CoverToneState();
+}
+
+class _CoverToneState extends State<CoverTone> {
+  CoverPalette? _lastValid;
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: CoverColors.instance,
       builder: (context, _) {
-        final p = CoverColors.instance.peek(coverId) ?? CoverPalette.fallback;
+        final CoverPalette target;
+        if (widget.coverId.isEmpty) {
+          _lastValid = null;
+          target = CoverPalette.fallback;
+        } else {
+          final hit = CoverColors.instance.peek(widget.coverId);
+          if (hit != null) {
+            _lastValid = hit;
+          }
+          target = hit ?? _lastValid ?? CoverPalette.fallback;
+        }
         return TweenAnimationBuilder<CoverPalette>(
-          tween: _PaletteTween(end: p),
-          duration: duration,
-          curve: curve,
-          builder: (context, v, _) => builder(context, v),
+          tween: _PaletteTween(end: target),
+          duration: widget.duration,
+          curve: widget.curve,
+          builder: (context, v, _) => widget.builder(context, v),
         );
       },
     );

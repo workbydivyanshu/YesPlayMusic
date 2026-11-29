@@ -17,6 +17,10 @@
   "actionLike": "喜欢",
   "actionUnlike": "取消喜欢",
   "actionSaveAlbum": "收藏专辑",
+  "actionSavePlaylist": "收藏歌单",
+  "@actionSavePlaylist": {
+    "description": "Button and menu item to save a playlist to library"
+  },
   "actionUnsave": "取消收藏",
   "actionFollow": "关注",
   "actionFollowing": "已关注",
@@ -165,6 +169,10 @@
   "settingsStorage": "存储",
   "settingsAccentColor": "主题色",
   "settingsLanguage": "语言",
+  "settingsLibraryDefaultPage": "音乐库默认页面",
+  "@settingsLibraryDefaultPage": {
+    "description": "Settings label: default tab opened when entering the Library page"
+  },
   "langSystem": "跟随系统",
   "settingsMiniLyric": "在迷你播放器中始终显示歌词",
   "@settingsMiniLyric": {
@@ -978,6 +986,25 @@
     }
   },
   "toastAlbumUnsaved": "已取消收藏",
+  "toastSavePlaylistFailed": "没能收藏这个歌单",
+  "toastUnsavePlaylistFailed": "没能取消收藏",
+  "toastPlaylistSaved": "已收藏「{title}」",
+  "toastPlaylistUnsaved": "已取消收藏",
+  "@toastSavePlaylistFailed": {
+    "description": "Toast when saving a playlist fails"
+  },
+  "@toastUnsavePlaylistFailed": {
+    "description": "Toast when unsaving a playlist fails"
+  },
+  "@toastPlaylistSaved": {
+    "description": "Toast when a playlist is saved",
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "@toastPlaylistUnsaved": {
+    "description": "Toast when a playlist is unsaved"
+  },
 
   "pluginErrIdTaken": "id {id} 已被占用",
   "@pluginErrIdTaken": {

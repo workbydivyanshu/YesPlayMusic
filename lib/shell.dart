@@ -351,9 +351,9 @@ class PageHost extends StatelessWidget {
     switch (kind) {
       // 当前源没有首页或发现（本地模式、插件不提供；后退回到这两页时）
       case 'home' when !app.hasHome:
-        return const LibraryPage(tab: 'albums');
+        return LibraryPage(tab: app.libraryDefaultTab.name);
       case 'discover' when !app.hasDiscover:
-        return const LibraryPage(tab: 'albums');
+        return LibraryPage(tab: app.libraryDefaultTab.name);
       case 'home' || 'discover':
         // 首页（home）和发现页（browse）都由当前音乐源提供；插件还在加载时
         // 先按设置里选的源显示骨架。本地音乐还没扫到歌时显示音乐库的空状态。
@@ -361,7 +361,7 @@ class PageHost extends StatelessWidget {
             ? app.sourceId
             : app.chosenSource;
         if (src == 'local' && app.local == null) {
-          return const LibraryPage(tab: 'albums');
+          return LibraryPage(tab: app.libraryDefaultTab.name);
         }
         return kind == 'home'
             ? RemoteHomePage(source: src, greeting: true)
@@ -371,9 +371,13 @@ class PageHost extends StatelessWidget {
                 discover: true,
               );
       case 'library':
-        return LibraryPage(tab: seg.length > 2 ? seg[2] : 'albums');
+        return LibraryPage(
+          tab: seg.length > 2 ? seg[2] : app.libraryDefaultTab.name,
+        );
       case 'coverflow':
-        return CoverflowPage(tab: seg.length > 2 ? seg[2] : 'albums');
+        return CoverflowPage(
+          tab: seg.length > 2 ? seg[2] : app.libraryDefaultTab.name,
+        );
       case 'album' when seg.length > 2:
         return AlbumPage(id: Uri.decodeComponent(seg[2]));
       case 'settings':
@@ -383,7 +387,7 @@ class PageHost extends StatelessWidget {
       case 'search':
         return RemoteSearchPage(source: app.sourceId);
     }
-    return const LibraryPage(tab: 'albums');
+    return LibraryPage(tab: app.libraryDefaultTab.name);
   }
 
   @override

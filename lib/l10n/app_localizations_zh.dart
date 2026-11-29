@@ -58,6 +58,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get actionSaveAlbum => '收藏专辑';
 
   @override
+  String get actionSavePlaylist => '收藏歌单';
+
+  @override
   String get actionUnsave => '取消收藏';
 
   @override
@@ -426,6 +429,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsLanguage => '语言';
+
+  @override
+  String get settingsLibraryDefaultPage => '音乐库默认页面';
 
   @override
   String get langSystem => '跟随系统';
@@ -1604,6 +1610,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toastAlbumUnsaved => '已取消收藏';
 
   @override
+  String get toastSavePlaylistFailed => '没能收藏这个歌单';
+
+  @override
+  String get toastUnsavePlaylistFailed => '没能取消收藏';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return '已收藏「$title」';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => '已取消收藏';
+
+  @override
   String pluginErrIdTaken(String id) {
     return 'id $id 已被占用';
   }
@@ -2019,6 +2039,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get actionSaveAlbum => '收藏專輯';
 
   @override
+  String get actionSavePlaylist => '收藏歌單';
+
+  @override
   String get actionUnsave => '取消收藏';
 
   @override
@@ -2387,6 +2410,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsLanguage => '語言';
+
+  @override
+  String get settingsLibraryDefaultPage => '音樂庫預設頁面';
 
   @override
   String get langSystem => '跟隨系統';
@@ -3563,6 +3589,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get toastAlbumUnsaved => '已取消收藏';
+
+  @override
+  String get toastSavePlaylistFailed => '無法收藏此歌單';
+
+  @override
+  String get toastUnsavePlaylistFailed => '無法取消收藏';
+
+  @override
+  String toastPlaylistSaved(String title) {
+    return '已收藏「$title」';
+  }
+
+  @override
+  String get toastPlaylistUnsaved => '已取消收藏';
 
   @override
   String pluginErrIdTaken(String id) {

@@ -256,13 +256,15 @@ MenuSpec albumMenu(BuildContext context, Album al) {
   );
 }
 
-/// 歌单的菜单：播放、随机播放。[onPlay] 把歌单放进队列并开始播放。
+/// 歌单的菜单：播放、随机播放、收藏（支持时）。[onPlay] 把歌单放进队列并开始播放。
 MenuSpec playlistMenu(
   BuildContext context, {
   required String title,
   required String meta,
   required String cover,
   required Future<void> Function() onPlay,
+  bool saved = false,
+  VoidCallback? onToggleSave,
 }) {
   final app = context.appRead;
   final l = context.l10n;
@@ -282,6 +284,14 @@ MenuSpec playlistMenu(
           },
         ),
       ],
+      if (onToggleSave != null)
+        [
+          MenuItem(
+            saved ? 'heart-filled' : 'heart',
+            saved ? l.actionUnsave : l.actionSavePlaylist,
+            onTap: onToggleSave,
+          ),
+        ],
     ],
   );
 }

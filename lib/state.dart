@@ -46,6 +46,9 @@ enum LyricMode { original, both, trans }
 
 enum RepeatMode { off, all, one }
 
+/// Default tab opened when entering the Library page.
+enum LibraryDefaultTab { songs, albums, playlists }
+
 /// 整个界面的状态：路由、音乐来源、播放器、设置。
 class AppState extends ChangeNotifier {
   AppState() {
@@ -132,7 +135,7 @@ class AppState extends ChangeNotifier {
   // 启动页：有首页进首页，否则进发现，再否则进音乐库。插件加载完才知道，
   // 先用上次算出来的，加载完再改（用户还没点别处时）。
   final List<String> _stack = [
-    _prefs()['start'] as String? ?? '/library/albums',
+    _initialStartPath(),
     if (const String.fromEnvironment('ROUTE').isNotEmpty)
       const String.fromEnvironment('ROUTE'),
   ];
@@ -185,11 +188,11 @@ class AppState extends ChangeNotifier {
   /// 侧边栏第 [i] 个页面（0 首页、1 发现、2 音乐库、3 搜索），和侧边栏按钮去同一个地方。
   /// 当前源没有首页或发现（本地模式两个都没有）时去音乐库。
   void goTab(int i) => go(switch (i) {
-    0 when !hasHome => '/library/albums',
-    1 when !hasDiscover => '/library/albums',
+    0 when !hasHome => defaultLibraryPath,
+    1 when !hasDiscover => defaultLibraryPath,
     0 => '/home',
     1 => '/discover',
-    2 => '/library/albums',
+    2 => defaultLibraryPath,
     _ => '/search',
   });
 
@@ -226,7 +229,7 @@ class AppState extends ChangeNotifier {
   void _leaveMissingTabs() {
     if ((path == '/home' && !hasHome) ||
         (path == '/discover' && !hasDiscover)) {
-      replace('/library/albums');
+      replace(defaultLibraryPath);
     }
   }
 
@@ -492,7 +495,7 @@ class AppState extends ChangeNotifier {
         ? '/home'
         : s != null && s.can(Op.browse)
         ? '/discover'
-        : '/library/albums';
+        : defaultLibraryPath;
   }
 
   void _pickStart() {
@@ -1434,7 +1437,10 @@ class AppState extends ChangeNotifier {
         if (!stale()) await _fillReleased(s, lib, stale);
       }),
       part('playlists', () async {
-        if (s.can(Op.playlists)) lib.playlists = await s.playlists();
+        if (s.can(Op.playlists)) {
+          lib.playlists = await s.playlists();
+          _syncLibraryPlaylists(s.id, lib.playlists);
+        }
       }),
       if (whole)
         part('artists', () async {
@@ -1555,7 +1561,10 @@ class AppState extends ChangeNotifier {
           'playlists',
           Op.playlists,
           paged: false,
-          show: (r) => lib.playlists = each(r, m.Playlist.fromJson),
+          show: (r) {
+            lib.playlists = each(r, m.Playlist.fromJson);
+            _syncLibraryPlaylists(s.id, lib.playlists);
+          },
         ),
       if (whole)
         snap(
@@ -3731,6 +3740,37 @@ class AppState extends ChangeNotifier {
   // ───── 设置 ─────
   int _swatch = _swatchIndexOf(_prefs()['swatch']);
   String lang = _prefs()['lang'] as String? ?? 'system';
+  LibraryDefaultTab _libraryDefaultTab = _libraryDefaultTabOf(
+    _prefs()['libraryDefaultTab'],
+  );
+
+  LibraryDefaultTab get libraryDefaultTab => _libraryDefaultTab;
+  String get defaultLibraryPath => '/library/${_libraryDefaultTab.name}';
+
+  static LibraryDefaultTab _libraryDefaultTabOf(Object? v) => LibraryDefaultTab
+      .values
+      .firstWhere((t) => t.name == v, orElse: () => LibraryDefaultTab.albums);
+
+  static String _initialStartPath() {
+    final prefs = _prefs();
+    final saved = prefs['start'] as String?;
+    if (saved == null || saved.startsWith('/library')) {
+      return '/library/${_libraryDefaultTabOf(prefs['libraryDefaultTab']).name}';
+    }
+    return saved;
+  }
+
+  void setLibraryDefaultTab(LibraryDefaultTab tab) {
+    if (_libraryDefaultTab == tab) return;
+    _libraryDefaultTab = tab;
+    final savedStart = _prefs()['start'] as String?;
+    _savePrefs({
+      'libraryDefaultTab': tab.name,
+      if (savedStart != null && savedStart.startsWith('/library'))
+        'start': defaultLibraryPath,
+    });
+    notifyListeners();
+  }
 
   /// On: the mini player always shows the current lyric. Off: only while hovering its progress bar.
   bool _miniLyric = _prefs()['miniLyric'] as bool? ?? true;
@@ -3801,6 +3841,7 @@ class AppState extends ChangeNotifier {
     _preloadedStream = null;
     await cache.clear();
     await ImageDiskCache.instance.clear();
+    await CoverColors.instance.clear();
     await audioCache.clear();
     _direct.clear();
     _scheduleRefresh();
@@ -3826,6 +3867,81 @@ class AppState extends ChangeNotifier {
 
   /// 收藏的专辑（[albumOf] 用的 id）。
   final Set<String> savedAlbums = {};
+
+  /// 收藏的歌单（[playlistKey] 生成的键）。
+  final Set<String> savedPlaylists = {};
+  final Set<String> _savingPlaylists = {};
+
+  static String playlistKey(String source, String id) => '$source/$id';
+
+  void _syncLibraryPlaylists(String source, List<m.Playlist> list) {
+    final prefix = '$source/';
+    savedPlaylists.removeWhere((k) => k.startsWith(prefix));
+    for (final p in list) {
+      if (!p.mine && p.saved) savedPlaylists.add(playlistKey(source, p.id));
+    }
+  }
+
+  /// 从歌单详情响应同步收藏状态（build 期间调用也安全）。
+  void syncPlaylistSaved(String source, String id, bool saved) {
+    final k = playlistKey(source, id);
+    if (_savingPlaylists.contains(k)) return;
+    saved ? savedPlaylists.add(k) : savedPlaylists.remove(k);
+  }
+
+  void _libraryPlaylist(Source s, m.Playlist pl, bool on) {
+    final lib = _libraries[s.id];
+    if (lib == null) return;
+    final rest = lib.playlists.where((x) => x.id != pl.id);
+    lib.playlists = List.unmodifiable([
+      if (on)
+        m.Playlist(
+          id: pl.id,
+          name: pl.name,
+          imageUrl: pl.imageUrl,
+          description: pl.description,
+          owner: pl.owner,
+          subtitle: pl.subtitle,
+          trackCount: pl.trackCount,
+          mine: pl.mine,
+          saved: true,
+          fixed: pl.fixed,
+          plays: pl.plays,
+        ),
+      ...rest,
+    ]);
+    notifyListeners();
+  }
+
+  /// 收藏 / 取消收藏一个歌单；乐观更新，源报错就回滚。
+  Future<void> toggleSavePlaylist(String source, m.Playlist pl) async {
+    final s = sources[source];
+    if (s == null || !s.can(Op.savePlaylist)) return;
+    final k = playlistKey(source, pl.id);
+    if (!_savingPlaylists.add(k)) return;
+    final on = !savedPlaylists.contains(k);
+    void set(bool v) => v ? savedPlaylists.add(k) : savedPlaylists.remove(k);
+    set(on);
+    notifyListeners();
+    try {
+      await s.savePlaylist(pl.id, on);
+      _libraryPlaylist(s, pl, on);
+      cache.invalidate('${cacheSpace(source)}/playlist/${pl.id}');
+      cache.invalidate('${cacheSpace(source)}/library/playlists');
+    } catch (e) {
+      set(!on);
+      notifyListeners();
+      showToast(
+        e is SourceError && e.reason.isNotEmpty
+            ? e.reason
+            : (on ? L.toastSavePlaylistFailed : L.toastUnsavePlaylistFailed),
+      );
+      return;
+    } finally {
+      _savingPlaylists.remove(k);
+    }
+    showToast(on ? L.toastPlaylistSaved(pl.name) : L.toastPlaylistUnsaved);
+  }
 
   /// 收藏 / 取消收藏一张专辑；插件的专辑同步到源，源报错就改回来。
   Future<void> toggleSaveAlbum(Album al) async {

@@ -25,10 +25,15 @@ class PlaylistData {
     this.from = '',
     this.tags = const [],
     this.editable = '',
+    this.saved = false,
+    this.onToggleSave,
   });
 
   /// 自己的歌单在源里的 id：右键可以「从歌单中删除」。别人的歌单为空。
   final String editable;
+
+  final bool saved;
+  final VoidCallback? onToggleSave;
 
   final String name, owner, description, cover;
 
@@ -410,6 +415,18 @@ class _Panel extends StatelessWidget {
                             onCover: true,
                             onTap: (_) => onShuffle(),
                           ),
+                          if (d.onToggleSave != null) ...[
+                            const SizedBox(width: 10),
+                            RoundBtn(
+                              icon: d.saved ? 'heart-filled' : 'heart',
+                              tip: d.saved
+                                  ? l.actionUnsave
+                                  : l.actionSavePlaylist,
+                              onCover: true,
+                              on: d.saved,
+                              onTap: (_) => d.onToggleSave!(),
+                            ),
+                          ],
                           const SizedBox(width: 10),
                           RoundBtn(
                             icon: 'more',
@@ -423,6 +440,8 @@ class _Panel extends StatelessWidget {
                                 meta: meta,
                                 cover: d.cover,
                                 onPlay: () async => onPlay(),
+                                saved: d.saved,
+                                onToggleSave: d.onToggleSave,
                               ),
                             ),
                           ),
