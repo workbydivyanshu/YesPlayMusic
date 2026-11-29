@@ -151,6 +151,7 @@ Plugin data directory contents:
 | `permissions.process` | No | Allowed host executable names/paths for `host.spawn`. `true` equals `["*"]`. |
 | `settings` | No | Configurable parameters shown in plugin settings modal. Values are stored as strings. Supported types: `text` (default), `password`, `boolean`, `select`. |
 | `navigation` | No | Sidebar entries: `{ "builtin": "home" \| "liked" \| "savedAlbums" \| "stations" \| "shows" }` or `{ "title", "page", "icon" }` pointing to `browse(page)`. |
+| `searchKinds` | No | Search categories the plugin supports: any of `tracks`, `albums`, `artists`, `playlists`. When omitted, they are inferred from the exported functions (`tracks` always; `album` / `artist` / `playlist` add the matching category). Unsupported categories hide their tab on the search page. |
 
 ### Network Permissions
 

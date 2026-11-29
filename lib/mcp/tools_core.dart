@@ -158,7 +158,7 @@ List<McpTool> buildCoreTools() => [
           'description': 'Playback action to execute.',
         },
         'value': {
-          'description': 'Optional parameter: seconds for seek/seek_by, 0..1 for volume, or boolean for mute/shuffle/repeat.',
+          'description': 'Optional parameter: seconds for seek/seek_by, 0..1 for volume, boolean for mute/shuffle, or "off" | "all" | "one" (or boolean) for repeat.',
         },
       },
       'required': ['action'],
@@ -203,8 +203,26 @@ List<McpTool> buildCoreTools() => [
           final b = _bool(args, 'value');
           if (b == null || b != app.shuffle) app.toggleShuffle();
         case 'repeat':
-          final b = _bool(args, 'value');
-          if (b == null || b != app.repeat) app.toggleRepeat();
+          final raw = args['value'];
+          if (raw == null) {
+            app.toggleRepeat();
+          } else if (raw is bool) {
+            app.setRepeatMode(raw ? RepeatMode.all : RepeatMode.off);
+          } else if (raw is String) {
+            final mode = switch (raw) {
+              'off' => RepeatMode.off,
+              'all' => RepeatMode.all,
+              'one' => RepeatMode.one,
+              _ => throw ArgumentError(
+                'repeat "value" must be "off", "all", "one", or a boolean.',
+              ),
+            };
+            app.setRepeatMode(mode);
+          } else {
+            throw ArgumentError(
+              'repeat "value" must be "off", "all", "one", or a boolean.',
+            );
+          }
         default:
           throw ArgumentError('Unsupported playback action: "$action"');
       }

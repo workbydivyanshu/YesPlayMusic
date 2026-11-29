@@ -279,11 +279,37 @@ class _Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    final pending = app.pendingPluginSource;
     final id = app.sourceId;
     final plugin = app.plugins.where((x) => x.id == id).firstOrNull;
     final l = context.l10n;
-    final img = plugin == null ? '' : app.accounts[id]?.imageUrl ?? '';
+    final img = pending || plugin == null
+        ? ''
+        : app.accounts[id]?.imageUrl ?? '';
     final name = plugin == null ? l.sourceLocal : plugin.tr(plugin.info.name);
+    final content = pending
+        ? SizedBox.square(
+            key: const ValueKey('pending'),
+            dimension: 40,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: P.raised,
+              ),
+            ),
+          )
+        : img.isNotEmpty
+        ? KeyedSubtree(
+            key: ValueKey('avatar:$id:$img'),
+            child: Cover(img, w: 40, h: 40, r: 20),
+          )
+        : SourceIcon(
+            key: ValueKey('icon:$id'),
+            id: id,
+            name: name,
+            size: 40,
+            round: true,
+          );
     return Tap(
       tip: l.sourceMusicSource,
       onTap: () => showSourceSwitcher(context),
@@ -297,9 +323,7 @@ class _Avatar extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(
-                child: img.isNotEmpty
-                    ? Cover(img, w: 40, h: 40, r: 20)
-                    : SourceIcon(id: id, name: name, size: 40, round: true),
+                child: AnimatedSwitcher(duration: fast, child: content),
               ),
               // 悬停时稍微提亮
               Positioned.fill(
@@ -367,9 +391,7 @@ class PageHost extends StatelessWidget {
       case 'home' || 'discover':
         // 首页（home）和发现页（browse）都由当前音乐源提供；插件还在加载时
         // 先按设置里选的源显示骨架。本地音乐还没扫到歌时显示音乐库的空状态。
-        final src = app.remote || app.pluginsLoaded
-            ? app.sourceId
-            : app.chosenSource;
+        final src = app.effectiveSourceId;
         if (src == 'local' && app.local == null) {
           return LibraryPage(tab: app.libraryDefaultTab.name);
         }
@@ -411,7 +433,7 @@ class PageHost extends StatelessWidget {
     final bySource = RegExp(
       r'^/(library|coverflow|home|discover|search|profile)(/|$)',
     ).hasMatch(path);
-    final key = bySource ? '$base#${app.sourceId}' : base;
+    final key = bySource ? '$base#${app.effectiveSourceId}' : base;
     final back = app.navBack;
     return ScrollConfiguration(
       behavior: const NoBars(),

@@ -870,6 +870,17 @@ class NavItem {
   );
 }
 
+List<SearchKind> _searchKinds(Object? v) {
+  if (v is! List) return const [];
+  final seen = <SearchKind>{};
+  return [
+    for (final x in v)
+      if (x is String)
+        for (final k in SearchKind.values)
+          if (k.name == x && seen.add(k)) k,
+  ];
+}
+
 /// 源的自我介绍；插件的 plugin.json 也是这个形状（外加 main、permissions 等）。
 class SourceInfo {
   const SourceInfo({
@@ -879,11 +890,15 @@ class SourceInfo {
     this.playback = Playback.stream,
     this.settings = const [],
     this.navigation = const [],
+    this.searchKinds = const [],
   });
   final String id, name, version;
   final Playback playback;
   final List<Setting> settings;
   final List<NavItem> navigation;
+
+  /// Search categories this source supports (optional). When empty, [Source.searchKinds] infers them from [Source.ops].
+  final List<SearchKind> searchKinds;
 
   factory SourceInfo.fromJson(Json j) => SourceInfo(
     id: _s(j['id']),
@@ -892,6 +907,7 @@ class SourceInfo {
     playback: j['playback'] == 'remote' ? Playback.remote : Playback.stream,
     settings: _list(j['settings'], Setting.fromJson),
     navigation: _list(j['navigation'], NavItem.fromJson),
+    searchKinds: _searchKinds(j['searchKinds']),
   );
 }
 

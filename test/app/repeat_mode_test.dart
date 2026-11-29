@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
 import 'package:yesplaymusic/music/models.dart' as m;
@@ -62,5 +65,50 @@ void main() {
     final key = app.track.key;
     app.setLyricsOffset(key, 1234);
     expect(app.currentLyricsOffset, 1234);
+  });
+
+  test('setRepeatMode updates mode and notifies listeners', () {
+    var notified = 0;
+    app.addListener(() => notified++);
+    app.setRepeatMode(RepeatMode.one);
+    expect(app.repeatMode, RepeatMode.one);
+    app.setRepeatMode(RepeatMode.off);
+    expect(app.repeatMode, RepeatMode.off);
+    final before = notified;
+    app.setRepeatMode(RepeatMode.off);
+    expect(notified, before);
+    expect(notified, greaterThan(0));
+  });
+
+  test('player.json round-trips repeat mode (off/all/one)', () async {
+    for (final mode in RepeatMode.values) {
+      app.dispose();
+      app = AppState();
+      app.clearQueue();
+      app.playList([_t('0'), _t('1')]);
+      app.setRepeatMode(mode);
+      await _settle();
+
+      app.dispose();
+      app = AppState();
+      expect(app.repeatMode, mode);
+    }
+  });
+
+  test('player.json legacy boolean repeat maps to all/off', () async {
+    for (final legacy in [true, false]) {
+      app.dispose();
+      final saved = File('${AppState.supportDir()}/player.json');
+      saved.parent.createSync(recursive: true);
+      saved.writeAsStringSync(
+        jsonEncode({
+          'tracks': [for (final id in ['0', '1']) _t(id).ref!.toJson()],
+          'index': 0,
+          'repeat': legacy,
+        }),
+      );
+      app = AppState();
+      expect(app.repeatMode, legacy ? RepeatMode.all : RepeatMode.off);
+    }
   });
 }

@@ -480,10 +480,18 @@ class AppState extends ChangeNotifier {
   /// 设置里选的源，插件还没加载完时也有。
   String get chosenSource => _sourceId;
 
+  /// 选中的插件源还在等第一次加载插件完成。
+  bool get pendingPluginSource =>
+      !pluginsLoaded &&
+      chosenSource != 'local' &&
+      sources[chosenSource] == null;
+
+  /// 界面上代表的源：等第一次加载插件完成时是 [chosenSource]，否则是 [sourceId]（会退回 `'local'`）。
+  String get effectiveSourceId => pendingPluginSource ? chosenSource : sourceId;
+
   /// 本地模式：当前源是本地音乐（插件还在加载时按设置里选的算）。
   /// 没有首页和发现。
-  bool get localMode =>
-      (remote || pluginsLoaded ? sourceId : chosenSource) == 'local';
+  bool get localMode => effectiveSourceId == 'local';
 
   /// 第一次加载插件结束了（之前插件的页面先显示骨架）。
   bool pluginsLoaded = false;
@@ -1087,7 +1095,7 @@ class AppState extends ChangeNotifier {
   bool get remote => sourceId != 'local';
 
   void setSource(String id) {
-    if (id == sourceId) return;
+    if (id == sourceId && id == _sourceId) return;
     _sourceId = id;
     _savePrefs({'source': id});
     Analytics.instance.event('source_change', {'music_source': id});
@@ -1318,8 +1326,9 @@ class AppState extends ChangeNotifier {
 
   final Map<String, SourceLibrary> _libraries = {};
 
-  /// 当前源的音乐库。本地没扫到音乐时为 null，界面显示空状态。
+  /// 当前源的音乐库。等选中的插件加载时、或本地没扫到音乐时为 null，界面显示空状态。
   SourceLibrary? get library {
+    if (pendingPluginSource) return null;
     final id = sourceId;
     if (id == 'local' && !hasLibrary) return null;
     final s = sources[id];
@@ -1946,13 +1955,19 @@ class AppState extends ChangeNotifier {
       _queueName = j['name'] as String? ?? '';
       shuffle = j['shuffle'] == true;
       if (shuffle) _unshuffled = _restoreUnshuffled(j['unshuffled'], ts);
-      final savedRepeat = j['repeat'] as bool?;
-      repeatMode = savedRepeat == false ? RepeatMode.off : RepeatMode.all;
+      repeatMode = _parseRepeatMode(j['repeat']);
       playing = false;
     } catch (e) {
       debugPrint('player: $e');
     }
   }
+
+  static RepeatMode _parseRepeatMode(Object? raw) => switch (raw) {
+    false || 'off' => RepeatMode.off,
+    'one' => RepeatMode.one,
+    true || 'all' || null => RepeatMode.all,
+    _ => RepeatMode.all,
+  };
 
   List<Track>? _restoreUnshuffled(Object? raw, List<Track> tracks) {
     if (raw is! List) return null;
@@ -1989,7 +2004,7 @@ class AppState extends ChangeNotifier {
       'from': queueFrom,
       'name': _queueName,
       'shuffle': shuffle,
-      'repeat': repeatMode != RepeatMode.off,
+      'repeat': repeatMode.name,
     });
     if (text == _playerSaved) return;
     _playerSaved = text;
@@ -3328,6 +3343,13 @@ class AppState extends ChangeNotifier {
           });
     }
     return null;
+  }
+
+  void setRepeatMode(RepeatMode mode) {
+    if (repeatMode == mode) return;
+    repeatMode = mode;
+    notifyListeners();
+    if (playing) _schedulePreloadNext();
   }
 
   void toggleRepeat() {

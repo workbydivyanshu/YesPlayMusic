@@ -31,7 +31,9 @@ class LibraryPage extends StatelessWidget {
     final app = context.app;
     Widget body;
     Widget? right;
-    if (app.library == null) {
+    if (app.pendingPluginSource) {
+      body = Notice(context.l10n.stateLoading);
+    } else if (app.library == null) {
       // 本地没扫到音乐、也没选插件：整个音乐库为空（定稿 · 空状态 v30）
       body = const _LibraryEmpty();
     } else {
@@ -88,35 +90,24 @@ class _LibraryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    final pending = app.pendingPluginSource;
     final lib = app.library;
     final locale = Localizations.localeOf(context);
     // 还在加载、一个都没到的显示省略号
     String n(String part, int count) =>
-        count == 0 && (lib?.loading.contains(part) ?? false)
+        pending || (count == 0 && (lib?.loading.contains(part) ?? false))
         ? '…'
         : formatCount(count, locale);
     final l = context.l10n;
     final tabs = [
-      (l.tabSongs, lib == null ? '0' : n('tracks', lib.tracks.length), 'songs'),
-      (
-        l.tabAlbums,
-        lib == null ? '0' : n('albums', lib.albums.length),
-        'albums',
-      ),
-      (
-        l.tabPlaylists,
-        lib == null ? '0' : n('playlists', lib.playlists.length),
-        'playlists',
-      ),
-      (
-        l.tabArtists,
-        lib == null ? '0' : n('artists', lib.artists.length),
-        'artists',
-      ),
+      (l.tabSongs, n('tracks', lib?.tracks.length ?? 0), 'songs'),
+      (l.tabAlbums, n('albums', lib?.albums.length ?? 0), 'albums'),
+      (l.tabPlaylists, n('playlists', lib?.playlists.length ?? 0), 'playlists'),
+      (l.tabArtists, n('artists', lib?.artists.length ?? 0), 'artists'),
     ];
     final selected = math.max(0, tabs.indexWhere((t) => t.$3 == active));
     // 整个音乐库为空（没加音乐来源、本地也没歌）：只留空状态，标签和 Coverflow 都不显示
-    if (lib == null) return const SizedBox(height: _headerH);
+    if (!pending && lib == null) return const SizedBox(height: _headerH);
     return SizedBox(
       height: _headerH,
       child: Stack(
@@ -1771,14 +1762,15 @@ class YearTicksPainter extends CustomPainter {
   static const _labelGap = 6.0;
 
   static int tickForFrac(double frac) =>
-      (3 + frac.clamp(0.0, 1.0) * (n - 4)).round().clamp(3, n - 1);
+      (frac.clamp(0.0, 1.0) * (n - 1)).round().clamp(0, n - 1);
 
   static double yForTick(int tick) => tick * step + 1.5;
 
-  static double fracForTick(int tick) => ((tick - 3) / (n - 4)).clamp(0.0, 1.0);
+  static double fracForTick(int tick) =>
+      n > 1 ? (tick / (n - 1)).clamp(0.0, 1.0) : 0.0;
 
   static double fracForY(double y) =>
-      (((y - 1.5) / step - 3) / (n - 4)).clamp(0.0, 1.0);
+      n > 2 ? ((y - step / 2) / ((n - 2) * step)).clamp(0.0, 1.0) : 0.0;
 
   static List<PlacedYearMark> layoutMarks(List<YearMark> marks) {
     final placed = <PlacedYearMark>[];

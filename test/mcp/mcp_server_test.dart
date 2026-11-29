@@ -200,6 +200,70 @@ void main() {
     },
   );
 
+  test('control_playback + get_now_playing expose 3-state repeat', () async {
+    final init = await _rpc(client, port, {
+      'jsonrpc': '2.0',
+      'id': 1,
+      'method': 'initialize',
+      'params': {'protocolVersion': '2025-03-26'},
+    });
+    final sid = init.sessionId;
+
+    Future<Map<String, Object?>> callPlayback(int id, Object? value) async {
+      final r = await _rpc(client, port, {
+        'jsonrpc': '2.0',
+        'id': id,
+        'method': 'tools/call',
+        'params': {
+          'name': 'control_playback',
+          'arguments': {
+            'action': 'repeat',
+            'value': ?value,
+          },
+        },
+      }, sessionId: sid);
+      final content = (r.body!['result'] as Map)['content'] as List;
+      return jsonDecode((content.single as Map)['text'] as String)
+          as Map<String, Object?>;
+    }
+
+    // 字符串三态
+    expect((await callPlayback(2, 'one'))['repeat'], 'one');
+    expect((await callPlayback(3, 'off'))['repeat'], 'off');
+    expect((await callPlayback(4, 'all'))['repeat'], 'all');
+
+    // 布尔向后兼容：true -> all, false -> off
+    expect((await callPlayback(5, true))['repeat'], 'all');
+    expect((await callPlayback(6, false))['repeat'], 'off');
+
+    // null -> 循环切换（off -> all）
+    expect((await callPlayback(7, null))['repeat'], 'all');
+
+    // 非法字符串 -> isError
+    final bad = await _rpc(client, port, {
+      'jsonrpc': '2.0',
+      'id': 8,
+      'method': 'tools/call',
+      'params': {
+        'name': 'control_playback',
+        'arguments': {'action': 'repeat', 'value': 'bogus'},
+      },
+    }, sessionId: sid);
+    expect((bad.body!['result'] as Map)['isError'], true);
+
+    // get_now_playing 也返回字符串三态
+    final now = await _rpc(client, port, {
+      'jsonrpc': '2.0',
+      'id': 9,
+      'method': 'tools/call',
+      'params': {'name': 'get_now_playing'},
+    }, sessionId: sid);
+    final nowContent = (now.body!['result'] as Map)['content'] as List;
+    final nowJson = jsonDecode((nowContent.single as Map)['text'] as String)
+        as Map;
+    expect(nowJson['repeat'], 'all');
+  });
+
   test(
     'initialize + lazy tools/list exposes only core and meta tools',
     () async {
