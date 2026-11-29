@@ -2185,14 +2185,14 @@ class AppState extends ChangeNotifier {
       // 睡眠定时「放完这首」：在下一首开头停下
       if (sleepAfterTrack) {
         _clearSleep();
-        next(play: false);
+        _next(play: false, completed: true);
         return;
       }
       if (repeatMode == RepeatMode.one) {
         e.seek(Duration.zero);
         e.play();
       } else {
-        next();
+        _next(play: true, completed: true);
       }
     };
     e.onAdvanced = _onAdvanced;
@@ -2723,7 +2723,9 @@ class AppState extends ChangeNotifier {
   void seekBy(double s) => seekTo(position + s);
 
   /// 下一首。[play] 为 false 时只切过去、不开始播放（睡眠定时用）。
-  void next({bool play = true}) {
+  void next({bool play = true}) => _next(play: play);
+
+  void _next({required bool play, bool completed = false}) {
     if (queue.isEmpty) return;
     // 电台放到最后一首：等下一批到了再接着放
     if (index + 1 >= queue.length &&
@@ -2743,6 +2745,12 @@ class AppState extends ChangeNotifier {
       playing = play;
     } else {
       playing = false;
+      // 自然放完后引擎会在 play 时从零开始；手动「下一首」停在末尾时倒回开头。
+      if (!completed && _engineOnTrack) {
+        _scrubbing = false;
+        _seekEngine(Duration.zero);
+        _playbackSoon(force: true);
+      }
     }
     position = 0;
     notifyListeners();
@@ -2751,6 +2759,7 @@ class AppState extends ChangeNotifier {
 
   void prev() {
     if (queue.isEmpty) return;
+    // 暂停时按上一首也立刻开始播放
     if (position > 3 || index == 0) {
       seek(0);
     } else {
@@ -2758,6 +2767,7 @@ class AppState extends ChangeNotifier {
       position = 0;
       _cameBackTo = track.key;
     }
+    playing = true;
     notifyListeners();
     _sync();
   }
@@ -2834,6 +2844,7 @@ class AppState extends ChangeNotifier {
     }
     position = 0;
     playing = true;
+    _restartLoadedTrack();
     notifyListeners();
     _sync();
   }
@@ -2844,14 +2855,17 @@ class AppState extends ChangeNotifier {
     index = i.clamp(0, queue.length - 1);
     position = 0;
     playing = true;
-    if (index != previous && _engineOnTrack) {
-      _scrubbing = false;
-      _scrobbler.reset();
-      _seekEngine(Duration.zero);
-      _playbackSoon(force: true);
-    }
+    if (index != previous) _restartLoadedTrack();
     notifyListeners();
     _sync();
+  }
+
+  void _restartLoadedTrack() {
+    if (!_engineOnTrack) return;
+    _scrubbing = false;
+    _scrobbler.reset();
+    _seekEngine(Duration.zero);
+    _playbackSoon(force: true);
   }
 
   void addNext(Track t) {

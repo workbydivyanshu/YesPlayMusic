@@ -182,6 +182,9 @@ String formatHomeDate(DateTime d, Locale locale) {
   }
 }
 
+String formatCount(int count, Locale locale) =>
+    NumberFormat.decimalPattern(locale.toLanguageTag()).format(count);
+
 /// 播放量 / 评论数缩写：中日韩用万/亿，其他语言用 K/M/B。
 String formatShortCount(int n, Locale locale) {
   String one(double v) => v >= 10

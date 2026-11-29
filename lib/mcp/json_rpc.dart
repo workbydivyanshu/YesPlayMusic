@@ -46,12 +46,23 @@ Map<String, Object?> jsonRpcNotification(
   Map<String, Object?>? params,
 ]) => {'jsonrpc': '2.0', 'method': method, 'params': ?params};
 
-/// 将任意结构化结果包装为 MCP CallToolResult。
+/// 将工具结果包装为 MCP CallToolResult，可选附带图片内容块。
 Map<String, Object?> toolResult(Object? data, {bool isError = false}) {
-  final text = data is String ? data : jsonEncode(data);
+  final attachment =
+      data is ({Object data, List<int>? imageBytes, String? imageMimeType})
+      ? data
+      : null;
+  final value = attachment?.data ?? data;
+  final text = value is String ? value : jsonEncode(value);
   return {
     'content': [
       {'type': 'text', 'text': text},
+      if (attachment != null && attachment.imageBytes != null)
+        {
+          'type': 'image',
+          'mimeType': attachment.imageMimeType,
+          'data': base64Encode(attachment.imageBytes!),
+        },
     ],
     if (isError) 'isError': true,
   };

@@ -87,11 +87,12 @@ class _LibraryHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.app;
     final lib = app.library;
+    final locale = Localizations.localeOf(context);
     // 还在加载、一个都没到的显示省略号
     String n(String part, int count) =>
         count == 0 && (lib?.loading.contains(part) ?? false)
         ? '…'
-        : _count(count);
+        : formatCount(count, locale);
     final l = context.l10n;
     final tabs = [
       (l.tabSongs, lib == null ? '0' : n('tracks', lib.tracks.length), 'songs'),
@@ -148,9 +149,6 @@ class _LibraryHeader extends StatelessWidget {
     );
   }
 }
-
-String _count(int n) =>
-    n < 1000 ? '$n' : '${n ~/ 1000},${(n % 1000).toString().padLeft(3, '0')}';
 
 /// 唱片架上的专辑：当前源的音乐库。
 List<Album> _shelf(AppState app) => app.library?.albums ?? const [];

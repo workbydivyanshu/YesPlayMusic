@@ -29,6 +29,11 @@ class _Local extends Source {
   @override
   Future<m.AudioStream> stream(String id, {String quality = 'high'}) async =>
       m.AudioStream(url: 'file:///music/$id.flac', type: 'flac', gain: -5);
+
+  final List<String> listens = [];
+
+  @override
+  Future<void> played(m.Track track) async => listens.add(track.id);
 }
 
 /// Fake source: records every nowPlaying broadcast (a new listen).
@@ -378,6 +383,26 @@ void main() {
     expect(engine.queuedKey, _key('c'));
   });
 
+  test('Next on the paused last track rewinds with repeat off', () async {
+    app.repeatMode = RepeatMode.off;
+    await start(['a']);
+    engine.at(20);
+    app.pause();
+    expect(app.playing, isFalse);
+    expect(app.position, 20);
+
+    app.next();
+
+    expect(app.index, 0);
+    expect(app.playing, isFalse);
+    expect(app.position, 0);
+    expect(engine.sought, Duration.zero);
+
+    app.play();
+    expect(app.playing, isTrue);
+    expect(engine.opened, [_key('a')]);
+  });
+
   test('最后一首、不循环：不排，放完就停', () async {
     app.repeatMode = RepeatMode.off;
     await start(['a', 'b']);
@@ -389,6 +414,7 @@ void main() {
     engine.finish();
     await _tick();
     expect(app.playing, isFalse);
+    expect(engine.sought, isNull);
   });
 
   test('单曲循环（RepeatMode.one）：不排下一首，放完仍循环当前', () async {
@@ -459,6 +485,42 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 500));
     expect(app.playing, isFalse);
     expect(engine.fade, 1);
+  });
+
+  test('playing the album again restarts the loaded song and listen', () async {
+    final local = app.sources['local'] as _Local;
+    final album = app.putAlbum(
+      'local',
+      const m.AlbumPage(
+        album: m.Album(id: 'album', name: 'Album'),
+        tracks: [
+          m.Track(id: 'a', name: 'Song a', source: 'local', duration: 180000),
+          m.Track(id: 'b', name: 'Song b', source: 'local', duration: 180000),
+        ],
+      ),
+    );
+    app.playAlbum(album, shuffled: false);
+    await _tick();
+    for (var second = 0; second <= 90; second++) {
+      engine.at(second.toDouble());
+    }
+    expect(local.listens, ['a']);
+    expect(app.position, 90);
+
+    app.playAlbum(album, shuffled: false);
+
+    expect(app.index, 0);
+    expect(app.playing, isTrue);
+    expect(app.position, 0);
+    expect(engine.sought, Duration.zero);
+    expect(engine.opened, [_key('a')]);
+    await _tick();
+    for (var second = 0; second < 90; second++) {
+      engine.at(second.toDouble());
+    }
+    expect(local.listens, ['a']);
+    engine.at(90);
+    expect(local.listens, ['a', 'a']);
   });
 
   test('selecting a queued copy restarts the loaded song', () async {
