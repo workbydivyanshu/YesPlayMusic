@@ -210,12 +210,16 @@ class Shell extends StatelessWidget {
       child: Stack(
         children: [
           if (full) ...[
-            const Positioned.fill(child: PageHost()),
+            const Positioned.fill(child: RepaintBoundary(child: PageHost())),
             const Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-              child: TipScope(child: MiniPlayer(onDark: true, collapse: true)),
+              child: TipScope(
+                child: RepaintBoundary(
+                  child: MiniPlayer(onDark: true, collapse: true),
+                ),
+              ),
             ),
           ] else ...[
             // 页面左边不裁：封面投影等可以自然铺到侧边栏下面，不在 x72 断出一条边。
@@ -225,14 +229,17 @@ class Shell extends StatelessWidget {
               top: 0,
               right: 0,
               bottom: 0,
-              child: ClipRect(clipper: _BleedLeft(), child: PageHost()),
+              child: ClipRect(
+                clipper: _BleedLeft(),
+                child: RepaintBoundary(child: PageHost()),
+              ),
             ),
             const Positioned(
               left: 0,
               top: 0,
               bottom: 0,
               width: 72,
-              child: Rail(),
+              child: RepaintBoundary(child: Rail()),
             ),
             // 顶部标题栏留白区域支持拖动与双击缩放（避开左侧返回与右侧按钮）
             const Positioned(
@@ -246,7 +253,7 @@ class Shell extends StatelessWidget {
               left: 72,
               right: 0,
               bottom: 0,
-              child: TipScope(child: MiniPlayer()),
+              child: TipScope(child: RepaintBoundary(child: MiniPlayer())),
             ),
           ],
           const Positioned.fill(child: NowPlayingHost()),
@@ -726,7 +733,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
                     ],
                     _NowSeg(onDark: onDark),
                     const SizedBox(width: 6),
-                    _LyricSeg(onDark: onDark),
+                    RepaintBoundary(child: _LyricSeg(onDark: onDark)),
                     const SizedBox(width: 6),
                     _IconSeg(
                       icon: 'shuffle',
@@ -1058,18 +1065,65 @@ class _LyricSeg extends StatefulWidget {
   State<_LyricSeg> createState() => _LyricSegState();
 }
 
+/// What the mini player's progress section shows for a position: the elapsed
+/// second (as [fmtTime] rounds it), the played width in physical pixels and
+/// the lyric line. It only needs a rebuild when one of these changes.
+@visibleForTesting
+(int, int, int) miniProgressKey({
+  required double position,
+  required double progress,
+  required int lyric,
+  required double width,
+  required double dpr,
+}) => (position.round(), (width * progress * dpr).round(), lyric);
+
 class _LyricSegState extends State<_LyricSeg> {
+  static const w = 300.0;
+
+  DistinctListenable<(int, int, int)>? _shown;
+  late AppState _app;
+  double _dpr = 2;
+
+  (int, int, int) _key() => miniProgressKey(
+    position: _app.position,
+    progress: _app.progress,
+    lyric: _app.hasLyrics ? _app.lyricIndex : -1,
+    width: w,
+    dpr: _dpr,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _app = context.app;
+    _dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
+    final shown = _shown;
+    if (shown == null || !identical(shown.source, _app.pos)) {
+      shown?.dispose();
+      _shown = DistinctListenable(_app.pos, _key);
+    } else {
+      shown.select = _key;
+    }
+  }
+
+  @override
+  void dispose() {
+    _shown?.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     final pal = widget.onDark ? Palette.darkPalette : P;
-    const w = 300.0;
     return Container(
       width: w,
       height: 64,
       decoration: squircle(22, shadows: [_segShadow(pal.dark)]),
-      child: ValueListenableBuilder<double>(
-        valueListenable: app.pos,
+      // The position ticks 10× a second; rebuild only when the shown second,
+      // played pixel or lyric line changes
+      child: ValueListenableBuilder<(int, int, int)>(
+        valueListenable: _shown!,
         builder: (context, _, _) {
           final prog = app.progress;
           final duration = app.playbackDuration;
@@ -1077,14 +1131,16 @@ class _LyricSegState extends State<_LyricSeg> {
             onChanged: app.scrub,
             onCommit: app.seek,
             builder: (_, at, dragging) {
-              // 迷你歌词设置开启时始终显示歌词；关闭时只在鼠标位于进度条上（或正在拖）时显示。
-              // 悬停播放条其他按钮不算。
               final lyricIdx = app.lyricIndex;
-              final activeLyric =
-                  lyricIdx >= 0 ? app.lyricLines[lyricIdx].text : null;
-              final showLyric = activeLyric != null &&
+              final activeLyric = lyricIdx >= 0
+                  ? app.lyricLines[lyricIdx].text
+                  : null;
+              // With the mini lyric setting on, the lyric is always shown; off, only while the mouse is over the
+              // progress bar (or dragging). Hovering other player bar buttons doesn't count.
+              final showLyric =
+                  activeLyric != null &&
                   (app.miniLyric || at != null || dragging);
-              // 拖动时左边的时间跟着手走。
+              // While dragging, the time on the left follows the hand.
               final elapsed = dragging && at != null
                   ? at * duration
                   : app.position;
@@ -1135,10 +1191,10 @@ class _LyricSegState extends State<_LyricSeg> {
                             width: 2,
                             child: Container(color: pal.ink),
                           ),
-                        // 定稿：平时「已播 … 总长」垂直居中；悬停且有歌词时这一行
-                        // 滑到下面，上面淡入当前歌词。歌词换句直接替换，不做动画。
-                        // 带 key：悬停时前面会插进预览条、光标线，没 key 的话
-                        // 这两层会被当成新组件重建，隐式动画就没了。
+                        // Final: normally "played … total" is vertically centered; when hovering with lyrics, this line
+                        // slides down and the current lyric fades in above. Lyric changes replace directly without animation.
+                        // With keys: on hover a preview bar and cursor line are inserted before; without keys
+                        // these two layers would rebuild as new widgets and the implicit animations would be lost.
                         Positioned(
                           key: const ValueKey('lyric'),
                           left: 18,
@@ -1173,13 +1229,13 @@ class _LyricSegState extends State<_LyricSeg> {
                           bottom: 0,
                           child: IgnorePointer(
                             child: AnimatedAlign(
-                              // 64 高的条里：0 居中（top 25），0.44 约 top 36。
+                              // In the 64-high bar: 0 is centered (top 25), 0.44 is about top 36.
                               alignment: Alignment(-1, showLyric ? 0.44 : 0),
                               duration: _lyricAnim,
                               curve: Curves.easeOutCubic,
                               child: Row(
                                 children: [
-                                  // 悬停时让位给歌词：已播时间从白变灰。
+                                  // Make room for lyrics on hover: played time goes from white to gray.
                                   TweenAnimationBuilder<Color?>(
                                     tween: ColorTween(
                                       end: showLyric ? pal.muted : pal.ink,

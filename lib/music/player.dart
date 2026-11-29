@@ -13,6 +13,7 @@ import 'package:media_kit/media_kit.dart' as mk;
 
 import '../net/proxy.dart';
 import 'eq.dart';
+import 'live_spectrum.dart';
 import 'models.dart';
 
 /// The playback engine the app uses; tests swap in a fake without libmpv.
@@ -56,7 +57,10 @@ class AudioEngine implements PlaybackEngine {
     _subs = [
       _p.stream.position.listen((d) => onPosition?.call(d)),
       _p.stream.duration.listen((d) => onDuration?.call(d)),
-      _p.stream.playing.listen((v) => onPlaying?.call(v)),
+      _p.stream.playing.listen((v) {
+        LiveSpectrum.instance.playing = v;
+        onPlaying?.call(v);
+      }),
       _p.stream.completed.listen((done) {
         if (!done || _queuedKey != null) return;
         // media_kit restarts at playlist index 0 after EOF.
@@ -77,6 +81,9 @@ class AudioEngine implements PlaybackEngine {
       // Lyrics are loaded by the app; stop mpv auto-loading sidecar .lrc files as subtitles.
       n.setProperty('sub-auto', 'no');
       n.onLoadHooks.add(_onLoad);
+      // Before anything plays: mpv starts its audio unit on the first play
+      LiveSpectrum.instance.install();
+      if (LiveSpectrum.instance.linuxFilter != null) _setAf();
     }
   }
 
@@ -142,6 +149,7 @@ class AudioEngine implements PlaybackEngine {
 
   /// 正在播放和排队歌曲的 key（open / queueNext 传进来的）。
   String? _currentKey, _queuedKey;
+  int _openGen = 0;
   @override
   String? get queuedKey => _queuedKey;
 
@@ -165,8 +173,11 @@ class AudioEngine implements PlaybackEngine {
   @override
   Future<void> open(AudioStream s, {required String key, bool play = true,
       Duration? start, String rg = 'no', double gainDb = 0}) async {
+    final gen = ++_openGen;
     _currentKey = key;
+    LiveSpectrum.instance.reset(hold: true);
     await _p.open(_media(s, key: key, start: start, rg: rg, gainDb: gainDb), play: play);
+    if (gen == _openGen && play) LiveSpectrum.instance.resume();
   }
 
   mk.Media _media(AudioStream s, {required String key, Duration? start,
@@ -248,7 +259,28 @@ class AudioEngine implements PlaybackEngine {
         await n.command(['af-command', eqLabel(i), 'g', b[i].toStringAsFixed(1)]);
       }
     } else if (prev.active != s.active || s.active) {
-      await n.setProperty('af', eqFilter(s));
+      await _setAf();
+    }
+  }
+
+  /// Sets mpv's whole af: the equalizer, then on Linux the visualizer's band
+  /// meter. If mpv refuses the meter (an ffmpeg without those filters), the
+  /// equalizer goes on alone and the bars stay procedural.
+  Future<void> _setAf() async {
+    final n = _p.platform;
+    if (n is! mk.NativePlayer) return;
+    final eq = eqFilter(_eq);
+    final viz = LiveSpectrum.instance.linuxFilter;
+    if (viz == null) {
+      await n.setProperty('af', eq);
+      return;
+    }
+    await n.setProperty('af', [if (eq.isNotEmpty) eq, viz].join(','));
+    if ((await n.getProperty('af')).contains(vizLabel)) {
+      LiveSpectrum.instance.attachFilter(n.getProperty);
+    } else {
+      LiveSpectrum.instance.attachFilter(null);
+      await n.setProperty('af', eq);
     }
   }
 
@@ -265,7 +297,10 @@ class AudioEngine implements PlaybackEngine {
   }
 
   @override
-  Future<void> play() => _p.play();
+  Future<void> play() {
+    LiveSpectrum.instance.resume();
+    return _p.play();
+  }
   @override
   Future<void> pause() => _p.pause();
   @override
@@ -277,7 +312,13 @@ class AudioEngine implements PlaybackEngine {
 
   @override
   Future<void> setFade(double f) { _fade = f.clamp(0.0, 1.0); return _applyVolume(); }
-  Future<void> _applyVolume() => _p.setVolume(mpvVolume(_volume, gainDb: _preampDb, fade: _fade));
+  Future<void> _applyVolume() {
+    // The visualizer taps mpv's output after its software volume; undo the
+    // slider and preamp (not the sleep fade) so the bars don't follow volume.
+    final amp = math.pow(mpvVolume(_volume, gainDb: _preampDb) / 100, 3);
+    LiveSpectrum.instance.gain = amp > 1e-3 ? 1 / amp : 0;
+    return _p.setVolume(mpvVolume(_volume, gainDb: _preampDb, fade: _fade));
+  }
 
   /// 滑块位置 → mpv 的 volume（0~100）。
   ///
@@ -300,13 +341,20 @@ class AudioEngine implements PlaybackEngine {
   static const _rangeDb = 40.0;
 
   @override
-  Future<void> stop() async { _currentKey = null; _queuedKey = null; await _p.stop(); }
+  Future<void> stop() async {
+    _openGen++;
+    _currentKey = null;
+    _queuedKey = null;
+    LiveSpectrum.instance.reset(hold: true);
+    await _p.stop();
+  }
 
   @override
   Future<void> dispose() async {
     for (final s in _subs) {
       await s.cancel();
     }
+    LiveSpectrum.instance.playing = false;
     await _p.dispose();
   }
 }
