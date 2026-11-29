@@ -4,11 +4,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'l10n/l10n.dart';
+import 'shortcut_config.dart';
 import 'state.dart';
 
-/// 全局快捷键：一张表，键盘处理、macOS 菜单栏、设置页的说明都从这里来。
-/// macOS 用 ⌘ / ⌥ / ⇧，Windows 换成 Ctrl / Alt / Shift。
-/// 正在输入文字时只有 [AppShortcut.whileTyping] 的（⌘F、Esc）生效。
+export 'shortcut_config.dart';
+
+/// In-app shortcuts and macOS menu bar integration.
+/// Customizable high-frequency actions read dynamically from [AppState.shortcuts];
+/// remaining built-in in-app shortcuts stay active as fallbacks.
+/// While typing, only safe [whileTyping] shortcuts (search with modifier, Esc) work.
 
 final bool _mac = Platform.isMacOS;
 
@@ -28,29 +32,19 @@ class AppShortcut {
   });
 
   final String id;
-
-  /// 设置页里的分组：播放、界面。
   final ShortcutGroup group;
   final String Function(AppLocalizations l) label;
-
-  /// 设置页里显示的键帽（mac 写法，Windows 由 [keysFor] 换成文字）；
-  /// `null` 是键帽之间的「到」，`'SPACE'` 由 [keysFor] 换成本地化空格名。
   final List<String?> keys;
   final List<SingleActivator> activators;
 
-  /// 返回 false 表示这次没处理（比如没打开正在播放时按 Esc），按键接着往下传。
+  /// Returning false means it wasn't handled this time (e.g. Esc with Now Playing closed), so the key keeps propagating.
   final bool Function(AppState app) run;
   final bool whileTyping;
-
-  /// macOS 菜单栏里带快捷键。方向键和空格不放：系统菜单可能先于输入框拿到按键，
-  /// 会抢掉输入框里移动光标、输入空格。
   final bool inMenu;
-
-  /// 是否允许长按重复触发（音量和快进快退）。
   final bool repeatable;
 }
 
-/// 主修饰键：mac ⌘，Windows Ctrl。
+/// Primary modifier: ⌘ on mac, Ctrl on Windows/Linux.
 SingleActivator _cmd(LogicalKeyboardKey k, {bool alt = false}) =>
     SingleActivator(k, meta: _mac, control: !_mac, alt: alt);
 
@@ -59,35 +53,10 @@ bool _do(void Function() f) {
   return true;
 }
 
-final List<AppShortcut> appShortcuts = [
-  // ───── 播放 ─────
-  AppShortcut(
-    id: 'playPause',
-    group: ShortcutGroup.playback,
-    label: (l) => l.shortcutPlayPause,
-    keys: const ['SPACE'],
-    activators: const [SingleActivator(LogicalKeyboardKey.space)],
-    run: (a) => _do(a.togglePlay),
-    inMenu: false,
-  ),
-  AppShortcut(
-    id: 'next',
-    group: ShortcutGroup.playback,
-    label: (l) => l.actionNext,
-    keys: const ['⌘', '→'],
-    activators: [_cmd(LogicalKeyboardKey.arrowRight)],
-    run: (a) => _do(a.next),
-    inMenu: false,
-  ),
-  AppShortcut(
-    id: 'prev',
-    group: ShortcutGroup.playback,
-    label: (l) => l.actionPrev,
-    keys: const ['⌘', '←'],
-    activators: [_cmd(LogicalKeyboardKey.arrowLeft)],
-    run: (a) => _do(a.prev),
-    inMenu: false,
-  ),
+/// Built-in non-customizable shortcuts that remain active alongside
+/// user-customizable [ShortcutAction] bindings.
+final List<AppShortcut> builtInShortcuts = [
+  // ───── Playback ─────
   AppShortcut(
     id: 'seekForward',
     group: ShortcutGroup.playback,
@@ -113,35 +82,6 @@ final List<AppShortcut> appShortcuts = [
     repeatable: true,
   ),
   AppShortcut(
-    id: 'volumeUp',
-    group: ShortcutGroup.playback,
-    label: (l) => l.shortcutVolumeUp,
-    keys: const ['⌘', '↑'],
-    activators: [_cmd(LogicalKeyboardKey.arrowUp)],
-    run: (a) => _do(() => a.volumeBy(0.1)),
-    inMenu: false,
-    repeatable: true,
-  ),
-  AppShortcut(
-    id: 'volumeDown',
-    group: ShortcutGroup.playback,
-    label: (l) => l.shortcutVolumeDown,
-    keys: const ['⌘', '↓'],
-    activators: [_cmd(LogicalKeyboardKey.arrowDown)],
-    run: (a) => _do(() => a.volumeBy(-0.1)),
-    inMenu: false,
-    repeatable: true,
-  ),
-  AppShortcut(
-    id: 'mute',
-    group: ShortcutGroup.playback,
-    label: (l) => l.shortcutMute,
-    keys: const ['⌥', '⌘', '↓'],
-    activators: [_cmd(LogicalKeyboardKey.arrowDown, alt: true)],
-    run: (a) => _do(a.toggleMute),
-    inMenu: false,
-  ),
-  AppShortcut(
     id: 'shuffle',
     group: ShortcutGroup.playback,
     label: (l) => l.actionShuffle,
@@ -157,15 +97,7 @@ final List<AppShortcut> appShortcuts = [
     activators: [_cmd(LogicalKeyboardKey.keyR)],
     run: (a) => _do(a.toggleRepeat),
   ),
-  AppShortcut(
-    id: 'likeCurrent',
-    group: ShortcutGroup.playback,
-    label: (l) => l.shortcutLikeCurrent,
-    keys: const ['⌘', 'L'],
-    activators: [_cmd(LogicalKeyboardKey.keyL)],
-    run: (a) => _do(a.toggleLike),
-  ),
-  // ───── 界面 ─────
+  // ───── Interface ─────
   AppShortcut(
     id: 'nowPlaying',
     group: ShortcutGroup.ui,
@@ -180,7 +112,7 @@ final List<AppShortcut> appShortcuts = [
     label: (l) => l.shortcutDismissOverlay,
     keys: const ['Esc'],
     activators: const [SingleActivator(LogicalKeyboardKey.escape)],
-    // 只管正在播放；弹窗自己接 Esc（没处理就往下传给它们）
+    // Only handles Now Playing; dialogs take Esc themselves (passed on to them when unhandled)
     run: (a) {
       if (!a.npOpen) return false;
       a.closeNowPlaying();
@@ -188,18 +120,6 @@ final List<AppShortcut> appShortcuts = [
     },
     whileTyping: true,
     inMenu: false,
-  ),
-  AppShortcut(
-    id: 'search',
-    group: ShortcutGroup.ui,
-    label: (l) => l.navSearch,
-    keys: const ['⌘', 'F'],
-    activators: [_cmd(LogicalKeyboardKey.keyF)],
-    run: (a) => _do(() {
-      a.closeNowPlaying();
-      a.focusSearch();
-    }),
-    whileTyping: true,
   ),
   AppShortcut(
     id: 'back',
@@ -239,7 +159,7 @@ final List<AppShortcut> appShortcuts = [
       _cmd(LogicalKeyboardKey.digit3),
       _cmd(LogicalKeyboardKey.digit4),
     ],
-    // 具体去第几页在 [_onKey] 里按按键算
+    // Which page to go to is computed from the key in [_onKey]
     run: (_) => true,
     inMenu: false,
   ),
@@ -252,22 +172,7 @@ const _digits = [
   LogicalKeyboardKey.digit4,
 ];
 
-/// 设置页显示用的键帽文字：Windows 把符号换成 Ctrl / Alt / Shift。
-List<String?> keysFor(AppShortcut s, AppLocalizations l) => [
-  for (final k in s.keys)
-    k == 'SPACE'
-        ? l.shortcutSpaceKey
-        : (_mac
-              ? k
-              : switch (k) {
-                  '⌘' => 'Ctrl',
-                  '⌥' => 'Alt',
-                  '⇧' => 'Shift',
-                  _ => k,
-                }),
-];
-
-/// 焦点在输入框里（正在输入文字）。
+/// Focus is in a text field (the user is typing).
 bool get _typing {
   final c = FocusManager.instance.primaryFocus?.context;
   if (c == null) return false;
@@ -275,8 +180,8 @@ bool get _typing {
       c.findAncestorWidgetOfExactType<EditableText>() != null;
 }
 
-/// 在 [HardwareKeyboard] 上挂全局处理：比页面里的焦点处理更早拿到按键，
-/// 所以书架、Coverflow 里的空格不会被处理两次。
+/// Installs a global handler on [HardwareKeyboard]: it gets keys before focus handling in pages,
+/// so space in the shelf or Coverflow isn't handled twice.
 class ShortcutHandler {
   ShortcutHandler(this.app);
   final AppState app;
@@ -286,17 +191,38 @@ class ShortcutHandler {
 
   bool _onKey(KeyEvent e) {
     if (e is KeyUpEvent) return false;
+    // Never fire app shortcuts while the user is editing a binding in the popover.
+    if (app.editingShortcut) return false;
     final typing = _typing;
-    for (final s in appShortcuts) {
+
+    // 1. User-customizable in-app bindings take priority.
+    for (final action in ShortcutAction.values) {
+      final binding = app.shortcuts.appBindings[action];
+      if (binding == null) continue;
+      if (typing && !(action.whileTyping && binding.hasCommandModifier)) {
+        continue;
+      }
+      final activator = binding.toActivator();
+      if (activator == null ||
+          !activator.accepts(e, HardwareKeyboard.instance)) {
+        continue;
+      }
+      if (e is KeyRepeatEvent && !action.repeatable) {
+        return true;
+      }
+      app.runShortcutAction(action);
+      return true;
+    }
+
+    // 2. Remaining built-in in-app shortcuts.
+    for (final s in builtInShortcuts) {
       if (typing && !s.whileTyping) continue;
       for (final a in s.activators) {
         if (!a.accepts(e, HardwareKeyboard.instance)) continue;
-        // 重复按住只给音量和快进快退
         if (e is KeyRepeatEvent && !s.repeatable) {
           return true;
         }
         if (_digits.contains(a.trigger)) {
-          // ⌘1～4 按侧边栏上显示的顺序（没有首页、发现时往前补）
           final tabs = app.visibleTabs;
           final i = _digits.indexOf(a.trigger);
           if (i < tabs.length) {
@@ -312,8 +238,8 @@ class ShortcutHandler {
   }
 }
 
-/// macOS 菜单栏：应用、播放、显示、窗口。带快捷键的项按下时只会触发一次——
-/// 键盘处理先拿到就不会再走菜单；输入文字时菜单项也不执行（⌘F 除外）。
+/// macOS menu bar: app, playback, view, window. Items with shortcuts fire only once when pressed —
+/// if keyboard handling gets the key first the menu doesn't run; menu items also don't run while typing (except search).
 class AppMenuBar extends StatelessWidget {
   const AppMenuBar({super.key, required this.app, required this.child});
   final AppState app;
@@ -323,8 +249,9 @@ class AppMenuBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!_mac) return child;
     final l = context.l10n;
-    AppShortcut by(String id) => appShortcuts.firstWhere((s) => s.id == id);
-    PlatformMenuItem item(String id, {String? title}) {
+    AppShortcut by(String id) => builtInShortcuts.firstWhere((s) => s.id == id);
+
+    PlatformMenuItem builtInItem(String id, {String? title}) {
       final s = by(id);
       return PlatformMenuItem(
         label: title ?? s.label(l),
@@ -332,6 +259,24 @@ class AppMenuBar extends StatelessWidget {
         onSelected: () {
           if (_typing && !s.whileTyping) return;
           s.run(app);
+        },
+      );
+    }
+
+    PlatformMenuItem actionItem(ShortcutAction action, {String? title}) {
+      final binding = app.shortcuts.appBindings[action];
+      final activator = binding != null && binding.safeInMenu
+          ? binding.toActivator()
+          : null;
+      return PlatformMenuItem(
+        label: title ?? action.label(l),
+        shortcut: activator,
+        onSelected: () {
+          if (_typing &&
+              !(action.whileTyping && (binding?.hasCommandModifier ?? false))) {
+            return;
+          }
+          app.runShortcutAction(action);
         },
       );
     }
@@ -358,7 +303,7 @@ class AppMenuBar extends StatelessWidget {
               ],
             ),
             PlatformMenuItemGroup(
-              members: [item('settings', title: l.menuBarSettings)],
+              members: [builtInItem('settings', title: l.menuBarSettings)],
             ),
             const PlatformMenuItemGroup(
               members: [
@@ -386,16 +331,31 @@ class AppMenuBar extends StatelessWidget {
           label: l.shortcutGroupPlayback,
           menus: [
             PlatformMenuItemGroup(
-              members: [item('playPause'), item('next'), item('prev')],
+              members: [
+                actionItem(ShortcutAction.playPause),
+                actionItem(ShortcutAction.next),
+                actionItem(ShortcutAction.prev),
+              ],
             ),
             PlatformMenuItemGroup(
-              members: [item('seekForward'), item('seekBackward')],
+              members: [
+                builtInItem('seekForward'),
+                builtInItem('seekBackward'),
+              ],
             ),
             PlatformMenuItemGroup(
-              members: [item('volumeUp'), item('volumeDown'), item('mute')],
+              members: [
+                actionItem(ShortcutAction.volumeUp),
+                actionItem(ShortcutAction.volumeDown),
+                actionItem(ShortcutAction.mute),
+              ],
             ),
             PlatformMenuItemGroup(
-              members: [item('shuffle'), item('repeat'), item('likeCurrent')],
+              members: [
+                builtInItem('shuffle'),
+                builtInItem('repeat'),
+                actionItem(ShortcutAction.likeCurrent),
+              ],
             ),
           ],
         ),
@@ -404,11 +364,13 @@ class AppMenuBar extends StatelessWidget {
           menus: [
             PlatformMenuItemGroup(
               members: [
-                item('nowPlaying', title: l.npTitle),
-                item('search'),
+                builtInItem('nowPlaying', title: l.npTitle),
+                actionItem(ShortcutAction.search, title: l.navSearch),
               ],
             ),
-            PlatformMenuItemGroup(members: [item('back'), item('forward')]),
+            PlatformMenuItemGroup(
+              members: [builtInItem('back'), builtInItem('forward')],
+            ),
             PlatformMenuItemGroup(
               members: [
                 if (app.hasHome) tab(0, l.navHome),

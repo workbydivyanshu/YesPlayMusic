@@ -16,6 +16,8 @@ struct _MyApplication {
   char** dart_entrypoint_arguments;
   // "yesplaymusic/window": settings the window needs from Dart.
   FlMethodChannel* window_channel;
+  // "yesplaymusic/hotkeys": global hotkey channel (graceful no-op on Linux).
+  FlMethodChannel* hotkey_channel;
   // "yesplaymusic/notifications": freedesktop D-Bus desktop notifications.
   FlMethodChannel* notification_channel;
   GDBusConnection* session_bus;
@@ -244,6 +246,19 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
   fl_method_call_respond_success(call, nullptr, nullptr);
 }
 
+static void hotkey_method_cb(FlMethodChannel* channel, FlMethodCall* call,
+                             gpointer user_data) {
+  const gchar* method = fl_method_call_get_name(call);
+  if (g_strcmp0(method, "register") == 0) {
+    g_autoptr(FlValue) empty = fl_value_new_list();
+    fl_method_call_respond_success(call, empty, nullptr);
+  } else if (g_strcmp0(method, "unregisterAll") == 0) {
+    fl_method_call_respond_success(call, nullptr, nullptr);
+  } else {
+    fl_method_call_respond_not_implemented(call, nullptr);
+  }
+}
+
 static const gchar* lookup_string(FlValue* map, const gchar* key) {
   if (map == nullptr || fl_value_get_type(map) != FL_VALUE_TYPE_MAP) {
     return "";
@@ -451,6 +466,12 @@ static void my_application_activate(GApplication* application) {
       "yesplaymusic/notifications", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(
       self->notification_channel, notification_method_cb, self, nullptr);
+  g_clear_object(&self->hotkey_channel);
+  self->hotkey_channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "yesplaymusic/hotkeys", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(self->hotkey_channel,
+                                            hotkey_method_cb, self, nullptr);
   g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
@@ -500,6 +521,7 @@ static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   g_clear_object(&self->window_channel);
+  g_clear_object(&self->hotkey_channel);
   g_clear_object(&self->notification_channel);
   g_clear_object(&self->session_bus);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);

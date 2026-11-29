@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -9,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'analytics.dart';
 import 'binding.dart';
 import 'cover_color.dart';
+import 'global_shortcuts.dart';
 import 'l10n/l10n.dart';
 import 'log.dart';
 import 'music/player.dart';
@@ -78,6 +80,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
   late int _swatch = state.swatch;
   late String _lang = state.lang;
   late final _keys = ShortcutHandler(state);
+  late final _globalKeys = GlobalShortcutService(state);
   late final _media = MediaSession(state);
   late final _notifications = TrackNotificationService(state);
   late final AppLifecycleListener _lifecycle;
@@ -87,10 +90,17 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
     super.initState();
     state.addListener(_onState);
     _keys.attach();
+    _globalKeys.attach();
     _media.attach();
     _notifications.attach();
     // 窗口回到前台时重取音乐库（可能在官方客户端里刚喜欢了歌）
-    _lifecycle = AppLifecycleListener(onResume: state.onAppResume);
+    _lifecycle = AppLifecycleListener(
+      onResume: state.onAppResume,
+      onExitRequested: () async {
+        await _globalKeys.detach();
+        return AppExitResponse.exit;
+      },
+    );
     state.initLocalLibrary();
     state.loadPlugins();
     state.startMcpIfEnabled();
@@ -121,6 +131,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
   void dispose() {
     state.removeListener(_onState);
     _keys.detach();
+    _globalKeys.detach();
     _media.detach();
     _notifications.detach();
     _lifecycle.dispose();
