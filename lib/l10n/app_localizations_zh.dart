@@ -443,6 +443,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsKeepRunning => '关闭窗口后在后台继续运行';
 
   @override
+  String get settingsTrackChangeNotification => '切歌时发送系统通知';
+
+  @override
   String get trayShowWindow => '显示窗口';
 
   @override
@@ -2422,6 +2425,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsKeepRunning => '關閉視窗後在背景繼續執行';
+
+  @override
+  String get settingsTrackChangeNotification => '切換歌曲時傳送系統通知';
 
   @override
   String get trayShowWindow => '顯示視窗';

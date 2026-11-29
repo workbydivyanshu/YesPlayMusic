@@ -17,6 +17,7 @@ import 'net/proxy.dart';
 import 'shell.dart';
 import 'shortcuts.dart';
 import 'state.dart';
+import 'track_notification.dart';
 import 'updater.dart';
 import 'version.dart';
 import 'theme.dart';
@@ -78,6 +79,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
   late String _lang = state.lang;
   late final _keys = ShortcutHandler(state);
   late final _media = MediaSession(state);
+  late final _notifications = TrackNotificationService(state);
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -86,6 +88,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
     state.addListener(_onState);
     _keys.attach();
     _media.attach();
+    _notifications.attach();
     // 窗口回到前台时重取音乐库（可能在官方客户端里刚喜欢了歌）
     _lifecycle = AppLifecycleListener(onResume: state.onAppResume);
     state.loadLibrary();
@@ -119,6 +122,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
     state.removeListener(_onState);
     _keys.detach();
     _media.detach();
+    _notifications.detach();
     _lifecycle.dispose();
     state.dispose();
     super.dispose();

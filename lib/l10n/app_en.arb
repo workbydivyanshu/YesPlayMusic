@@ -154,6 +154,7 @@
     "description": "Settings toggle: on, the mini player always shows the current lyric; off, only while hovering its progress bar"
   },
   "settingsKeepRunning": "Keep running after closing window",
+  "settingsTrackChangeNotification": "Notify on track change",
   "trayShowWindow": "Show window",
   "trayQuit": "Quit",
   "settingsDynamicIsland": "Dynamic Island",

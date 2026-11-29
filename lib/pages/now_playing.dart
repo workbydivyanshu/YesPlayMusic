@@ -636,27 +636,29 @@ class _PlainLyrics extends StatelessWidget {
         .where((line) => line.trim().isNotEmpty)
         .toList();
     return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 60),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            _SourceBadge(
-              label: '${l.lyricsPlainText} · ${l.lyricsTryAnotherSource} ↻',
-              onTap: () => _showLyricsControl(context),
-            ),
-            const SizedBox(height: 24),
-            for (final line in lines)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(
-                  line.trim(),
-                  textAlign: TextAlign.center,
-                  style: ts(22, w: w700, f: F.semi, c: white),
-                ),
+      child: ScrollEdgeFade(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 60),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _SourceBadge(
+                label: '${l.lyricsPlainText} · ${l.lyricsTryAnotherSource} ↻',
+                onTap: () => _showLyricsControl(context),
               ),
-          ],
+              const SizedBox(height: 24),
+              for (final line in lines)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(
+                    line.trim(),
+                    textAlign: TextAlign.center,
+                    style: ts(22, w: w700, f: F.semi, c: white),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -1093,14 +1095,7 @@ class _NpList extends StatelessWidget {
               // 移的是列表本身，裁剪边界跟着走，不会切掉底色
               : Transform.translate(
                   offset: const Offset(-10, 0),
-                  child: ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (r) => LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [black, black, ba(0)],
-                      stops: const [0, 0.85, 1],
-                    ).createShader(r),
+                  child: ScrollEdgeFade(
                     // 正在播放页不显示滚动条
                     child: ScrollConfiguration(
                       behavior: const NoBars(),
@@ -1629,115 +1624,117 @@ class _LyricsControlDialogState extends State<_LyricsControlDialog> {
             ? l.lyricsWordSynced
             : (app.hasLyrics ? l.lyricsLineSynced : l.lyricsPlainText);
         final isLocal = app.track.ref?.source == 'local';
-        return SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(syncLabel, style: ts(14, c: P.muted)),
-              const SizedBox(height: 20),
-              Btn(
-                label: l.lyricsTryAnotherSource,
-                icon: 'repeat',
-                expand: true,
-                kind: BtnKind.secondary,
-                onTap: () {
-                  app.retryLyricsNextSource();
-                  widget.close();
-                },
-              ),
-              const SizedBox(height: 20),
-              Text(
-                l.lyricsTimingOffset,
-                style: ts(15, w: w700, f: F.semi),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _StepBtn(
-                    label: '−',
-                    onTap: () => app.adjustLyricsOffset(-250),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        l.lyricsOffset(
-                          (app.currentLyricsOffset / 1000).toStringAsFixed(2),
-                        ),
-                        style: ts(15, c: P.ink, tnum: true),
-                      ),
-                    ),
-                  ),
-                  _StepBtn(
-                    label: '+',
-                    onTap: () => app.adjustLyricsOffset(250),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Btn(
-                  label: l.lyricsReset,
-                  size: BtnSize.s,
-                  kind: BtnKind.secondary,
-                  onTap: () => app.setLyricsOffset(app.track.key, 0),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                l.lyricsManualSearch,
-                style: ts(15, w: w700, f: F.semi),
-              ),
-              const SizedBox(height: 8),
-              _FieldShell(
-                focus: _titleFocus,
-                child: InputBox(
-                  controller: _title,
-                  focusNode: _titleFocus,
-                  placeholder: l.lyricsTitlePlaceholder,
-                ),
-              ),
-              const SizedBox(height: 8),
-              _FieldShell(
-                focus: _artistFocus,
-                child: InputBox(
-                  controller: _artist,
-                  focusNode: _artistFocus,
-                  placeholder: l.lyricsArtistPlaceholder,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Btn(
-                label: l.lyricsSearch,
-                icon: 'search',
-                expand: true,
-                kind: BtnKind.primary,
-                onTap: () {
-                  app.searchLyricsWithQuery(_title.text, _artist.text);
-                  widget.close();
-                },
-              ),
-              if (isLocal && app.hasLyrics) ...[
-                const SizedBox(height: 12),
+        return ScrollEdgeFade(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(syncLabel, style: ts(14, c: P.muted)),
+                const SizedBox(height: 20),
                 Btn(
-                  label: l.lyricsSaveAsLrc,
-                  icon: 'download',
+                  label: l.lyricsTryAnotherSource,
+                  icon: 'repeat',
                   expand: true,
                   kind: BtnKind.secondary,
-                  onTap: () async {
-                    final ok = await app.saveCurrentLyricsAsLrc();
-                    if (!context.mounted) return;
-                    showToast(
-                      ok
-                          ? l.lyricsSavedToast('song.lrc')
-                          : l.lyricsSaveFailedToast,
-                    );
+                  onTap: () {
+                    app.retryLyricsNextSource();
+                    widget.close();
                   },
                 ),
+                const SizedBox(height: 20),
+                Text(
+                  l.lyricsTimingOffset,
+                  style: ts(15, w: w700, f: F.semi),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _StepBtn(
+                      label: '−',
+                      onTap: () => app.adjustLyricsOffset(-250),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Center(
+                        child: Text(
+                          l.lyricsOffset(
+                            (app.currentLyricsOffset / 1000).toStringAsFixed(2),
+                          ),
+                          style: ts(15, c: P.ink, tnum: true),
+                        ),
+                      ),
+                    ),
+                    _StepBtn(
+                      label: '+',
+                      onTap: () => app.adjustLyricsOffset(250),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Btn(
+                    label: l.lyricsReset,
+                    size: BtnSize.s,
+                    kind: BtnKind.secondary,
+                    onTap: () => app.setLyricsOffset(app.track.key, 0),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  l.lyricsManualSearch,
+                  style: ts(15, w: w700, f: F.semi),
+                ),
+                const SizedBox(height: 8),
+                _FieldShell(
+                  focus: _titleFocus,
+                  child: InputBox(
+                    controller: _title,
+                    focusNode: _titleFocus,
+                    placeholder: l.lyricsTitlePlaceholder,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _FieldShell(
+                  focus: _artistFocus,
+                  child: InputBox(
+                    controller: _artist,
+                    focusNode: _artistFocus,
+                    placeholder: l.lyricsArtistPlaceholder,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Btn(
+                  label: l.lyricsSearch,
+                  icon: 'search',
+                  expand: true,
+                  kind: BtnKind.primary,
+                  onTap: () {
+                    app.searchLyricsWithQuery(_title.text, _artist.text);
+                    widget.close();
+                  },
+                ),
+                if (isLocal && app.hasLyrics) ...[
+                  const SizedBox(height: 12),
+                  Btn(
+                    label: l.lyricsSaveAsLrc,
+                    icon: 'download',
+                    expand: true,
+                    kind: BtnKind.secondary,
+                    onTap: () async {
+                      final ok = await app.saveCurrentLyricsAsLrc();
+                      if (!context.mounted) return;
+                      showToast(
+                        ok
+                            ? l.lyricsSavedToast('song.lrc')
+                            : l.lyricsSaveFailedToast,
+                      );
+                    },
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         );
       },

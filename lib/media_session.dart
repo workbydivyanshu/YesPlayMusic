@@ -12,12 +12,23 @@ import 'state.dart';
 /// 媒体键和耳机按键。macOS 走 MPRemoteCommandCenter（原生代码在
 /// MainFlutterWindow.swift）；其他平台还没有接，调用会静默失败。
 class MediaSession {
-  MediaSession(this.app);
+  MediaSession(
+    this.app, {
+    @visibleForTesting MethodChannel? channel,
+    @visibleForTesting bool? isWindows,
+    @visibleForTesting bool? isMacOS,
+  }) : _channel = channel ?? _defaultChannel,
+       _isWindows = isWindows ?? Platform.isWindows,
+       _isMacOS = isMacOS ?? Platform.isMacOS;
   final AppState app;
 
   static bool get supportsMediaKeys => Platform.isMacOS || Platform.isWindows;
 
-  static const _channel = MethodChannel('yesplaymusic/media');
+  static const _defaultChannel = MethodChannel('yesplaymusic/media');
+  final MethodChannel _channel;
+  final bool _isWindows;
+  final bool _isMacOS;
+  bool get _supported => _isMacOS || _isWindows;
   Timer? _drift;
 
   // 上次告诉系统的状态；系统按播放速度自己推算进度，只在变化或进度对不上时再发。
@@ -26,12 +37,15 @@ class MediaSession {
   int _artworkRevision = 0;
   bool? _playing;
   bool? _island;
+  bool? _shuffle;
+  bool? _repeat;
+  bool? _liked;
   double? _duration;
   double _sentPos = 0;
   DateTime _sentAt = DateTime(0);
 
   void attach() {
-    if (!supportsMediaKeys) return;
+    if (!_supported) return;
     _channel.setMethodCallHandler(_onCommand);
     app.addListener(_sync);
     // 拖进度条、快进快退不一定会通知，每秒对一下进度
@@ -40,23 +54,32 @@ class MediaSession {
   }
 
   void detach() {
-    if (!supportsMediaKeys) return;
+    if (!_supported) return;
     _drift?.cancel();
     app.removeListener(_sync);
     _channel.setMethodCallHandler(null);
-    if (Platform.isWindows) {
-      _key = null;
-      _artworkRevision++;
+    if (_isWindows) {
+      _resetSent();
       _send('clear');
     }
   }
 
+  void _resetSent() {
+    _key = null;
+    _cover = null;
+    _playing = null;
+    _shuffle = null;
+    _repeat = null;
+    _liked = null;
+    _duration = null;
+    _artworkRevision++;
+  }
+
   void _sync() {
     final t = app.track;
-    if (Platform.isWindows && identical(t, Track.none)) {
+    if (_isWindows && identical(t, Track.none)) {
       if (_key != null) {
-        _key = null;
-        _artworkRevision++;
+        _resetSent();
         _send('clear');
       }
       return;
@@ -67,11 +90,14 @@ class MediaSession {
         ? _sentPos + DateTime.now().difference(_sentAt).inMilliseconds / 1000
         : _sentPos;
     final trackChanged = t.key != _key;
-    final artworkChanged =
-        trackChanged || (Platform.isWindows && t.cover != _cover);
+    final artworkChanged = trackChanged || (_isWindows && t.cover != _cover);
+    final liked = app.isLiked;
     if (!artworkChanged &&
         app.playing == _playing &&
         app.island == _island &&
+        app.shuffle == _shuffle &&
+        app.repeat == _repeat &&
+        (!_isWindows || liked == _liked) &&
         duration == _duration &&
         (pos - expected).abs() < 1.5) {
       return;
@@ -80,6 +106,9 @@ class MediaSession {
     _cover = t.cover;
     _playing = app.playing;
     _island = app.island;
+    _shuffle = app.shuffle;
+    _repeat = app.repeat;
+    _liked = liked;
     _duration = duration;
     _sentPos = pos;
     _sentAt = DateTime.now();
@@ -90,13 +119,16 @@ class MediaSession {
       'duration': duration,
       'position': pos,
       'playing': app.playing,
+      'shuffle': app.shuffle,
+      'repeat': app.repeat,
       // Dynamic Island toggle (native code in DynamicIsland.swift)
       'island': app.island,
-      if (Platform.isWindows) 'artworkChanged': artworkChanged,
+      if (_isWindows) 'liked': liked,
+      if (_isWindows) 'artworkChanged': artworkChanged,
       // 换歌时才重新取封面
-      if (Platform.isMacOS && trackChanged) 'art': _art(t.cover),
+      if (_isMacOS && trackChanged) 'art': _art(t.cover),
     });
-    if (Platform.isWindows && artworkChanged) {
+    if (_isWindows && artworkChanged) {
       final revision = ++_artworkRevision;
       if (t.cover.isNotEmpty) unawaited(_loadArtwork(t.cover, revision));
     }
@@ -121,7 +153,7 @@ class MediaSession {
     try {
       await _channel.invokeMethod<void>(method, arguments);
     } catch (error) {
-      if (Platform.isWindows) debugPrint('SMTC $method failed: $error');
+      if (_isWindows) debugPrint('SMTC $method failed: $error');
     }
   }
 
@@ -131,6 +163,9 @@ class MediaSession {
         if (!app.playing) app.togglePlay();
       case 'pause':
         if (app.playing) app.togglePlay();
+      case 'stop':
+        app.pause();
+        app.seekTo(0);
       case 'toggle':
         app.togglePlay();
       case 'next':
@@ -140,6 +175,24 @@ class MediaSession {
       case 'seek':
         final s = (call.arguments as num?)?.toDouble() ?? 0;
         app.seekTo(s);
+      case 'shuffle':
+        final target = call.arguments;
+        if (target is bool) {
+          if (app.shuffle != target) app.toggleShuffle();
+        } else {
+          app.toggleShuffle();
+        }
+      case 'repeat':
+        final target = call.arguments;
+        if (target is bool) {
+          while (app.repeat != target) {
+            app.toggleRepeat();
+          }
+        } else {
+          app.toggleRepeat();
+        }
+      case 'like':
+        if (!identical(app.track, Track.none)) app.toggleLike();
       case 'openNowPlaying':
         app.openNowPlaying();
     }
