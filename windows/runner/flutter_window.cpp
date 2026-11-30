@@ -13,6 +13,7 @@
 #include "flutter/generated_plugin_registrant.h"
 #include "resource.h"
 #include "window_frame.h"
+#include "window_placement.h"
 
 namespace {
 
