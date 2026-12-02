@@ -10,6 +10,7 @@ import '../cover_color.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
 import '../menus.dart';
+import '../music/models.dart' as m;
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -2257,16 +2258,19 @@ class _PlaylistsBodyState extends State<_PlaylistsBody> {
     final source = app.sourceId;
     final all = [
       for (final p in lib.playlists)
-        PlaylistCard(
-          p.id,
-          p.name,
-          p.mine
-              ? (p.trackCount > 0
-                    ? l.countTracks(p.trackCount)
-                    : l.libraryCreatedByMe)
-              : (p.owner.isEmpty ? l.libraryCollected : p.owner),
-          p.imageUrl,
-          p.mine,
+        (
+          card: PlaylistCard(
+            p.id,
+            p.name,
+            p.mine
+                ? (p.trackCount > 0
+                      ? l.countTracks(p.trackCount)
+                      : l.libraryCreatedByMe)
+                : (p.owner.isEmpty ? l.libraryCollected : p.owner),
+            p.imageUrl,
+            p.mine,
+          ),
+          playlist: p,
         ),
     ];
     final empty = _emptyState(
@@ -2278,7 +2282,7 @@ class _PlaylistsBodyState extends State<_PlaylistsBody> {
     );
     if (empty != null) return empty;
     final list = all
-        .where((p) => _playlistTab == 0 || (_playlistTab == 1) == p.mine)
+        .where((e) => _playlistTab == 0 || (_playlistTab == 1) == e.card.mine)
         .toList();
     return LayoutBuilder(
       builder: (context, box) {
@@ -2304,15 +2308,17 @@ class _PlaylistsBodyState extends State<_PlaylistsBody> {
               ),
               itemCount: list.length,
               itemBuilder: (_, i) {
-                final p = list[i];
+                final e = list[i];
                 return FadeIn(
                   delay: math.min(i, 10) * 40,
                   dy: 16,
                   child: _PlaylistCardView(
-                    card: p,
+                    card: e.card,
+                    playlist: e.playlist,
+                    source: source,
                     width: cw,
-                    route: AppState.remoteRoute('playlist', source, p.id),
-                    onPlay: () => app.playPlaylist(source, p.id),
+                    route: AppState.remoteRoute('playlist', source, e.card.id),
+                    onPlay: () => app.playPlaylist(source, e.card.id),
                   ),
                 );
               },
@@ -2327,11 +2333,15 @@ class _PlaylistsBodyState extends State<_PlaylistsBody> {
 class _PlaylistCardView extends StatelessWidget {
   const _PlaylistCardView({
     required this.card,
+    required this.playlist,
+    required this.source,
     required this.width,
     required this.route,
     required this.onPlay,
   });
   final PlaylistCard card;
+  final m.Playlist playlist;
+  final String source;
   final double width;
   final String route;
   final Future<void> Function() onPlay;
@@ -2351,13 +2361,7 @@ class _PlaylistCardView extends StatelessWidget {
           onMenu: (pos) => showMenu(
             context,
             pos,
-            playlistMenu(
-              context,
-              title: p.title,
-              meta: p.meta,
-              cover: p.cover,
-              onPlay: onPlay,
-            ),
+            remotePlaylistMenu(context, source, playlist, meta: p.meta),
           ),
           builder: (_, h, _) => AnimatedSlide(
             duration: const Duration(milliseconds: 240),
@@ -2542,7 +2546,13 @@ class _VisibleArtistBubbles extends StatelessWidget {
                   dy: 0,
                   child: _BubbleView(
                     bubble: Bubble(a.name, a.cover, d),
-                    route: a.route,
+                    artist: a,
+                    source: app.sourceId,
+                    subtitle: a.weight <= 0
+                        ? ''
+                        : (app.library?.tracks.isEmpty ?? true)
+                        ? context.l10n.countAlbums(a.weight)
+                        : context.l10n.countSongs(a.weight),
                     selected: a.name == app.track.artist,
                   ),
                 ),
@@ -2612,20 +2622,36 @@ Widget _art(String cover, double icon) {
 class _BubbleView extends StatelessWidget {
   const _BubbleView({
     required this.bubble,
+    required this.artist,
+    required this.source,
+    required this.subtitle,
     required this.selected,
-    required this.route,
   });
   final Bubble bubble;
+  final LibraryArtist artist;
+  final String source;
+  final String subtitle;
   final bool selected;
-
-  /// 艺人页；为空时不能点。
-  final String route;
 
   @override
   Widget build(BuildContext context) {
     final b = bubble;
+    final route = artist.route;
     return Tap(
       onTap: route.isEmpty ? null : () => context.appRead.go(route),
+      onMenu: (pos) => showMenu(
+        context,
+        pos,
+        remoteArtistMenu(
+          context,
+          source,
+          id: artist.id,
+          name: artist.name,
+          cover: artist.cover,
+          subtitle: subtitle,
+          route: route,
+        ),
+      ),
       builder: (_, h, p) => PressScale(
         pressed: p,
         hover: h,

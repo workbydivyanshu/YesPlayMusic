@@ -627,6 +627,8 @@ class _SearchResultsState extends State<SearchResults> {
           );
           app.go(AppState.remoteRoute('album', widget.source, a.id));
         },
+        onMenu: (pos) =>
+            showMenu(context, pos, remoteAlbumMenu(context, widget.source, a)),
         builder: (_, h, _) => SizedBox(
           width: 124,
           child: Column(
@@ -656,6 +658,17 @@ class _SearchResultsState extends State<SearchResults> {
 
   // ── 歌手 ──
 
+  Future<void> _toggleFollow(Source s, m.Artist a) async {
+    final on = _follow[a.id] ?? a.following;
+    setState(() => _follow[a.id] = !on);
+    try {
+      await s.followArtist(a.id, !on);
+    } catch (e) {
+      if (mounted) setState(() => _follow[a.id] = on);
+      showToast(errorText(e));
+    }
+  }
+
   Widget _artists(List<m.Artist> list, int limit) =>
       Column(children: [for (final a in list.take(limit)) _artistRow(a)]);
 
@@ -678,6 +691,19 @@ class _SearchResultsState extends State<SearchResults> {
           );
           app.go(AppState.remoteRoute('artist', widget.source, a.id));
         },
+        onMenu: (pos) => showMenu(
+          context,
+          pos,
+          remoteArtistMenu(
+            context,
+            widget.source,
+            id: a.id,
+            name: a.name,
+            cover: a.imageUrl,
+            following: _follow[a.id] ?? a.following,
+            onToggleFollow: canFollow ? () => _toggleFollow(s, a) : null,
+          ),
+        ),
         builder: (_, h, p) => Row(
           children: [
             PressScale(
@@ -701,15 +727,7 @@ class _SearchResultsState extends State<SearchResults> {
                     icon: on ? 'check' : null,
                     size: BtnSize.s,
                     kind: BtnKind.secondary,
-                    onTap: () async {
-                      setState(() => _follow[a.id] = !on);
-                      try {
-                        await s.followArtist(a.id, !on);
-                      } catch (e) {
-                        if (mounted) setState(() => _follow[a.id] = on);
-                        showToast(errorText(e));
-                      }
-                    },
+                    onTap: () => _toggleFollow(s, a),
                   );
                 },
               ),
@@ -743,6 +761,11 @@ class _SearchResultsState extends State<SearchResults> {
           );
           app.go(AppState.remoteRoute('playlist', widget.source, p.id));
         },
+        onMenu: (pos) => showMenu(
+          context,
+          pos,
+          remotePlaylistMenu(context, widget.source, p, meta: _meta(p)),
+        ),
         builder: (_, h, _) => AnimatedContainer(
           duration: const Duration(milliseconds: 100),
           height: 56,

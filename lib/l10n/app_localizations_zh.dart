@@ -70,6 +70,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get actionFollowing => '已关注';
 
   @override
+  String get actionUnfollow => '取消关注';
+
+  @override
   String get actionMore => '更多';
 
   @override
@@ -2126,6 +2129,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get actionFollowing => '已追蹤';
+
+  @override
+  String get actionUnfollow => '取消追蹤';
 
   @override
   String get actionMore => '更多';

@@ -2046,22 +2046,24 @@ class AppState extends ChangeNotifier {
   }
 
   /// 播放一张专辑；插件的专辑还没取过曲目时先取。
-  Future<void> playAlbumById(String id) async {
-    if (albumTracks(id)?.isNotEmpty ?? false) return playAlbum(id);
+  Future<void> playAlbumById(String id, {bool? shuffled}) async {
+    if (albumTracks(id)?.isNotEmpty ?? false) {
+      return playAlbum(id, shuffled: shuffled);
+    }
     final i = id.indexOf('/');
     if (!id.startsWith('@') || i < 2) return;
     final s = sources[id.substring(1, i)];
     if (s == null) return;
     try {
       putAlbum(s.id, await s.album(id.substring(i + 1)));
-      playAlbum(id);
+      playAlbum(id, shuffled: shuffled);
     } on SourceError catch (e) {
       showToast(e.reason.isEmpty ? L.toastPlayAlbumFailed : e.reason);
     }
   }
 
   /// 播放一个歌单。
-  Future<void> playPlaylist(String source, String id) async {
+  Future<void> playPlaylist(String source, String id, {bool? shuffled}) async {
     final s = sources[source];
     if (s == null) return;
     try {
@@ -2073,17 +2075,20 @@ class AppState extends ChangeNotifier {
         ],
         from: 'playlist:$source/$id',
         name: p.name,
+        shuffled: shuffled,
       );
     } on SourceError catch (e) {
       showToast(e.reason.isEmpty ? L.toastPlayPlaylistFailed : e.reason);
     }
   }
 
-  /// 随机播放一位艺人的所有歌曲。
-  Future<void> playArtistShuffle(
+  /// 播放一位艺人的所有歌曲。
+  Future<void> playArtist(
     String source, {
     required String id,
     required String name,
+    bool? shuffled,
+    bool shuffleOrder = false,
   }) async {
     final s = sources[source];
     List<Track> tracks = const [];
@@ -2106,10 +2111,17 @@ class AppState extends ChangeNotifier {
       tracks = _libraryTracksForArtist(source, id: id, name: name);
     }
     if (tracks.isEmpty) return;
-    final shuffled = List.of(tracks)..shuffle();
+    final list = shuffleOrder ? (List.of(tracks)..shuffle()) : tracks;
     final key = id.isNotEmpty ? id : name.toLowerCase();
-    playList(shuffled, from: 'artist:$source/$key', name: name);
+    playList(list, from: 'artist:$source/$key', name: name, shuffled: shuffled);
   }
+
+  /// 随机播放一位艺人的所有歌曲。
+  Future<void> playArtistShuffle(
+    String source, {
+    required String id,
+    required String name,
+  }) => playArtist(source, id: id, name: name, shuffleOrder: true);
 
   List<Track> _libraryTracksForArtist(
     String source, {

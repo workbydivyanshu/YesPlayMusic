@@ -33,7 +33,12 @@ class ArtistDisc {
 }
 
 /// 相似歌手。
-typedef ArtistLink = ({String name, String cover, String route});
+typedef ArtistLink = ({
+  String name,
+  String cover,
+  String route,
+  MenuSpec Function(BuildContext context)? menu,
+});
 
 /// 歌手页的数据。
 class ArtistData {
@@ -296,6 +301,9 @@ class _ArtistPageState extends State<ArtistPage> {
                             onTap: s.route.isEmpty
                                 ? null
                                 : () => app.go(s.route),
+                            onMenu: s.menu == null
+                                ? null
+                                : (p) => showMenu(context, p, s.menu!(context)),
                             builder: (_, h, p) => SizedBox(
                               width: 128,
                               child: Column(
