@@ -41,7 +41,7 @@ Future<void> main() async {
   await initializeDateFormatting();
   // 从磁盘水合之前提取过的封面颜色，启动时缓存封面就能同步命中
   CoverColors.instance.initDiskCache(
-    p.join(AppState.supportDir(), 'cache', 'cover_colors.json'),
+    p.join(AppState.resolvedCacheRoot(), 'cover_colors.json'),
   );
   // 预先算好所有封面的主色（48×48 缩略图，几十毫秒），页面里就能同步取色、不闪
   final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);

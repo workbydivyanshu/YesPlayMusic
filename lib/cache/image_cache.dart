@@ -20,7 +20,14 @@ class ImageDiskCache {
 
   /// 缓存目录；没设（测试里）就只下载不存。
   String? dir;
-  int maxBytes = 2 << 30; // 2 GB
+  int maxBytes = 5 << 30; // 5 GB
+
+  /// Changes the cache directory and resets the cached size tally.
+  void setDir(String? newDir) {
+    if (dir == newDir) return;
+    dir = newDir;
+    _bytes = null;
+  }
 
   // 部分图床 CDN 会拦截 Dart 默认 UA 返回 403，
   // 且 Dart HttpClient 不会自动读取 macOS 系统代理。
@@ -120,7 +127,10 @@ class ImageDiskCache {
         final res = await req.close();
         if (res.statusCode != HttpStatus.ok) {
           await res.drain<void>();
-          throw HttpException('Failed to download image (HTTP ${res.statusCode})', uri: uri);
+          throw HttpException(
+            'Failed to download image (HTTP ${res.statusCode})',
+            uri: uri,
+          );
         }
         final b = await consolidateHttpClientResponseBytes(res);
         if (b.isEmpty) throw HttpException('Image data is empty', uri: uri);
@@ -175,14 +185,18 @@ class ImageDiskCache {
     final d = dir;
     if (d == null || !await Directory(d).exists()) return _bytes = 0;
     var n = 0;
-    await for (final f in Directory(d).list(recursive: true)) {
-      if (f is File) {
-        try {
-          n += await f.length();
-        } on FileSystemException {
-          // 临时文件被并发重命名或删除
+    try {
+      await for (final f in Directory(d).list(recursive: true)) {
+        if (f is File) {
+          try {
+            n += await f.length();
+          } on FileSystemException {
+            // 临时文件被并发重命名或删除
+          }
         }
       }
+    } on FileSystemException {
+      // Directory removed while scanning
     }
     return _bytes = n;
   }
@@ -190,7 +204,7 @@ class ImageDiskCache {
   /// 超过上限时删最久没用过的，删到上限的九成。
   Future<void> trim() async {
     final d = dir;
-    if (d == null || _trimming) return;
+    if (d == null || _trimming || maxBytes <= 0) return;
     _trimming = true;
     try {
       final total = _bytes ?? await size();
@@ -225,10 +239,42 @@ class ImageDiskCache {
     }
   }
 
+  /// Lists cached image files for cross-cache LRU eviction.
+  Future<List<({DateTime modified, int bytes, Future<void> Function() delete})>>
+  evictableEntries() async {
+    final d = dir;
+    if (d == null || !await Directory(d).exists()) return const [];
+    final items =
+        <({DateTime modified, int bytes, Future<void> Function() delete})>[];
+    await for (final f in Directory(d).list(recursive: true)) {
+      if (f is! File || f.path.endsWith('.tmp')) continue;
+      try {
+        final st = await f.stat();
+        items.add((
+          modified: st.modified,
+          bytes: st.size,
+          delete: () async {
+            try {
+              if (await f.exists()) await f.delete();
+            } on FileSystemException {
+              // 下次再说
+            }
+            _bytes = null;
+          },
+        ));
+      } catch (_) {}
+    }
+    return items;
+  }
+
   /// 清空磁盘上的图片（内存里已经解码的不动）。
   Future<void> clear() async {
     final d = dir;
     if (d == null) return;
+    final pending = _saving.values.toList();
+    if (pending.isNotEmpty) {
+      await Future.wait(pending.map((w) => w.catchError((Object _) {})));
+    }
     try {
       final dd = Directory(d);
       if (await dd.exists()) await dd.delete(recursive: true);
