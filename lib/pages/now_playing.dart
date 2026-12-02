@@ -46,7 +46,8 @@ class NowPlayingPage extends StatelessWidget {
           ? const Padding(
               key: ValueKey('lyrics'),
               padding: EdgeInsets.only(top: 232),
-              child: _Lyrics(),
+              // Keep lyric line motion repaint inside the lyrics viewport.
+              child: RepaintBoundary(child: _Lyrics()),
             )
           : Padding(
               key: ValueKey('plain-${t.key}'),
@@ -607,7 +608,7 @@ class _BigInfo extends StatelessWidget {
             child: _Link(
               track.title,
               route: context.app.albumRouteOf(track),
-              style: ts(80, w: w900, f: F.wide, c: white, h: 1.05),
+              style: ts(64, w: w900, f: F.wide, c: white, h: 1.05),
               lines: 2,
             ),
           ),
@@ -1230,7 +1231,8 @@ class _BottomBar extends StatelessWidget {
           onTap: app.closeNowPlaying,
         ),
         const SizedBox(width: 8),
-        const Expanded(child: _Progress()),
+        // Keep 10 Hz progress repaints inside the small control.
+        const Expanded(child: RepaintBoundary(child: _Progress())),
         const SizedBox(width: 8),
         _CoverSeg(
           icon: 'shuffle',
