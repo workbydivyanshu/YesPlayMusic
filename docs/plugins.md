@@ -248,6 +248,9 @@ Plugins export functions via standard ES module `export`. Functions receive a pa
 - `savedAlbums({ offset })`: Saved album collection.
 - `saveAlbum({ id, on })`: Toggle album save status.
 - `followArtist({ id, on })`: Toggle artist follow status.
+- `renamePlaylist({ id, name })`: Rename a user-owned playlist.
+- `deletePlaylist({ id })`: Delete a user-owned playlist.
+- `movePlaylistTrack({ id, from, to })`: Move a playlist track from index `from` to its final zero-based index `to` after removing the item at `from`.
 - `recent()`: Returns recently played tracks.
 - `played({ id })`: Scrobble / play count notification.
 

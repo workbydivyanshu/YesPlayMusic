@@ -717,6 +717,18 @@ abstract class AppLocalizations {
   /// **'从歌单中删除'**
   String get menuRemoveFromPlaylist;
 
+  /// Menu item and dialog title for renaming a playlist
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名歌单'**
+  String get menuRenamePlaylist;
+
+  /// Menu item and confirmation action for deleting a playlist
+  ///
+  /// In zh, this message translates to:
+  /// **'删除歌单'**
+  String get menuDeletePlaylist;
+
   /// No description provided for @shortcutGroupPlayback.
   ///
   /// In zh, this message translates to:
@@ -2409,6 +2421,18 @@ abstract class AppLocalizations {
   /// **'在歌单内搜索'**
   String get playlistSearchPlaceholder;
 
+  /// Confirmation title when deleting a playlist
+  ///
+  /// In zh, this message translates to:
+  /// **'删除「{name}」？'**
+  String playlistDeleteConfirmTitle(String name);
+
+  /// Warning text in the delete playlist confirmation
+  ///
+  /// In zh, this message translates to:
+  /// **'这个歌单会被永久删除。'**
+  String get playlistDeleteConfirmMessage;
+
   /// No description provided for @playlistColTitle.
   ///
   /// In zh, this message translates to:
@@ -2966,6 +2990,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'没能从歌单中删除'**
   String get toastRemoveFromPlaylistFailed;
+
+  /// Toast after a playlist is renamed
+  ///
+  /// In zh, this message translates to:
+  /// **'已重命名为「{name}」'**
+  String toastPlaylistRenamed(String name);
+
+  /// Toast when renaming a playlist fails
+  ///
+  /// In zh, this message translates to:
+  /// **'没能重命名歌单'**
+  String get toastRenamePlaylistFailed;
+
+  /// Toast after a playlist is deleted
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除「{name}」'**
+  String toastPlaylistDeleted(String name);
+
+  /// Toast when deleting a playlist fails
+  ///
+  /// In zh, this message translates to:
+  /// **'没能删除歌单'**
+  String get toastDeletePlaylistFailed;
+
+  /// Toast when reordering playlist tracks fails
+  ///
+  /// In zh, this message translates to:
+  /// **'没能调整歌曲顺序'**
+  String get toastMovePlaylistTrackFailed;
 
   /// No description provided for @toastNoSimilarFound.
   ///

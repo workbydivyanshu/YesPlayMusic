@@ -410,14 +410,22 @@ class SwrStore {
     _put(key, data, policy);
   }
 
+  /// Stops registering the fetch in progress for [key]. The request still finishes
+  /// for its caller, but its result is discarded instead of overwriting newer
+  /// optimistic cached content.
+  void discardInflight(String key) {
+    _inflight.remove(key);
+  }
+
   /// 直接改缓存里的内容（乐观更新）。[update] 拿到旧的原始 JSON，返回新的；
-  /// 没有这条时不改。时间不变：该重取还是会重取。返回改之前的，出错时
-  /// 用 [restore] 放回去。
+  /// 没有这条时不改，但同样会让修改前发起的拉取失效，避免旧结果写回来。
+  /// 时间不变：该重取还是会重取。返回改之前的，出错时用 [restore] 放回去。
   Object? mutate(
     String key,
     CachePolicy policy,
     Object? Function(Object? raw) update,
   ) {
+    discardInflight(key);
     final old = peek(key, policy);
     if (old == null) return null;
     final e = CacheEntry(update(old.data), old.at);

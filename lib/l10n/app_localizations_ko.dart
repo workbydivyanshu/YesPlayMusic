@@ -317,6 +317,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get menuRemoveFromPlaylist => '플레이리스트에서 삭제';
 
   @override
+  String get menuRenamePlaylist => '플레이리스트 이름 변경';
+
+  @override
+  String get menuDeletePlaylist => '플레이리스트 삭제';
+
+  @override
   String get shortcutGroupPlayback => '재생';
 
   @override
@@ -1278,6 +1284,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get playlistSearchPlaceholder => '플레이리스트 내 검색';
 
   @override
+  String playlistDeleteConfirmTitle(String name) {
+    return '‘$name’을(를) 삭제할까요?';
+  }
+
+  @override
+  String get playlistDeleteConfirmMessage => '이 플레이리스트는 영구적으로 삭제됩니다.';
+
+  @override
   String get playlistColTitle => '제목';
 
   @override
@@ -1620,6 +1634,25 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get toastRemoveFromPlaylistFailed => '플레이리스트에서 삭제할 수 없습니다';
+
+  @override
+  String toastPlaylistRenamed(String name) {
+    return '‘$name’(으)로 이름을 변경했습니다';
+  }
+
+  @override
+  String get toastRenamePlaylistFailed => '플레이리스트 이름을 변경하지 못했습니다';
+
+  @override
+  String toastPlaylistDeleted(String name) {
+    return '‘$name’을(를) 삭제했습니다';
+  }
+
+  @override
+  String get toastDeletePlaylistFailed => '플레이리스트를 삭제하지 못했습니다';
+
+  @override
+  String get toastMovePlaylistTrackFailed => '순서를 변경하지 못했습니다';
 
   @override
   String get toastNoSimilarFound => '비슷한 곡을 찾지 못했습니다';

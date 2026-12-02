@@ -317,6 +317,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuRemoveFromPlaylist => 'Remove from Playlist';
 
   @override
+  String get menuRenamePlaylist => 'Rename playlist';
+
+  @override
+  String get menuDeletePlaylist => 'Delete playlist';
+
+  @override
   String get shortcutGroupPlayback => 'Playback';
 
   @override
@@ -1304,6 +1310,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistSearchPlaceholder => 'Search in playlist';
 
   @override
+  String playlistDeleteConfirmTitle(String name) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String get playlistDeleteConfirmMessage =>
+      'This playlist will be permanently deleted.';
+
+  @override
   String get playlistColTitle => 'Title';
 
   @override
@@ -1652,6 +1667,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toastRemoveFromPlaylistFailed => 'Could not remove from playlist';
+
+  @override
+  String toastPlaylistRenamed(String name) {
+    return 'Renamed to “$name”';
+  }
+
+  @override
+  String get toastRenamePlaylistFailed => 'Couldn’t rename the playlist';
+
+  @override
+  String toastPlaylistDeleted(String name) {
+    return 'Deleted “$name”';
+  }
+
+  @override
+  String get toastDeletePlaylistFailed => 'Couldn’t delete the playlist';
+
+  @override
+  String get toastMovePlaylistTrackFailed => 'Couldn’t reorder the tracks';
 
   @override
   String get toastNoSimilarFound => 'No similar tracks found';

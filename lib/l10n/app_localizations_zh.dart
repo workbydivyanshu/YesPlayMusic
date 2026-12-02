@@ -317,6 +317,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get menuRemoveFromPlaylist => '从歌单中删除';
 
   @override
+  String get menuRenamePlaylist => '重命名歌单';
+
+  @override
+  String get menuDeletePlaylist => '删除歌单';
+
+  @override
   String get shortcutGroupPlayback => '播放';
 
   @override
@@ -1274,6 +1280,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playlistSearchPlaceholder => '在歌单内搜索';
 
   @override
+  String playlistDeleteConfirmTitle(String name) {
+    return '删除「$name」？';
+  }
+
+  @override
+  String get playlistDeleteConfirmMessage => '这个歌单会被永久删除。';
+
+  @override
   String get playlistColTitle => '标题';
 
   @override
@@ -1615,6 +1629,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get toastRemoveFromPlaylistFailed => '没能从歌单中删除';
+
+  @override
+  String toastPlaylistRenamed(String name) {
+    return '已重命名为「$name」';
+  }
+
+  @override
+  String get toastRenamePlaylistFailed => '没能重命名歌单';
+
+  @override
+  String toastPlaylistDeleted(String name) {
+    return '已删除「$name」';
+  }
+
+  @override
+  String get toastDeletePlaylistFailed => '没能删除歌单';
+
+  @override
+  String get toastMovePlaylistTrackFailed => '没能调整歌曲顺序';
 
   @override
   String get toastNoSimilarFound => '没找到相似的歌';
@@ -2391,6 +2424,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get menuRemoveFromPlaylist => '從歌單中移除';
+
+  @override
+  String get menuRenamePlaylist => '重新命名歌單';
+
+  @override
+  String get menuDeletePlaylist => '刪除歌單';
 
   @override
   String get shortcutGroupPlayback => '播放';
@@ -3350,6 +3389,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get playlistSearchPlaceholder => '在歌單內搜尋';
 
   @override
+  String playlistDeleteConfirmTitle(String name) {
+    return '刪除「$name」？';
+  }
+
+  @override
+  String get playlistDeleteConfirmMessage => '此歌單將被永久刪除。';
+
+  @override
   String get playlistColTitle => '標題';
 
   @override
@@ -3691,6 +3738,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get toastRemoveFromPlaylistFailed => '無法從歌單中移除';
+
+  @override
+  String toastPlaylistRenamed(String name) {
+    return '已重新命名為「$name」';
+  }
+
+  @override
+  String get toastRenamePlaylistFailed => '無法重新命名歌單';
+
+  @override
+  String toastPlaylistDeleted(String name) {
+    return '已刪除「$name」';
+  }
+
+  @override
+  String get toastDeletePlaylistFailed => '無法刪除歌單';
+
+  @override
+  String get toastMovePlaylistTrackFailed => '無法調整歌曲順序';
 
   @override
   String get toastNoSimilarFound => '找不到相似的歌';
