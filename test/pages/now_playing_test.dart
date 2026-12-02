@@ -189,10 +189,24 @@ void main() {
     expect(app.lyricLines, isNotEmpty);
     expect(app.lyricIndex, -1); // position 0 is before the 5s first cue
 
+    AnimatedOpacity miniOpacity() => t.widget<AnimatedOpacity>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('lyric')),
+            matching: find.byType(AnimatedOpacity),
+          )
+          .first,
+    );
+
     t.view.physicalSize = const Size(1280, 800);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(appFor(app));
+    await _frames(t);
+    expect(t.takeException(), isNull);
+    // Mini-player lyric stays hidden until the first cue while the underlay is visible.
+    expect(miniOpacity().opacity, 0);
+
     app.openNowPlaying(NpTab.lyrics);
     await _frames(t);
     expect(t.takeException(), isNull);
@@ -217,17 +231,6 @@ void main() {
     expect(scales, isNotEmpty);
     expect(scales.reduce((a, b) => a < b ? a : b), closeTo(0.55, 0.02));
 
-    // Mini-player lyric stays hidden until the first cue.
-    AnimatedOpacity miniOpacity() => t.widget<AnimatedOpacity>(
-      find
-          .descendant(
-            of: find.byKey(const ValueKey('lyric')),
-            matching: find.byType(AnimatedOpacity),
-          )
-          .first,
-    );
-    expect(miniOpacity().opacity, 0);
-
     // Wheel over the lyrics does not throw (anchorRow guards the -1 index).
     await t.sendEventToBinding(
       PointerScrollEvent(
@@ -238,7 +241,11 @@ void main() {
     await _frames(t);
     expect(t.takeException(), isNull);
 
-    // After the first cue the mini-player lyric appears.
+    // Close Now Playing so the mini-player underlay is visible again, then advance past first cue.
+    app.closeNowPlaying();
+    await _frames(t);
+    expect(miniOpacity().opacity, 0);
+
     engine.at(6);
     await _frames(t);
     expect(app.lyricIndex, 0);
