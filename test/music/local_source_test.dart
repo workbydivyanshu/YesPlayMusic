@@ -613,10 +613,46 @@ void main() {
     );
   });
 
-  // 按明确分隔符拆多位艺人，不拆 "&"。
+  // 按明确分隔符拆多位艺人，不拆 "&" 或带斜杠的独立艺人名。
   test('splitArtists', () {
     expect(splitArtists('A; B / C、D'), ['A', 'B', 'C', 'D']);
+    expect(splitArtists('AC/DC'), ['AC/DC']);
     expect(splitArtists('Simon & Garfunkel'), ['Simon & Garfunkel']);
+  });
+
+  test('indexes and finds slash artist names without splitting them', () async {
+    final root = p.join(tmp.path, 'slash-artists');
+    wav(
+      p.join(root, 'single.wav'),
+      info: {'INAM': 'Thunderstruck', 'IART': 'AC/DC'},
+    );
+    wav(
+      p.join(root, 'multiple.wav'),
+      info: {'INAM': 'Collaboration', 'IART': 'A / B'},
+    );
+    final local = LocalSource(
+      folders: [root],
+      cacheDir: p.join(tmp.path, 'slash-cache'),
+    );
+    await local.scan();
+
+    final library = await local.library(SearchKind.artists);
+    expect(
+      library.artists.map((a) => a.name),
+      unorderedEquals(['AC/DC', 'A', 'B']),
+    );
+    final artists = await local.search('AC/DC', SearchKind.artists);
+    expect(artists.artists.single.name, 'AC/DC');
+    final tracks = await local.search('AC/DC', SearchKind.tracks);
+    expect(
+      (tracks.tracks.single.name, tracks.tracks.single.artistNames),
+      ('Thunderstruck', 'AC/DC'),
+    );
+    final collaboration = await local.search(
+      'Collaboration',
+      SearchKind.tracks,
+    );
+    expect(collaboration.tracks.single.artists.map((a) => a.name), ['A', 'B']);
   });
 
   // 回归：原声带里有一首歌是别的艺人、标签又没写专辑艺人时，曾被拆成两张同名专辑。

@@ -846,9 +846,9 @@ String? _clean(String? s) {
   return (n.substring(0, i).trim(), n.substring(i + 3).trim());
 }
 
-/// 拆分多位艺人。只按明确的分隔符拆，不拆 "&"、"and"（太多乐队名里有）。
+/// 拆分多位艺人。只有 "/" 两侧带空白时才算多位艺人分隔符，不拆 "AC/DC"、"&" 或 "and"。
 List<String> splitArtists(String s) => [
-  for (final part in s.split(RegExp(r'\s*(?:;|/|、|\x00)\s*')))
+  for (final part in s.split(RegExp(r'[;、\x00]|(?<=\s)/(?=\s)')))
     if (part.trim().isNotEmpty) part.trim(),
 ];
 
