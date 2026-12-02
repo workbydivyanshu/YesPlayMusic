@@ -239,6 +239,9 @@ class RowIndex extends StatelessWidget {
   }
 }
 
+/// Height of [SearchFieldBar], also used to anchor floating search UI below it.
+const kSearchFieldBarHeight = 56.0;
+
 /// Sketch 组件 `Search Field/胶囊 56`：56 高全圆角胶囊、白 8% 底、22 放大镜、20 字、右侧清除/状态。
 class SearchFieldBar extends StatelessWidget {
   const SearchFieldBar({
@@ -270,7 +273,7 @@ class SearchFieldBar extends StatelessWidget {
       onTap: focusNode.requestFocus,
       child: AnimatedContainer(
         duration: fast,
-        height: 56,
+        height: kSearchFieldBarHeight,
         padding: const EdgeInsets.symmetric(horizontal: 24),
         decoration: squircle(28, color: bg),
         child: Row(

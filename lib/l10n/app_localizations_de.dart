@@ -1323,6 +1323,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get searchPlaceholder => 'Titel, Alben, Künstler und Playlists suchen';
 
   @override
+  String get searchSuggestions => 'Suchvorschläge';
+
+  @override
   String get searchUnsupported => 'Dieses Plugin unterstützt keine Suche.';
 
   @override

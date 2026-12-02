@@ -1312,6 +1312,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Search songs, albums, artists, and playlists';
 
   @override
+  String get searchSuggestions => 'Search suggestions';
+
+  @override
   String get searchUnsupported => 'This plugin does not support search.';
 
   @override

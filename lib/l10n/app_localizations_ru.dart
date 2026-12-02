@@ -1317,6 +1317,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Поиск треков, альбомов, исполнителей и плейлистов';
 
   @override
+  String get searchSuggestions => 'Поисковые подсказки';
+
+  @override
   String get searchUnsupported => 'Этот плагин не поддерживает поиск.';
 
   @override
