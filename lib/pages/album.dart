@@ -20,15 +20,60 @@ Color get _muted =>
 Color get _faint =>
     P.dark ? wa(133 / 255) : ba(1 - 113 / 255); // #85858F / #71717A
 
-class AlbumPage extends StatelessWidget {
+class AlbumPage extends StatefulWidget {
   const AlbumPage({super.key, required this.id});
   final String id;
+
+  @override
+  State<AlbumPage> createState() => _AlbumPageState();
+}
+
+class _AlbumPageState extends State<AlbumPage> {
+  late final ScrollController _tracksScroll;
+
+  static (String, String) _identity(String id) {
+    if (id.startsWith('@')) {
+      final separator = id.indexOf('/');
+      if (separator > 1) {
+        return (id.substring(1, separator), id.substring(separator + 1));
+      }
+    }
+    return ('local', id);
+  }
+
+  static String _restorationKey(String id) {
+    final (source, album) = _identity(id);
+    return scrollRestoreKey(['detail', 'album', source, album, 'tracks']);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _tracksScroll = RestoredScrollController(
+      store: context.appRead.scrollMemory,
+      restorationKey: _restorationKey(widget.id),
+    );
+  }
+
+  @override
+  void didUpdateWidget(AlbumPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    (_tracksScroll as RestoredScrollController).retune(
+      _restorationKey(widget.id),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tracksScroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     final l = context.l10n;
-    final al = app.albumOf(id);
+    final al = app.albumOf(widget.id);
     if (al == null) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(40, 20, 40, 0),
@@ -81,87 +126,90 @@ class AlbumPage extends StatelessWidget {
                         const SizedBox(height: 36),
                         Flexible(child: _AlbumCover(id: al.cover)),
                         const SizedBox(height: 16),
-                      tx(
-                        al.year > 0 ? '$kind · ${al.year}' : kind,
-                        13,
-                        w: w700,
-                        f: F.semi,
-                        c: _muted,
-                      ),
-                      const SizedBox(height: 8),
-                      Transform.translate(
-                        offset: const Offset(-3, 0),
-                        child: SizedBox(
-                          width: 440,
-                          child: tx(
-                            al.title,
-                            al.title.length > 9 ? 44 : 72,
-                            w: w900,
-                            f: F.wide,
-                            lines: 2,
-                            h: 1.05,
+                        tx(
+                          al.year > 0 ? '$kind · ${al.year}' : kind,
+                          13,
+                          w: w700,
+                          f: F.semi,
+                          c: _muted,
+                        ),
+                        const SizedBox(height: 8),
+                        Transform.translate(
+                          offset: const Offset(-3, 0),
+                          child: SizedBox(
+                            width: 440,
+                            child: tx(
+                              al.title,
+                              al.title.length > 9 ? 44 : 72,
+                              w: w900,
+                              f: F.wide,
+                              lines: 2,
+                              h: 1.05,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      Tap(
-                        onTap: al.artistRoute.isEmpty
-                            ? null
-                            : () => app.go(al.artistRoute),
-                        builder: (_, h, _) => Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _AlbumArtistAvatar(
-                              image: al.artistImage,
-                              route: al.artistRoute,
-                            ),
-                            const SizedBox(width: 10),
-                            Flexible(
-                              child: AnimatedDefaultTextStyle(
-                                duration: fast,
-                                style: ts(
-                                  15,
-                                  w: w700,
-                                  f: F.semi,
-                                  c: h ? accent : P.ink,
-                                ),
-                                child: Text(
-                                  al.artist,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                        const SizedBox(height: 12),
+                        Tap(
+                          onTap: al.artistRoute.isEmpty
+                              ? null
+                              : () => app.go(al.artistRoute),
+                          builder: (_, h, _) => Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _AlbumArtistAvatar(
+                                image: al.artistImage,
+                                route: al.artistRoute,
+                              ),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: AnimatedDefaultTextStyle(
+                                  duration: fast,
+                                  style: ts(
+                                    15,
+                                    w: w700,
+                                    f: F.semi,
+                                    c: h ? accent : P.ink,
+                                  ),
+                                  child: Text(
+                                    al.artist,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          children: [
+                            PlayPill(
+                              onTap: () =>
+                                  app.playAlbum(al.id, shuffled: false),
+                            ),
+                            const SizedBox(width: 10),
+                            RoundBtn(
+                              icon: 'shuffle',
+                              tip: l.actionShuffle,
+                              onTap: (_) =>
+                                  app.playAlbum(al.id, shuffled: true),
+                            ),
+                            const SizedBox(width: 10),
+                            RoundBtn(
+                              icon: saved ? 'heart-filled' : 'heart',
+                              tip: saved ? l.actionUnsave : l.actionSaveAlbum,
+                              on: saved,
+                              onTap: (_) => app.toggleSaveAlbum(al),
+                            ),
+                            const SizedBox(width: 10),
+                            RoundBtn(
+                              icon: 'more',
+                              tip: l.actionMore,
+                              onTap: (ctx) =>
+                                  menuBelow(ctx, albumMenu(ctx, al)),
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: 24),
-                      Row(
-                        children: [
-                          PlayPill(
-                            onTap: () => app.playAlbum(al.id, shuffled: false),
-                          ),
-                          const SizedBox(width: 10),
-                          RoundBtn(
-                            icon: 'shuffle',
-                            tip: l.actionShuffle,
-                            onTap: (_) => app.playAlbum(al.id, shuffled: true),
-                          ),
-                          const SizedBox(width: 10),
-                          RoundBtn(
-                            icon: saved ? 'heart-filled' : 'heart',
-                            tip: saved ? l.actionUnsave : l.actionSaveAlbum,
-                            on: saved,
-                            onTap: (_) => app.toggleSaveAlbum(al),
-                          ),
-                          const SizedBox(width: 10),
-                          RoundBtn(
-                            icon: 'more',
-                            tip: l.actionMore,
-                            onTap: (ctx) => menuBelow(ctx, albumMenu(ctx, al)),
-                          ),
-                        ],
-                      ),
                       ],
                     ),
                   ),
@@ -194,6 +242,7 @@ class AlbumPage extends StatelessWidget {
                         child: ScrollEdgeFade(
                           fadeStart: false,
                           child: ListView.builder(
+                            controller: _tracksScroll,
                             padding: const EdgeInsets.only(
                               top: 12,
                               bottom: 200,

@@ -54,8 +54,19 @@ class _SearchResultsState extends State<SearchResults> {
   bool _done = false;
   int _gen = 0;
   final _follow = <String, bool>{};
+  late m.SearchKind? _tab;
 
   Source? get _src => context.appRead.sources[widget.source];
+
+  String get _tabMemoryKey =>
+      scrollRestoreKey(['state', 'search', widget.source, widget.query, 'tab']);
+
+  m.SearchKind? _storedTab() {
+    final saved = context.appRead.scrollMemory.value(_tabMemoryKey);
+    if (saved is! String) return _selectedKind;
+    if (saved == 'all') return null;
+    return m.SearchKind.values.asNameMap()[saved] ?? _selectedKind;
+  }
 
   List<m.SearchKind> _supportedKinds([Source? s]) {
     final src = s ?? _src;
@@ -74,21 +85,26 @@ class _SearchResultsState extends State<SearchResults> {
 
   m.SearchKind? _resolveTab(List<m.SearchKind?> tabs) {
     if (tabs.isEmpty) return null;
-    return tabs.contains(_selectedKind) ? _selectedKind : tabs.first;
+    return tabs.contains(_tab) ? _tab : tabs.first;
   }
 
   void _syncSelectedTab([Source? s]) {
     final tabs = _tabsFor(_supportedKinds(s));
-    if (tabs.isNotEmpty && !tabs.contains(_selectedKind)) {
-      _selectedKind = tabs.first;
+    if (tabs.isNotEmpty && !tabs.contains(_tab)) {
+      _tab = tabs.first;
     }
   }
 
-  void _selectTab(m.SearchKind? kind) => setState(() => _selectedKind = kind);
+  void _selectTab(m.SearchKind? kind) {
+    _selectedKind = kind;
+    context.appRead.scrollMemory.writeValue(_tabMemoryKey, kind?.name ?? 'all');
+    setState(() => _tab = kind);
+  }
 
   @override
   void initState() {
     super.initState();
+    _tab = _storedTab();
     _syncSelectedTab();
     _loadAll();
   }
@@ -97,6 +113,7 @@ class _SearchResultsState extends State<SearchResults> {
   void didUpdateWidget(SearchResults old) {
     super.didUpdateWidget(old);
     if (old.source != widget.source || old.query != widget.query) {
+      _tab = _storedTab();
       _syncSelectedTab();
       _loadAll();
     }
@@ -281,15 +298,25 @@ class _SearchResultsState extends State<SearchResults> {
         );
       }
     }
+    final restorationKey = scrollRestoreKey([
+      'search',
+      widget.source,
+      widget.query,
+      active?.name ?? 'all',
+      'vertical',
+    ]);
     return ScrollEdgeFade(
       key: ValueKey(active),
       fadeStart: false,
       child: active == null || active == m.SearchKind.shows
-          ? SingleChildScrollView(
+          ? RestoredSingleChildScrollView(
+              key: ValueKey(restorationKey),
+              store: context.appRead.scrollMemory,
+              restorationKey: restorationKey,
               padding: const EdgeInsets.fromLTRB(0, 24, 0, 200),
               child: _body(),
             )
-          : _lazyCategory(active),
+          : _lazyCategory(active, restorationKey),
     );
   }
 
@@ -309,13 +336,14 @@ class _SearchResultsState extends State<SearchResults> {
         : const SizedBox.shrink();
   }
 
-  Widget _lazyCategory(m.SearchKind active) {
+  Widget _lazyCategory(m.SearchKind active, String restorationKey) {
     final r = _res;
     switch (active) {
       case m.SearchKind.tracks:
         final songs = _tracks(r[active]?.tracks ?? const []);
         final queueName = context.l10n.searchQueueName(widget.query);
         return _lazyList(
+          restorationKey: restorationKey,
           itemCount: songs.length + 1,
           itemBuilder: (_, i) {
             if (i == songs.length) return _moreButton(active);
@@ -341,6 +369,7 @@ class _SearchResultsState extends State<SearchResults> {
             if (columns < 1) columns = 1;
             final rows = (albums.length + columns - 1) ~/ columns;
             return _lazyList(
+              restorationKey: restorationKey,
               itemCount: rows + 1,
               itemBuilder: (_, row) {
                 if (row == rows) return _moreButton(active);
@@ -367,6 +396,7 @@ class _SearchResultsState extends State<SearchResults> {
       case m.SearchKind.artists:
         final artists = r[active]?.artists ?? const <m.Artist>[];
         return _lazyList(
+          restorationKey: restorationKey,
           itemCount: artists.length + 1,
           itemBuilder: (_, i) => _narrowCategoryItem(
             i == artists.length ? _moreButton(active) : _artistRow(artists[i]),
@@ -375,6 +405,7 @@ class _SearchResultsState extends State<SearchResults> {
       case m.SearchKind.playlists:
         final lists = r[active]?.playlists ?? const <m.Playlist>[];
         return _lazyList(
+          restorationKey: restorationKey,
           itemCount: lists.length + 1,
           itemBuilder: (_, i) {
             if (i == lists.length) {
@@ -391,9 +422,13 @@ class _SearchResultsState extends State<SearchResults> {
   }
 
   Widget _lazyList({
+    required String restorationKey,
     required int itemCount,
     required IndexedWidgetBuilder itemBuilder,
-  }) => ListView.builder(
+  }) => _RestoredLazyList(
+    key: ValueKey(restorationKey),
+    store: context.appRead.scrollMemory,
+    restorationKey: restorationKey,
     padding: const EdgeInsets.fromLTRB(0, 24, 0, 200),
     itemCount: itemCount,
     itemBuilder: itemBuilder,
@@ -876,4 +911,57 @@ class _SongRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _RestoredLazyList extends StatefulWidget {
+  const _RestoredLazyList({
+    super.key,
+    required this.store,
+    required this.restorationKey,
+    required this.padding,
+    required this.itemCount,
+    required this.itemBuilder,
+  });
+
+  final ScrollRestorationStore store;
+  final String restorationKey;
+  final EdgeInsetsGeometry padding;
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  State<_RestoredLazyList> createState() => _RestoredLazyListState();
+}
+
+class _RestoredLazyListState extends State<_RestoredLazyList> {
+  late final RestoredScrollController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = RestoredScrollController(
+      store: widget.store,
+      restorationKey: widget.restorationKey,
+    );
+  }
+
+  @override
+  void didUpdateWidget(_RestoredLazyList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _controller.retune(widget.restorationKey);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    controller: _controller,
+    padding: widget.padding,
+    itemCount: widget.itemCount,
+    itemBuilder: widget.itemBuilder,
+  );
 }

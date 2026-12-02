@@ -63,19 +63,29 @@ class ArtistData {
 }
 
 class ArtistPage extends StatefulWidget {
-  const ArtistPage({super.key, required this.data});
+  const ArtistPage({super.key, required this.data, this.restorationKey = ''});
 
   final ArtistData data;
+  final String restorationKey;
 
   @override
   State<ArtistPage> createState() => _ArtistPageState();
 }
 
 class _ArtistPageState extends State<ArtistPage> {
-  final _scroll = ScrollController();
+  late final ScrollController _scroll;
+  late final ScrollRestorationStore _memory;
   // 每个分页一个：切换时新旧两行同时在淡入淡出，不能共用一个
   final _discs = <int, ScrollController>{};
-  ScrollController _disc(int i) => _discs.putIfAbsent(i, ScrollController.new);
+  ScrollController _disc(int i) => _discs.putIfAbsent(
+    i,
+    () => widget.restorationKey.isEmpty
+        ? ScrollController()
+        : RestoredScrollController(
+            store: _memory,
+            restorationKey: '${widget.restorationKey}|disc|$i',
+          ),
+  );
   bool _sticky = false;
   int _tab = 0;
 
@@ -85,6 +95,17 @@ class _ArtistPageState extends State<ArtistPage> {
   @override
   void initState() {
     super.initState();
+    _memory = context.appRead.scrollMemory;
+    _scroll = widget.restorationKey.isEmpty
+        ? ScrollController()
+        : RestoredScrollController(
+            store: _memory,
+            restorationKey: '${widget.restorationKey}|vertical',
+          );
+    final savedTab = widget.restorationKey.isEmpty
+        ? null
+        : _memory.value('${widget.restorationKey}|tab');
+    if (savedTab is int) _tab = savedTab;
     _scroll.addListener(() {
       final s = _scroll.offset > 200;
       if (s != _sticky) setState(() => _sticky = s);
@@ -177,6 +198,12 @@ class _ArtistPageState extends State<ArtistPage> {
                             if (i > 0) const SizedBox(width: 28),
                             Tap(
                               onTap: () {
+                                if (widget.restorationKey.isNotEmpty) {
+                                  _memory.writeValue(
+                                    '${widget.restorationKey}|tab',
+                                    i,
+                                  );
+                                }
                                 setState(() => _tab = i);
                               },
                               builder: (_, h, _) => Row(
@@ -266,7 +293,9 @@ class _ArtistPageState extends State<ArtistPage> {
                       children: [
                         for (final s in d.similar.take(8))
                           Tap(
-                            onTap: s.route.isEmpty ? null : () => app.go(s.route),
+                            onTap: s.route.isEmpty
+                                ? null
+                                : () => app.go(s.route),
                             builder: (_, h, p) => SizedBox(
                               width: 128,
                               child: Column(
@@ -275,7 +304,12 @@ class _ArtistPageState extends State<ArtistPage> {
                                     pressed: p,
                                     hover: h,
                                     up: 1.05,
-                                    child: Cover(s.cover, w: 128, h: 128, r: 64),
+                                    child: Cover(
+                                      s.cover,
+                                      w: 128,
+                                      h: 128,
+                                      r: 64,
+                                    ),
                                   ),
                                   const SizedBox(height: 10),
                                   tx(s.name, 13, w: w700, f: F.semi),

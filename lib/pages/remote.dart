@@ -206,19 +206,34 @@ class Art extends StatelessWidget {
 
 /// 页面骨架：可滚动，左右留白，底部给播放条让位。
 class _Scroll extends StatelessWidget {
-  const _Scroll({required this.children});
+  const _Scroll({
+    required this.children,
+    this.restorationKey = '',
+    this.restoreToken,
+  });
   final List<Widget> children;
+  final String restorationKey;
+  final Object? restoreToken;
 
   @override
-  Widget build(BuildContext context) => ScrollEdgeFade(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(40, 20, 40, 140),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    );
+    const padding = EdgeInsets.fromLTRB(40, 20, 40, 140);
+    return ScrollEdgeFade(
+      child: restorationKey.isEmpty
+          ? SingleChildScrollView(padding: padding, child: body)
+          : RestoredSingleChildScrollView(
+              store: context.appRead.scrollMemory,
+              restorationKey: restorationKey,
+              restoreToken: restoreToken,
+              padding: padding,
+              child: body,
+            ),
+    );
+  }
 }
 
 Widget _heading(String s) => Padding(
@@ -606,8 +621,13 @@ class RemoteHomePage extends StatelessWidget {
       req: DataReq.home(source),
       placeholder: HomeSkeleton(head: head, layout: app.homeLayout(_key)),
       frame: (n) => _Scroll(children: [...head, n]),
-      builder: (context, b) =>
-          _BrowseBody(source: source, layoutKey: _key, browse: b, head: head),
+      builder: (context, b) => _BrowseBody(
+        source: source,
+        layoutKey: _key,
+        browse: b,
+        head: head,
+        restorationKey: scrollRestoreKey(['home', source, 'vertical']),
+      ),
     );
   }
 }
@@ -619,14 +639,25 @@ class _BrowseBody extends StatelessWidget {
     required this.layoutKey,
     required this.browse,
     required this.head,
+    required this.restorationKey,
   });
-  final String source, layoutKey;
+  final String source, layoutKey, restorationKey;
   final m.Browse browse;
   final List<Widget> head;
 
   @override
   Widget build(BuildContext context) => _Scroll(
-    children: [...head, ...browseSections(context, source, layoutKey, browse)],
+    restorationKey: restorationKey,
+    children: [
+      ...head,
+      ...browseSections(
+        context,
+        source,
+        layoutKey,
+        browse,
+        restorationPrefix: ['home', source],
+      ),
+    ],
   );
 }
 
@@ -637,6 +668,7 @@ List<Widget> browseSections(
   String layoutKey,
   m.Browse browse, {
   String? family,
+  List<String> restorationPrefix = const [],
 }) {
   final secs = browse.sections
       .where(
@@ -656,8 +688,21 @@ List<Widget> browseSections(
   context.appRead.rememberHomeLayout(layoutKey, layout);
   if (family != null) context.appRead.rememberHomeLayout(family, layout);
   return [
-    for (final x in secs)
-      if (homeSection(source, x) case final w?)
+    for (final (i, x) in secs.indexed)
+      if (homeSection(
+            source,
+            x,
+            restorationKey: restorationPrefix.isEmpty
+                ? ''
+                : scrollRestoreKey([
+                    ...restorationPrefix,
+                    'shelf',
+                    i,
+                    x.style,
+                    x.title,
+                  ]),
+          )
+          case final w?)
         Padding(
           padding: EdgeInsets.only(top: x == secs.first ? 32 : 48),
           child: w,
@@ -680,7 +725,14 @@ class _Discover extends StatefulWidget {
   State<_Discover> createState() => _DiscoverState();
 }
 
+class _DiscoverMemory {
+  const _DiscoverMemory(this.page, this.tab);
+  final String page, tab;
+}
+
 class _DiscoverState extends State<_Discover> {
+  late final ScrollRestorationStore _memory;
+
   /// 正在看的 page；空的是插件的默认页。
   String _page = '';
 
@@ -714,6 +766,12 @@ class _DiscoverState extends State<_Discover> {
       : '${widget.source}/discover:$_tab';
 
   String get _barsKey => '$_layoutKey#bars';
+
+  String get _stateKey =>
+      scrollRestoreKey(['state', 'discover', widget.source, 'selection']);
+
+  void _rememberState() =>
+      _memory.writeValue(_stateKey, _DiscoverMemory(_page, _tab));
 
   // 同一类 tab（page 冒号前一样，比如 style:欧美 和 style:爵士）结构一样：
   // 第一次打开某个 tab 时，先照同类 tab 上次的样子画骨架
@@ -769,15 +827,26 @@ class _DiscoverState extends State<_Discover> {
     for (final t in b.tabs) {
       if (t.selected) _tab = t.page;
     }
+    _rememberState();
     final f = _familyKey;
     _remember(_barsKey, f == null ? null : '$f#bars', [
       'chips:${b.filters.where((r) => r.isNotEmpty).length}',
     ]);
   }
 
+  void _restoreState() {
+    final saved = _memory.value(_stateKey);
+    if (saved is _DiscoverMemory) {
+      _page = saved.page;
+      _tab = saved.tab;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _memory = context.appRead.scrollMemory;
+    _restoreState();
     _load();
   }
 
@@ -787,6 +856,7 @@ class _DiscoverState extends State<_Discover> {
     if (old.source != widget.source) {
       _page = _tab = '';
       _last = null;
+      _restoreState();
       _load();
       return;
     }
@@ -806,6 +876,7 @@ class _DiscoverState extends State<_Discover> {
         _expanded = false;
         _more = false;
       }
+      _rememberState();
       _load();
     });
   }
@@ -878,10 +949,20 @@ class _DiscoverState extends State<_Discover> {
           _layoutKey,
           cur,
           family: _familyKey,
+          restorationPrefix: ['discover', widget.source, _page],
         ),
       );
     }
     return _Scroll(
+      restorationKey: scrollRestoreKey([
+        'discover',
+        widget.source,
+        _page,
+        'vertical',
+      ]),
+      restoreToken: cur != null
+          ? identityHashCode(cur)
+          : (err != null ? 'error' : 'loading'),
       children: [
         ...widget.head,
         _bars(loading),
@@ -1170,6 +1251,7 @@ class RemoteArtistPage extends StatelessWidget {
       placeholder: const ArtistSkeleton(),
       builder: (context, page) => ArtistPage(
         key: ValueKey('$source/artist/$id'),
+        restorationKey: scrollRestoreKey(['detail', 'artist', source, id]),
         data: _artistData(context.l10n, s, page),
       ),
     );
@@ -1274,6 +1356,13 @@ class RemotePlaylistPage extends StatelessWidget {
         final saved = app.savedPlaylists.contains(key);
         return PlaylistPage(
           key: ValueKey('$source/playlist/$id'),
+          restorationKey: scrollRestoreKey([
+            'detail',
+            'playlist',
+            source,
+            id,
+            'tracks',
+          ]),
           data: PlaylistData(
             name: p.name,
             owner: p.owner,
