@@ -734,6 +734,13 @@ class PageHost extends StatelessWidget {
   }
 }
 
+// 导航图标颜色：用半透明白/黑，让专辑页渗进来的封面底色能从图标边缘/镂空处透出；
+// 叠在纯色 P.ground 上时，算出来的像素跟原来的不透明 P.ink / P.muted 一致。
+Color navIcoInk(bool dark) =>
+    dark ? const Color(0xF2FFFFFF) : const Color(0xFA000000);
+Color navIcoMuted(bool dark) =>
+    dark ? const Color(0xA8FFFFFF) : const Color(0xB8000000);
+
 // ───────────── 左侧图标栏 ─────────────
 
 class Rail extends StatelessWidget {
@@ -865,7 +872,11 @@ class _NavBtn extends StatelessWidget {
                       ? glass(P.surface)
                       : glass(P.surface).withValues(alpha: 0)),
           ),
-          child: Ico(icon, size: 24, color: active || h ? P.ink : P.muted),
+          child: Ico(
+            icon,
+            size: 24,
+            color: active || h ? navIcoInk(P.dark) : navIcoMuted(P.dark),
+          ),
         ),
       ),
     );
