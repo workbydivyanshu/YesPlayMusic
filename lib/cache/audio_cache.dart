@@ -152,6 +152,13 @@ class AudioDiskCache {
     return task.done;
   }
 
+  /// 当前正在为 [key] 进行的下载；没有则为 null。
+  /// 让预取调度器可以等待当前曲目的下载完成，而不是与它抢带宽。
+  Future<void>? inflight(String key) {
+    final task = _inflight[key];
+    return task == null || task.cancelled ? null : task.done;
+  }
+
   /// 取消某个 [key] 正在进行的缓存下载。
   void cancel(String key) {
     final task = _inflight.remove(key);
