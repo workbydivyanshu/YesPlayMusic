@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -155,6 +156,15 @@ Color _dominant(Uint8List rgba) {
   return Color.fromARGB(255, r ~/ n, g ~/ n, b ~/ n);
 }
 
+class _CoverColorRequest {
+  _CoverColorRequest(this.coverId, this.foreground);
+
+  final String coverId;
+  final completer = Completer<CoverPalette>();
+  bool foreground;
+  bool queued = true;
+}
+
 /// 封面颜色缓存，可选轻量的磁盘持久化。
 ///
 /// 启动时 [initDiskCache] 同步水合之前提取过的颜色，[preload] 再预热其余封面；
@@ -164,11 +174,16 @@ class CoverColors extends ChangeNotifier {
   static final instance = CoverColors._();
 
   static const _schemaVersion = 1;
+  static const _maxConcurrentExtractions = 6;
+  static const _notifyBatchWindow = Duration(milliseconds: 100);
   static const defaultMaxEntries = 2000;
   static const defaultSaveDebounce = Duration(milliseconds: 500);
 
   final _cache = <String, CoverPalette>{};
-  final _pending = <String, Future<CoverPalette>>{};
+  final _requests = <String, _CoverColorRequest>{};
+  final _foregroundQueue = Queue<_CoverColorRequest>();
+  final _preloadQueue = Queue<_CoverColorRequest>();
+  var _runningExtractions = 0;
   // 插入有序 map（最旧在前，最近使用在后），用于 LRU 淘汰。
   final _diskEntries = <String, int>{};
 
@@ -177,6 +192,7 @@ class CoverColors extends ChangeNotifier {
   int _maxEntries = defaultMaxEntries;
   Duration _saveDebounce = defaultSaveDebounce;
   Timer? _saveTimer;
+  Timer? _notifyTimer;
   Future<void> _writing = Future.value();
 
   /// 测试钩子：覆盖封面提取逻辑，避免触盘或联网。
@@ -234,7 +250,9 @@ class CoverColors extends ChangeNotifier {
     return hit;
   }
 
-  Future<CoverPalette> load(String coverId) {
+  Future<CoverPalette> load(String coverId) => _load(coverId, foreground: true);
+
+  Future<CoverPalette> _load(String coverId, {required bool foreground}) {
     if (coverId.isEmpty) return SynchronousFuture(CoverPalette.fallback);
     final hit = _cache[coverId];
     if (hit != null) {
@@ -242,20 +260,32 @@ class CoverColors extends ChangeNotifier {
       if (argb != null) _diskEntries[coverId] = argb;
       return SynchronousFuture(hit);
     }
-    return _pending[coverId] ??= _runExtract(coverId).then((extracted) {
-      final palette = extracted ?? CoverPalette.fallback;
-      _cache[coverId] = palette;
-      _pending.remove(coverId);
-      if (extracted != null) {
-        _recordDiskEntry(coverId, extracted.dominant.toARGB32());
+    final existing = _requests[coverId];
+    if (existing != null) {
+      if (foreground && existing.queued && !existing.foreground) {
+        existing.foreground = true;
+        _foregroundQueue.add(existing);
+        _pumpQueue();
       }
-      notifyListeners();
-      return palette;
-    });
+      return existing.completer.future;
+    }
+    final request = _CoverColorRequest(coverId, foreground);
+    _requests[coverId] = request;
+    (foreground ? _foregroundQueue : _preloadQueue).add(request);
+    _pumpQueue();
+    return request.completer.future;
   }
 
-  Future<void> preload(Iterable<String> coverIds) =>
-      Future.wait(coverIds.toSet().map(load));
+  Future<void> preload(Iterable<String> coverIds) {
+    final seen = <String>{};
+    final futures = <Future<CoverPalette>>[];
+    for (final coverId in coverIds) {
+      if (seen.add(coverId)) {
+        futures.add(_load(coverId, foreground: false));
+      }
+    }
+    return Future.wait(futures);
+  }
 
   /// 冲刷任何待写入的磁盘缓存，并等待正在进行的写入完成。
   Future<void> flush() async {
@@ -298,7 +328,7 @@ class CoverColors extends ChangeNotifier {
       });
       await _writing;
     }
-    notifyListeners();
+    _notifyNow();
   }
 
   /// 重置所有内存状态与测试钩子，不删除任何磁盘文件。
@@ -306,8 +336,12 @@ class CoverColors extends ChangeNotifier {
   void resetForTest() {
     _saveTimer?.cancel();
     _saveTimer = null;
+    _notifyTimer?.cancel();
+    _notifyTimer = null;
     _cache.clear();
-    _pending.clear();
+    _requests.clear();
+    _foregroundQueue.clear();
+    _preloadQueue.clear();
     _diskEntries.clear();
     _diskPath = null;
     _maxEntries = defaultMaxEntries;
@@ -320,6 +354,64 @@ class CoverColors extends ChangeNotifier {
   void debugPut(String coverId, CoverPalette palette) {
     _cache[coverId] = palette;
     _recordDiskEntry(coverId, palette.dominant.toARGB32());
+    _notifyNow();
+  }
+
+  void _pumpQueue() {
+    while (_runningExtractions < _maxConcurrentExtractions) {
+      final request = _dequeueRequest();
+      if (request == null) return;
+      request.queued = false;
+      _startExtraction(request);
+    }
+  }
+
+  _CoverColorRequest? _dequeueRequest() {
+    while (_foregroundQueue.isNotEmpty) {
+      final request = _foregroundQueue.removeFirst();
+      if (request.queued) return request;
+    }
+    while (_preloadQueue.isNotEmpty) {
+      final request = _preloadQueue.removeFirst();
+      if (request.queued) return request;
+    }
+    return null;
+  }
+
+  void _startExtraction(_CoverColorRequest request) {
+    _runningExtractions++;
+    () async {
+      try {
+        final extracted = await _runExtract(request.coverId);
+        final palette = extracted ?? CoverPalette.fallback;
+        _cache[request.coverId] = palette;
+        _requests.remove(request.coverId);
+        if (extracted != null) {
+          _recordDiskEntry(request.coverId, extracted.dominant.toARGB32());
+        }
+        _scheduleNotify();
+        request.completer.complete(palette);
+      } catch (error, stackTrace) {
+        _requests.remove(request.coverId);
+        request.completer.completeError(error, stackTrace);
+      } finally {
+        _runningExtractions--;
+        _pumpQueue();
+      }
+    }();
+  }
+
+  void _scheduleNotify() {
+    if (_notifyTimer != null) return;
+    _notifyTimer = Timer(_notifyBatchWindow, () {
+      _notifyTimer = null;
+      notifyListeners();
+    });
+  }
+
+  void _notifyNow() {
+    _notifyTimer?.cancel();
+    _notifyTimer = null;
     notifyListeners();
   }
 
