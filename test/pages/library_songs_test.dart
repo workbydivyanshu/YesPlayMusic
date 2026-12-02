@@ -137,6 +137,42 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('unrelated app updates reuse prepared song row metadata', (
+    tester,
+  ) async {
+    final oldSong = _TrackedSong();
+    final app = _LibraryApp();
+    addTearDown(app.dispose);
+    app.library.tracks = [
+      oldSong,
+      for (var i = 0; i < 12; i++)
+        Track(
+          title: 'Song $i',
+          artist: '',
+          cover: '',
+          seconds: 180,
+          added: DateTime(2025, 1, i + 1),
+        ),
+    ];
+    await pumpSongs(tester, app);
+
+    final initialReads = oldSong.durationReads;
+    expect(initialReads, greaterThan(0));
+
+    app.update(() {});
+    await tester.pump();
+    expect(oldSong.durationReads, initialReads);
+
+    app.update(() => app.library.tracks = List.of(app.library.tracks));
+    await tester.pumpAndSettle();
+    final refreshedReads = oldSong.durationReads;
+    expect(refreshedReads, greaterThan(initialReads));
+
+    app.update(() {});
+    await tester.pump();
+    expect(oldSong.durationReads, refreshedReads);
+  });
+
   Finder findRail() => find.byWidgetPredicate(
     (w) => w is CustomPaint && w.painter is YearTicksPainter,
   );

@@ -51,6 +51,86 @@ class PlaylistData {
   int get seconds => rows.fold(0, (a, r) => a + r.track.seconds);
 }
 
+/// Caches the filtered/sorted row projection used by the playlist page.
+/// [revision] must change whenever input membership, order, or removal state
+/// changes without changing [input] identity.
+class PlaylistRowCache<T> {
+  List<T>? _input;
+  int? _revision;
+  int? _sort;
+  String? _locale;
+  List<(T, String)>? _prepared;
+
+  String? _query;
+  List<T>? _rows;
+
+  List<T> prepare({
+    required List<T> input,
+    required int revision,
+    required String query,
+    required int sort,
+    required String locale,
+    required String Function(T row) title,
+    required String Function(T row) artist,
+    required String Function(T row) album,
+  }) {
+    final q = query.trim().toLowerCase();
+    final cached = _rows;
+    if (cached != null &&
+        identical(input, _input) &&
+        revision == _revision &&
+        q == _query &&
+        sort == _sort &&
+        locale == _locale) {
+      return cached;
+    }
+
+    var prepared = _prepared;
+    if (prepared == null ||
+        !identical(input, _input) ||
+        revision != _revision ||
+        sort != _sort ||
+        locale != _locale) {
+      // Keep the lowercase search text and sorting with the unfiltered rows.
+      // Filtering a stably sorted list afterwards gives the same order as
+      // sorting the filtered subset while avoiding re-sorting on every keystroke.
+      final indexed = [
+        for (var i = 0; i < input.length; i++)
+          (
+            i,
+            input[i],
+            '${title(input[i])} ${artist(input[i])} ${album(input[i])}'
+                .toLowerCase(),
+          ),
+      ];
+      int cmp(
+        String Function(T row) key,
+        (int, T, String) a,
+        (int, T, String) b,
+      ) {
+        final c = key(a.$2).toLowerCase().compareTo(key(b.$2).toLowerCase());
+        return c != 0 ? c : a.$1.compareTo(b.$1);
+      }
+
+      if (sort == 1) indexed.sort((a, b) => cmp(title, a, b));
+      if (sort == 2) indexed.sort((a, b) => cmp(album, a, b));
+      prepared = [for (final (_, row, search) in indexed) (row, search)];
+      _input = input;
+      _revision = revision;
+      _sort = sort;
+      _locale = locale;
+      _prepared = prepared;
+    }
+
+    final rows = [
+      for (final (row, search) in prepared)
+        if (q.isEmpty || search.contains(q)) row,
+    ];
+    _query = q;
+    return _rows = rows;
+  }
+}
+
 class PlaylistPage extends StatefulWidget {
   const PlaylistPage({super.key, required this.data});
   final PlaylistData data;
@@ -63,11 +143,26 @@ class _PlaylistPageState extends State<PlaylistPage> {
   final _filter = TextEditingController();
   final _focus = FocusNode();
   int _sort = 0;
+  var _entriesRevision = 0;
+  var _baseRowsRevision = -1;
+  List<({Track track, String added})>? _baseRowsCache;
+  List<({Track track, String added})>? _prevDataRows;
+  final _rowCache = PlaylistRowCache<({Track track, String added})>();
 
   @override
   void initState() {
     super.initState();
+    _prevDataRows = widget.data.rows;
     _focus.addListener(() => setState(() {}));
+  }
+
+  @override
+  void didUpdateWidget(PlaylistPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.data.rows, _prevDataRows)) {
+      _prevDataRows = widget.data.rows;
+      _entriesRevision++;
+    }
   }
 
   @override
@@ -82,19 +177,28 @@ class _PlaylistPageState extends State<PlaylistPage> {
   /// 这次从歌单里删掉的歌（key），删完直接从列表拿掉。
   final _removed = <String>{};
 
-  List<({Track track, String added})> get _rows {
-    final q = _filter.text.trim().toLowerCase();
-    final rows = _data.rows.where((r) {
-      final t = r.track;
-      if (_removed.contains(t.key)) return false;
-      return q.isEmpty ||
-          '${t.title} ${t.artist} ${t.album}'.toLowerCase().contains(q);
-    }).toList();
-    int by(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
-    if (_sort == 1) rows.sort((a, b) => by(a.track.title, b.track.title));
-    if (_sort == 2) rows.sort((a, b) => by(a.track.album, b.track.album));
-    return rows;
+  List<({Track track, String added})> get _baseRows {
+    final cached = _baseRowsCache;
+    if (cached != null && _baseRowsRevision == _entriesRevision) return cached;
+    final rows = [
+      for (final r in _data.rows)
+        if (!_removed.contains(r.track.key)) r,
+    ];
+    _baseRowsRevision = _entriesRevision;
+    return _baseRowsCache = rows;
   }
+
+  List<({Track track, String added})> _rowsFor(Locale locale) =>
+      _rowCache.prepare(
+        input: _baseRows,
+        revision: _entriesRevision,
+        query: _filter.text,
+        sort: _sort,
+        locale: locale.toLanguageTag(),
+        title: (r) => r.track.title,
+        artist: (r) => r.track.artist,
+        album: (r) => r.track.album,
+      );
 
   /// 放这个歌单，从 [t] 开始；放不了的歌不进队列。[shuffled] 见 [AppState.playList]。
   void _play(Track? t, {bool? shuffled}) {
@@ -118,7 +222,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
   Widget build(BuildContext context) {
     final app = context.app;
     final l = context.l10n;
-    final rows = _rows;
+    final rows = _rowsFor(Localizations.localeOf(context));
     return Stack(
       children: [
         Positioned(left: 40, top: 20, child: BackBtn(onTap: app.back)),
@@ -255,9 +359,10 @@ class _PlaylistPageState extends State<PlaylistPage> {
                                     added: rows[i].added,
                                     onPlay: () => _play(rows[i].track),
                                     playlist: _data.editable,
-                                    onRemoved: () => setState(
-                                      () => _removed.add(rows[i].track.key),
-                                    ),
+                                    onRemoved: () => setState(() {
+                                      _removed.add(rows[i].track.key);
+                                      _entriesRevision++;
+                                    }),
                                   ),
                                 ),
                               ),
