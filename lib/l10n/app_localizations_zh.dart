@@ -1124,13 +1124,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sortTitleAZ => '标题 A-Z';
 
   @override
+  String get sortTitleZA => '标题 Z-A';
+
+  @override
   String get sortReleaseDate => '发行时间';
 
   @override
   String get sortDefault => '默认';
 
   @override
+  String get sortAddedTime => '加入时间';
+
+  @override
+  String get sortArtistAZ => '艺人 A-Z';
+
+  @override
+  String get sortArtistZA => '艺人 Z-A';
+
+  @override
   String get sortAlbumAZ => '专辑 A-Z';
+
+  @override
+  String get sortAlbumZA => '专辑 Z-A';
 
   @override
   String get libraryEmptyTitle => '音乐库还是空的';
@@ -3185,13 +3200,28 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get sortTitleAZ => '標題 A-Z';
 
   @override
+  String get sortTitleZA => '標題 Z-A';
+
+  @override
   String get sortReleaseDate => '發行時間';
 
   @override
   String get sortDefault => '預設';
 
   @override
+  String get sortAddedTime => '加入時間';
+
+  @override
+  String get sortArtistAZ => '藝人 A-Z';
+
+  @override
+  String get sortArtistZA => '藝人 Z-A';
+
+  @override
   String get sortAlbumAZ => '專輯 A-Z';
+
+  @override
+  String get sortAlbumZA => '專輯 Z-A';
 
   @override
   String get libraryEmptyTitle => '音樂庫還是空的';

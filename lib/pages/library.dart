@@ -30,6 +30,8 @@ class LibraryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    String alphaLabel(String az, String za, LibrarySongSort sort) =>
+        app.songSort == sort && app.songSortDescending ? za : az;
     Widget body;
     Widget? right;
     if (app.pendingPluginSource) {
@@ -41,6 +43,38 @@ class LibraryPage extends StatelessWidget {
       switch (tab) {
         case 'songs':
           body = const _SongsBody();
+          right = TextTabs(
+            labels: [
+              context.l10n.sortAddedTime,
+              alphaLabel(
+                context.l10n.sortTitleAZ,
+                context.l10n.sortTitleZA,
+                LibrarySongSort.title,
+              ),
+              alphaLabel(
+                context.l10n.sortArtistAZ,
+                context.l10n.sortArtistZA,
+                LibrarySongSort.artist,
+              ),
+              alphaLabel(
+                context.l10n.sortAlbumAZ,
+                context.l10n.sortAlbumZA,
+                LibrarySongSort.album,
+              ),
+            ],
+            selected: app.songSort.index,
+            onChanged: (i) {
+              final next = LibrarySongSort.values[i];
+              app.update(() {
+                if (next != LibrarySongSort.added && app.songSort == next) {
+                  app.songSortDescending = !app.songSortDescending;
+                } else {
+                  app.songSort = next;
+                  app.songSortDescending = false;
+                }
+              });
+            },
+          );
         case 'playlists':
           body = const _PlaylistsBody();
           right = _PlaylistTabs();
@@ -387,12 +421,7 @@ class _AlbumsBodyState extends State<_AlbumsBody>
     return _geometry!;
   }
 
-  static String _titleInitial(Album a) {
-    final t = a.title.trim();
-    if (t.isEmpty) return '#';
-    final c = t[0].toUpperCase();
-    return RegExp('[A-Z]').hasMatch(c) ? c : '#';
-  }
+  static String _titleInitial(Album a) => sortInitial(a.title);
 
   _ShelfTimelineData _timelineDataFor(List<Album> list, int sort) {
     final cached = _timelineData;
@@ -1438,9 +1467,13 @@ class _SongsBodyState extends State<_SongsBody> {
   final _frac = ValueNotifier(0.0);
   double _maxExtent = 0;
 
-  List<Track>? _addedInput;
-  List<Track> _added = const [];
+  List<Track>? _sortedInput;
+  LibrarySongSort? _sortedMode;
+  bool? _sortedDescending;
+  List<Track> _sorted = const [];
   List<Track>? _rowsInput;
+  LibrarySongSort? _rowsSort;
+  bool? _rowsDescending;
   String? _rowsLocale;
   String? _rowsDay;
   _SongRowsData? _rowsData;
@@ -1450,22 +1483,37 @@ class _SongsBodyState extends State<_SongsBody> {
     app.sourceId,
     'songs',
     'sort',
-    'added',
+    app.songSort.name,
+    app.songSortDescending ? 'desc' : 'asc',
     'vertical',
   ]);
 
-  List<Track> _orderedAdded(List<Track> input) {
-    if (identical(input, _addedInput)) return _added;
-    _addedInput = input;
-    return _added = List.unmodifiable(_byAdded(input));
+  List<Track> _sortedFor(
+    List<Track> input,
+    LibrarySongSort mode,
+    bool descending,
+  ) {
+    if (!identical(input, _sortedInput) ||
+        mode != _sortedMode ||
+        descending != _sortedDescending) {
+      _sortedInput = input;
+      _sortedMode = mode;
+      _sortedDescending = descending;
+      _sorted = List.unmodifiable(
+        sortedLibraryTracks(input, mode, descending: descending),
+      );
+    }
+    return _sorted;
   }
 
   /// Prepares the row model for the lazy song list. Its invalidation key is
-  /// the immutable sorted track list identity, display locale, and local day
-  /// (the added-date column is day-dependent).
+  /// the immutable sorted track list identity, sort mode/direction, display
+  /// locale, and local day (the added-date column is day-dependent).
   _SongRowsData _songRowsDataFor(
     List<Track> tracks,
     AppLocalizations l,
+    LibrarySongSort sort,
+    bool descending,
     Locale locale,
   ) {
     final now = DateTime.now();
@@ -1474,27 +1522,29 @@ class _SongsBodyState extends State<_SongsBody> {
     final cached = _rowsData;
     if (cached != null &&
         identical(tracks, _rowsInput) &&
+        sort == _rowsSort &&
+        descending == _rowsDescending &&
         localeKey == _rowsLocale &&
         day == _rowsDay) {
       return cached;
     }
 
-    final months = _months(tracks, l);
-    // One per row: a month header or a song. There may be thousands of songs, so build on demand.
+    final sections = _songSections(tracks, l, sort);
+    // One per row: a section header or a song. There may be thousands of songs, so build on demand.
     final rows = <(_SongSectionEntry, SongRow?, int)>[];
     final sectionRows = <(int, _SongSectionEntry)>[];
     final rowStarts = <double>[];
     final rowEnds = <double>[];
     var y = 0.0;
-    for (final m in months) {
+    for (final s in sections) {
       final gap = rows.isEmpty ? 0 : 1;
-      sectionRows.add((rows.length, m));
-      rows.add((m, null, gap));
+      sectionRows.add((rows.length, s));
+      rows.add((s, null, gap));
       rowStarts.add(y);
       y += gap == 0 ? _firstMonthH : _monthH;
       rowEnds.add(y);
-      for (final r in m.month.rows) {
-        rows.add((m, r, 0));
+      for (final r in s.section.rows) {
+        rows.add((s, r, 0));
         rowStarts.add(y);
         y += _songRowH;
         rowEnds.add(y);
@@ -1502,6 +1552,8 @@ class _SongsBodyState extends State<_SongsBody> {
     }
     final seconds = tracks.fold<int>(0, (a, t) => a + t.seconds);
     _rowsInput = tracks;
+    _rowsSort = sort;
+    _rowsDescending = descending;
     _rowsLocale = localeKey;
     _rowsDay = day;
     return _rowsData = _SongRowsData(
@@ -1554,10 +1606,14 @@ class _SongsBodyState extends State<_SongsBody> {
       _restorationKey(app),
       restoreToken: '${lib.tracks.length}/${lib.loading.contains('tracks')}',
     );
-    final tracks = _orderedAdded(lib.tracks);
+    final sort = app.songSort;
+    final descending = app.songSortDescending;
+    final tracks = _sortedFor(lib.tracks, sort, descending);
     final rowsData = _songRowsDataFor(
       tracks,
       l,
+      sort,
+      descending,
       Localizations.localeOf(context),
     );
     final rows = rowsData.rows;
@@ -1565,10 +1621,10 @@ class _SongsBodyState extends State<_SongsBody> {
     final rowEnds = rowsData.rowEnds;
     final rowsTotalH = rowsData.totalHeight;
     final seconds = rowsData.totalSeconds;
-    String monthLabel(_SongSectionEntry m) =>
-        m.year == null || m.monthNum == null
-        ? m.month.label
-        : '${m.year}.${'${m.monthNum}'.padLeft(2, '0')}';
+    String sectionLabel(_SongSectionEntry s) =>
+        s.year == null || s.monthNum == null
+        ? s.section.label
+        : '${s.year}.${'${s.monthNum}'.padLeft(2, '0')}';
     int rowAtOffset(double scrollY) {
       var lo = 0, hi = rows.length - 1;
       while (lo < hi) {
@@ -1616,9 +1672,12 @@ class _SongsBodyState extends State<_SongsBody> {
               final maxExtent = math.max(0.0, totalExtent - box.maxHeight);
               _maxExtent = maxExtent;
               final marks = <YearMark>[];
-              final seenYears = <int>{};
-              for (final (i, m) in rowsData.sectionRows) {
-                if (m.year == null || !seenYears.add(m.year!)) {
+              final seenMarks = <String>{};
+              for (final (i, s) in rowsData.sectionRows) {
+                final label = sort == LibrarySongSort.added
+                    ? (s.year == null ? null : '${s.year}')
+                    : s.section.label;
+                if (label == null || !seenMarks.add(label)) {
                   continue;
                 }
                 final target = i == 0 ? 0.0 : _songsTopPad + rowStarts[i];
@@ -1628,9 +1687,9 @@ class _SongsBodyState extends State<_SongsBody> {
                           ? (rowStarts[i] / rowsTotalH).clamp(0.0, 1.0)
                           : 0.0);
                 marks.add((
-                  label: '${m.year}',
+                  label: label,
                   frac: frac,
-                  hoverLabel: monthLabel(m),
+                  hoverLabel: sectionLabel(s),
                 ));
               }
               return Stack(
@@ -1651,7 +1710,7 @@ class _SongsBodyState extends State<_SongsBody> {
                         return gap == 0 ? _firstMonthH : _monthH;
                       },
                       itemBuilder: (_, i) {
-                        final (m, r, gap) = rows[i];
+                        final (s, r, gap) = rows[i];
                         if (r == null) {
                           return Padding(
                             padding: EdgeInsets.fromLTRB(
@@ -1662,9 +1721,9 @@ class _SongsBodyState extends State<_SongsBody> {
                             ),
                             child: Row(
                               children: [
-                                tx(m.month.label, 12, w: w500, c: P.faint),
+                                tx(s.section.label, 12, w: w500, c: P.faint),
                                 const Spacer(),
-                                tx(m.month.count, 12, w: w500, c: P.faint),
+                                tx(s.section.count, 12, w: w500, c: P.faint),
                               ],
                             ),
                           );
@@ -1697,7 +1756,7 @@ class _SongsBodyState extends State<_SongsBody> {
                           final scrollY = maxExtent > 0
                               ? f * maxExtent
                               : _songsTopPad + f * rowsTotalH;
-                          return monthLabel(rows[rowAtOffset(scrollY)].$1);
+                          return sectionLabel(rows[rowAtOffset(scrollY)].$1);
                         },
                         onPick: (f) {
                           if (!_scroll.hasClients || maxExtent <= 0) return;
@@ -1720,7 +1779,7 @@ class _SongsBodyState extends State<_SongsBody> {
   }
 }
 
-typedef _SongSectionEntry = ({SongMonth month, int? year, int? monthNum});
+typedef _SongSectionEntry = ({SongSection section, int? year, int? monthNum});
 
 class _SongRowsData {
   const _SongRowsData({
@@ -1740,32 +1799,29 @@ class _SongRowsData {
   final int totalSeconds;
 }
 
-/// 新加的在前；不知道时间的放最后，保持原来的顺序。
-List<Track> _byAdded(List<Track> ts) {
-  final list = List.of(ts);
-  final at = {for (final (i, t) in list.indexed) t: i};
-  list.sort((a, b) {
-    final x = a.added, y = b.added;
-    if (x != null && y != null) return y.compareTo(x);
-    if (x != null) return -1;
-    if (y != null) return 1;
-    return at[a]!.compareTo(at[b]!);
-  });
-  return list;
-}
+SongRow _songRow(int n, Track t) =>
+    SongRow(n, t.title, t.artist, t.album, addedText(t.added), t.dur, t.cover);
 
-/// 按加进来的月份分组；[ts] 已按时间排好。行号是在 [ts] 里的位置 + 1。
-List<({SongMonth month, int? year, int? monthNum})> _months(
+String _alphaKey(Track t, LibrarySongSort sort) => switch (sort) {
+  LibrarySongSort.title => t.title,
+  LibrarySongSort.artist => t.artist,
+  LibrarySongSort.album => t.album,
+  LibrarySongSort.added => '',
+};
+
+/// 按当前排序分组：按加入时间按月份分，按标题/艺人/专辑按首字母分；行号是在 [ts] 里的位置 + 1。
+List<_SongSectionEntry> _songSections(
   List<Track> ts,
   AppLocalizations l,
+  LibrarySongSort sort,
 ) {
-  final out = <({SongMonth month, int? year, int? monthNum})>[];
+  final out = <_SongSectionEntry>[];
   var label = '', rows = <SongRow>[];
   int? curYear, curMonth;
   void flush() {
     if (rows.isNotEmpty) {
       out.add((
-        month: SongMonth(label, l.countTracks(rows.length), rows),
+        section: SongSection(label, l.countTracks(rows.length), rows),
         year: curYear,
         monthNum: curMonth,
       ));
@@ -1774,17 +1830,17 @@ List<({SongMonth month, int? year, int? monthNum})> _months(
 
   for (final (i, t) in ts.indexed) {
     final d = t.added;
-    final lbl = d == null ? l.libraryEarlier : l.dateYearMonth(d.year, d.month);
+    final lbl = sort == LibrarySongSort.added
+        ? (d == null ? l.libraryEarlier : l.dateYearMonth(d.year, d.month))
+        : sortInitial(_alphaKey(t, sort));
     if (lbl != label) {
       flush();
       label = lbl;
-      curYear = d?.year;
-      curMonth = d?.month;
+      curYear = sort == LibrarySongSort.added ? d?.year : null;
+      curMonth = sort == LibrarySongSort.added ? d?.month : null;
       rows = [];
     }
-    rows.add(
-      SongRow(i + 1, t.title, t.artist, t.album, addedText(d), t.dur, t.cover),
-    );
+    rows.add(_songRow(i + 1, t));
   }
   flush();
   return out;

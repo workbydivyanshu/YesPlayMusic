@@ -318,6 +318,31 @@ void main() {
     expect(songs.position.maxScrollExtent, greaterThan(500));
     await _jump(t, songs, 500);
 
+    app.update(() => app.songSort = LibrarySongSort.title);
+    await _frames(t);
+    expect(songs.offset, 0);
+    await _jump(t, songs, 160);
+
+    app.update(() => app.songSortDescending = true);
+    await _frames(t);
+    expect(songs.offset, 0);
+    await _jump(t, songs, 260);
+
+    app.update(() => app.songSortDescending = false);
+    await _frames(t);
+    expect(songs.offset, closeTo(160, 0.5));
+
+    app.update(() => app.songSortDescending = true);
+    await _frames(t);
+    expect(songs.offset, closeTo(260, 0.5));
+
+    app.update(() {
+      app.songSort = LibrarySongSort.added;
+      app.songSortDescending = false;
+    });
+    await _frames(t);
+    expect(songs.offset, closeTo(500, 0.5));
+
     app.replace('/library/playlists');
     await _frames(t);
     final playlists = t.widget<GridView>(find.byType(GridView)).controller!;

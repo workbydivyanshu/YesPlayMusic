@@ -1161,13 +1161,28 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sortTitleAZ => 'Título A-Z';
 
   @override
+  String get sortTitleZA => 'Título Z-A';
+
+  @override
   String get sortReleaseDate => 'Fecha de lanzamiento';
 
   @override
   String get sortDefault => 'Predeterminado';
 
   @override
+  String get sortAddedTime => 'Fecha añadida';
+
+  @override
+  String get sortArtistAZ => 'Artista A-Z';
+
+  @override
+  String get sortArtistZA => 'Artista Z-A';
+
+  @override
   String get sortAlbumAZ => 'Álbum A-Z';
+
+  @override
+  String get sortAlbumZA => 'Álbum Z-A';
 
   @override
   String get libraryEmptyTitle => 'Tu biblioteca está vacía';

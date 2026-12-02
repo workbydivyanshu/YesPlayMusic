@@ -630,9 +630,29 @@
   "tabArtists": "艺人",
   "tabArtistSearch": "歌手",
   "sortTitleAZ": "标题 A-Z",
+  "sortTitleZA": "标题 Z-A",
+  "@sortTitleZA": {
+    "description": "Song sort option: order by title from Z to A"
+  },
   "sortReleaseDate": "发行时间",
   "sortDefault": "默认",
+  "sortAddedTime": "加入时间",
+  "@sortAddedTime": {
+    "description": "Library songs sort option: order by when songs were added"
+  },
+  "sortArtistAZ": "艺人 A-Z",
+  "@sortArtistAZ": {
+    "description": "Library songs sort option: order by artist name from A to Z"
+  },
+  "sortArtistZA": "艺人 Z-A",
+  "@sortArtistZA": {
+    "description": "Library songs sort option: order by artist name from Z to A"
+  },
   "sortAlbumAZ": "专辑 A-Z",
+  "sortAlbumZA": "专辑 Z-A",
+  "@sortAlbumZA": {
+    "description": "Song sort option: order by album name from Z to A"
+  },
   "libraryEmptyTitle": "音乐库还是空的",
   "libraryAddSource": "添加音乐源",
   "libraryNoAlbums": "还没有专辑",

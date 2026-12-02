@@ -2157,6 +2157,12 @@ abstract class AppLocalizations {
   /// **'标题 A-Z'**
   String get sortTitleAZ;
 
+  /// Song sort option: order by title from Z to A
+  ///
+  /// In zh, this message translates to:
+  /// **'标题 Z-A'**
+  String get sortTitleZA;
+
   /// No description provided for @sortReleaseDate.
   ///
   /// In zh, this message translates to:
@@ -2169,11 +2175,35 @@ abstract class AppLocalizations {
   /// **'默认'**
   String get sortDefault;
 
+  /// Library songs sort option: order by when songs were added
+  ///
+  /// In zh, this message translates to:
+  /// **'加入时间'**
+  String get sortAddedTime;
+
+  /// Library songs sort option: order by artist name from A to Z
+  ///
+  /// In zh, this message translates to:
+  /// **'艺人 A-Z'**
+  String get sortArtistAZ;
+
+  /// Library songs sort option: order by artist name from Z to A
+  ///
+  /// In zh, this message translates to:
+  /// **'艺人 Z-A'**
+  String get sortArtistZA;
+
   /// No description provided for @sortAlbumAZ.
   ///
   /// In zh, this message translates to:
   /// **'专辑 A-Z'**
   String get sortAlbumAZ;
+
+  /// Song sort option: order by album name from Z to A
+  ///
+  /// In zh, this message translates to:
+  /// **'专辑 Z-A'**
+  String get sortAlbumZA;
 
   /// No description provided for @libraryEmptyTitle.
   ///

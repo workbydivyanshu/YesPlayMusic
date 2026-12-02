@@ -1164,13 +1164,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sortTitleAZ => 'Titel A-Z';
 
   @override
+  String get sortTitleZA => 'Titel Z-A';
+
+  @override
   String get sortReleaseDate => 'Erscheinungsdatum';
 
   @override
   String get sortDefault => 'Standard';
 
   @override
+  String get sortAddedTime => 'Hinzugefügt';
+
+  @override
+  String get sortArtistAZ => 'Künstler A-Z';
+
+  @override
+  String get sortArtistZA => 'Künstler Z-A';
+
+  @override
   String get sortAlbumAZ => 'Album A-Z';
+
+  @override
+  String get sortAlbumZA => 'Album Z-A';
 
   @override
   String get libraryEmptyTitle => 'Ihre Mediathek ist leer';

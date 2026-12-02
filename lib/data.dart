@@ -75,6 +75,61 @@ class Track {
   String get key => ref?.key ?? '$title|$artist|$mv';
 }
 
+/// 音乐库歌曲列表支持的排序方式。
+enum LibrarySongSort { added, title, artist, album }
+
+/// Grouped section initial for A–Z / Z–A song and album shelves:
+/// ASCII Latin A–Z uppercased, or `#` for digits and non-Latin scripts.
+String sortInitial(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) return '#';
+  final upper = trimmed[0].toUpperCase();
+  final code = upper.codeUnitAt(0);
+  return code >= 0x41 && code <= 0x5A ? upper : '#';
+}
+
+/// Returns [tracks] in the chosen library song order.
+///
+/// Added time is newest first; songs without an added time go last.
+/// Title, artist, and album use case-insensitive ordering (reversed to Z–A when
+/// [descending] is true). Ties and undated items keep their input order.
+List<Track> sortedLibraryTracks(
+  Iterable<Track> tracks,
+  LibrarySongSort sort, {
+  bool descending = false,
+}) {
+  final list = List<Track>.of(tracks);
+  if (sort == LibrarySongSort.added) {
+    final at = {for (final (i, t) in list.indexed) t: i};
+    list.sort((a, b) {
+      final x = a.added, y = b.added;
+      if (x != null && y != null) {
+        final c = y.compareTo(x);
+        if (c != 0) return c;
+      } else if (x != null) {
+        return -1;
+      } else if (y != null) {
+        return 1;
+      }
+      return at[a]!.compareTo(at[b]!);
+    });
+    return list;
+  }
+  String key(Track t) => switch (sort) {
+    LibrarySongSort.title => t.title,
+    LibrarySongSort.artist => t.artist,
+    LibrarySongSort.album => t.album,
+    LibrarySongSort.added => '',
+  };
+  final indexed = [for (final (i, t) in list.indexed) (i, t)];
+  indexed.sort((a, b) {
+    final c = key(a.$2).toLowerCase().compareTo(key(b.$2).toLowerCase());
+    if (c != 0) return descending ? -c : c;
+    return a.$1.compareTo(b.$1);
+  });
+  return [for (final (_, t) in indexed) t];
+}
+
 String fmtTime(double sec) {
   final s = sec.round();
   return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
@@ -162,8 +217,8 @@ class SongRow {
   final String title, artist, album, added, dur, cover;
 }
 
-class SongMonth {
-  const SongMonth(this.label, this.count, this.rows);
+class SongSection {
+  const SongSection(this.label, this.count, this.rows);
   final String label, count;
   final List<SongRow> rows;
 }

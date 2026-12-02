@@ -4648,6 +4648,8 @@ class AppState extends ChangeNotifier {
 
   String shelfId = '';
   int shelfSort = 1;
+  LibrarySongSort songSort = LibrarySongSort.added;
+  bool songSortDescending = false;
 
   /// 收藏的专辑（[albumOf] 用的 id）。
   final Set<String> savedAlbums = {};

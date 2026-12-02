@@ -1128,13 +1128,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sortTitleAZ => '제목 A-Z';
 
   @override
+  String get sortTitleZA => '제목 Z-A';
+
+  @override
   String get sortReleaseDate => '발매일';
 
   @override
   String get sortDefault => '기본';
 
   @override
+  String get sortAddedTime => '추가된 날짜';
+
+  @override
+  String get sortArtistAZ => '아티스트 A-Z';
+
+  @override
+  String get sortArtistZA => '아티스트 Z-A';
+
+  @override
   String get sortAlbumAZ => '앨범 A-Z';
+
+  @override
+  String get sortAlbumZA => '앨범 Z-A';
 
   @override
   String get libraryEmptyTitle => '보관함이 비어 있습니다';

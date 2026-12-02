@@ -1159,13 +1159,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sortTitleAZ => 'Название А-Я';
 
   @override
+  String get sortTitleZA => 'Название Я-А';
+
+  @override
   String get sortReleaseDate => 'Дата выхода';
 
   @override
   String get sortDefault => 'По умолчанию';
 
   @override
+  String get sortAddedTime => 'Дата добавления';
+
+  @override
+  String get sortArtistAZ => 'Исполнитель А-Я';
+
+  @override
+  String get sortArtistZA => 'Исполнитель Я-А';
+
+  @override
   String get sortAlbumAZ => 'Альбом А-Я';
+
+  @override
+  String get sortAlbumZA => 'Альбом Я-А';
 
   @override
   String get libraryEmptyTitle => 'Медиатека пуста';

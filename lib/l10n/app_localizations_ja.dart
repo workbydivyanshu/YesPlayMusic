@@ -1128,13 +1128,28 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sortTitleAZ => 'タイトル A-Z';
 
   @override
+  String get sortTitleZA => 'タイトル Z-A';
+
+  @override
   String get sortReleaseDate => 'リリース日';
 
   @override
   String get sortDefault => 'デフォルト';
 
   @override
+  String get sortAddedTime => '追加日';
+
+  @override
+  String get sortArtistAZ => 'アーティスト A-Z';
+
+  @override
+  String get sortArtistZA => 'アーティスト Z-A';
+
+  @override
   String get sortAlbumAZ => 'アルバム A-Z';
+
+  @override
+  String get sortAlbumZA => 'アルバム Z-A';
 
   @override
   String get libraryEmptyTitle => 'ライブラリは空です';
