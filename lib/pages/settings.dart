@@ -25,6 +25,7 @@ import '../version.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'common.dart';
+import 'plugin_diagnostics.dart';
 import 'plugin_install.dart';
 import 'plugin_settings.dart';
 import 'plugin_ui.dart';
@@ -2420,6 +2421,12 @@ class _RunningCard extends StatelessWidget {
                     : confirmSignOut(context, s),
               ),
             MenuItem('gear', l.pluginSettingsEllipsis, onTap: settings),
+            MenuItem(
+              'terminal',
+              l.pluginDiagnostics,
+              onTap: () =>
+                  showPluginDiagnostics(context, dir: s.dir, name: name),
+            ),
           ],
           [
             MenuItem('pause', l.pluginDisable, onTap: disable),
@@ -2518,6 +2525,11 @@ class _DisabledCard extends StatelessWidget {
       menu: () => MenuSpec(
         groups: [
           [
+            MenuItem(
+              'terminal',
+              l.pluginDiagnostics,
+              onTap: () => showPluginDiagnostics(context, dir: dir, name: name),
+            ),
             if (!app.isSymlinkPlugin(mf.id) &&
                 app.pluginLocalSources.containsKey(mf.id))
               MenuItem(
@@ -2583,6 +2595,11 @@ class _FailedCard extends StatelessWidget {
       menu: () => MenuSpec(
         groups: [
           [
+            MenuItem(
+              'terminal',
+              l.pluginDiagnostics,
+              onTap: () => showPluginDiagnostics(context, dir: dir, name: name),
+            ),
             MenuItem(
               'folder',
               l.sourceShowInFileManager,

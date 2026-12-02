@@ -35,6 +35,7 @@ import 'music/scrobble.dart';
 import 'music/source.dart';
 import 'player_state_store.dart';
 import 'plugin/cache_invalidation.dart';
+import 'plugin/diagnostics.dart';
 import 'plugin/installer.dart';
 import 'plugin/locale.dart';
 import 'plugin/manifest.dart';
@@ -620,6 +621,23 @@ class AppState extends ChangeNotifier {
   /// 已加载的插件。
   List<PluginSource> plugins = const [];
 
+  final PluginDiagnosticsStore _pluginDiagnostics = PluginDiagnosticsStore();
+
+  PluginDiagnostics pluginDiagnostics(String dir) => _pluginDiagnostics[dir];
+
+  PluginDiagnostics? existingPluginDiagnostics(String dir) =>
+      _pluginDiagnostics.existing(dir);
+
+  void _pluginConsole(String dir, String level, String message) {
+    pluginDiagnostics(dir).console(level, message);
+    debugPrint('[plugin ${p.basename(dir)}] $level: $message');
+  }
+
+  void _instrumentPlugin(PluginSource s) {
+    s.onLog = (level, message) => _pluginConsole(s.dir, level, message);
+    s.onTrace = pluginDiagnostics(s.dir).call;
+  }
+
   /// 设置里选的源，插件还没加载完时也有。
   String get chosenSource => _sourceId;
 
@@ -703,6 +721,7 @@ class AppState extends ChangeNotifier {
   Future<void> loadPlugins() async {
     _pluginGen++;
     for (final s in plugins) {
+      pluginDiagnostics(s.dir).lifecycle('reload', 'Stopped for reload');
       await sources.remove(s.id);
     }
     Directory(pluginsDir()).createSync(recursive: true);
@@ -729,6 +748,7 @@ class AppState extends ChangeNotifier {
       _notifySoon();
     };
     final failed = <String, String>{};
+    final failedDetails = <String, String>{};
     final skipped = <String, PluginManifest>{};
     final list = await startPlugins(
       pluginsDir(),
@@ -737,17 +757,24 @@ class AppState extends ChangeNotifier {
       disabled: _disabledIds,
       skipped: skipped,
       failed: failed,
-      onLog: (id, level, msg) => debugPrint('[plugin $id] $level: $msg'),
+      failedDetails: failedDetails,
+      onLog: _pluginConsole,
     );
     for (final s in list.toList()) {
       s.onStopped = _pluginStopped;
       try {
         sources.add(s);
+        _instrumentPlugin(s);
+        pluginDiagnostics(s.dir).lifecycle('loaded', 'Loaded');
       } on StateError {
         list.remove(s);
         failed[s.dir] = L.pluginErrIdTaken(s.id);
         await s.close();
       }
+    }
+    for (final e in failed.entries) {
+      pluginDiagnostics(e.key)
+          .lifecycle('loadFailed', e.value, detail: failedDetails[e.key] ?? '');
     }
     plugins = list;
     // 启动期间界面语言可能刚同步过来，再发一次（没变时插件那边忽略）
@@ -792,7 +819,8 @@ class AppState extends ChangeNotifier {
   /// 音乐源的选择不动。
   void _pluginStopped(PluginSource s) {
     if (!plugins.contains(s)) return;
-    debugPrint('[plugin ${s.id}] stopped: ${s.stopped}');
+    pluginDiagnostics(s.dir)
+        .lifecycle('stopped', s.stopped ?? L.pluginErrStopped(s.info.name));
     final now = DateTime.now();
     final last = _pluginRestarts[s.dir];
     if (last == null || now.difference(last) > const Duration(seconds: 60)) {
@@ -805,6 +833,7 @@ class AppState extends ChangeNotifier {
 
   /// 把停掉的插件移到失败卡片。
   void _dropPlugin(PluginSource s, String why) {
+    pluginDiagnostics(s.dir).lifecycle('broken', why);
     plugins = [...plugins]..remove(s);
     if (identical(sources[s.id], s)) sources.remove(s.id).ignore();
     accounts.remove(s.id);
@@ -818,19 +847,24 @@ class AppState extends ChangeNotifier {
   /// 新的起来后原地换掉：插件卡片、当前音乐源、账号都不会闪一下。
   Future<void> _restartPlugin(PluginSource old) async {
     final gen = _pluginGen;
-    debugPrint('[plugin ${old.id}] auto-restarting');
+    pluginDiagnostics(old.dir).lifecycle('autoRestart', 'Automatic restart');
     final PluginSource s;
     try {
       s = await PluginSource.start(
         old.dir,
         dataRoot: p.join(supportDir(), 'plugin-data'),
         allowPrograms: allowPrograms.contains(old.id),
-        onLog: (level, msg) =>
-            debugPrint('[plugin ${p.basename(old.dir)}] $level: $msg'),
+        onLog: (level, msg) => _pluginConsole(old.dir, level, msg),
       );
     } catch (e) {
       if (gen == _pluginGen && plugins.contains(old)) {
-        _dropPlugin(old, e is SourceError ? e.reason : '$e');
+        final why = e is SourceError ? e.reason : '$e';
+        pluginDiagnostics(old.dir).lifecycle(
+          'restartFailed',
+          why,
+          detail: e is SourceError ? e.detail : '$e',
+        );
+        _dropPlugin(old, why);
       }
       return;
     }
@@ -848,6 +882,9 @@ class AppState extends ChangeNotifier {
       return;
     }
     s.onStopped = _pluginStopped;
+    _instrumentPlugin(s);
+    pluginDiagnostics(s.dir)
+        .lifecycle('loaded', 'Loaded after automatic restart');
     s.setLanguage(PluginSource.language);
     plugins = [for (final x in plugins) identical(x, old) ? s : x];
     if (s.id != old.id) accounts.remove(old.id);
@@ -1195,6 +1232,7 @@ class AppState extends ChangeNotifier {
     pluginUpdates.remove(id);
     _dropCache(id);
     await loadPlugins();
+    _pluginDiagnostics.remove(dir);
   }
 
   // ───── 插件账号 ─────
@@ -5099,6 +5137,7 @@ class AppState extends ChangeNotifier {
     if (hasQueue) _playerStore.writeNow(_playerSnapshot());
     _engineKey = null;
     _engine?.dispose();
+    _pluginDiagnostics.dispose();
     if (identical(PluginSource.onAsk, _pluginAsk)) PluginSource.onAsk = null;
     _cacheInvalidationQueue.dispose();
     audioCache.dispose();

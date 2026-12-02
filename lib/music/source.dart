@@ -25,11 +25,14 @@ enum SourceErrorKind {
 }
 
 class SourceError implements Exception {
-  const SourceError(this.kind, [this.reason = '']);
+  const SourceError(this.kind, [this.reason = '', this.detail = '']);
   final SourceErrorKind kind;
 
   /// 源给用户的说明，比如"请在设置里填写 Cookie"。
   final String reason;
+
+  /// 诊断详情（例如插件调用栈），不用于面向用户的简短报错。
+  final String detail;
 
   @override
   String toString() => reason.isEmpty

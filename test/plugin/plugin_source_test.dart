@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:yesplaymusic/comments.dart';
 import 'package:yesplaymusic/music/models.dart';
 import 'package:yesplaymusic/music/source.dart';
+import 'package:yesplaymusic/plugin/diagnostics.dart';
 import 'package:yesplaymusic/plugin/plugin_source.dart';
 
 import 'fixture.dart';
@@ -172,6 +173,48 @@ void main() {
     }
     expect(ss.map((s) => s.id), ['good']);
     expect(failed.keys.map(p.basename), ['a-odd']);
+  });
+
+  // 诊断追踪记录成功和失败调用、保留堆栈，且绝不保存参数与返回值。
+  test('call tracing preserves stacks without values', () async {
+    final s = await PluginSource.start(writeFixture(plugins), dataRoot: data);
+    addTearDown(s.close);
+    final traces = <PluginCallTrace>[];
+    s.onTrace = traces.add;
+
+    await s.invoke('diagOk', {'secret': 'param-secret'});
+    expect(traces.single.op, 'diagOk');
+    expect(traces.single.success, isTrue);
+    expect(traces.single.duration, greaterThanOrEqualTo(Duration.zero));
+    expect(traces.single.error, isNot(contains('param-secret')));
+    expect(traces.single.detail, isNot(contains('return-secret')));
+
+    traces.clear();
+    await expectLater(
+      s.invoke('diagFail', {'secret': 'param-secret'}),
+      throwsA(isA<SourceError>()),
+    );
+    final failed = traces.single;
+    expect(failed.op, 'diagFail');
+    expect(failed.success, isFalse);
+    expect(failed.error, contains('diagnostic boom'));
+    expect(failed.detail, contains('diagFail'));
+    expect(failed.error, isNot(contains('param-secret')));
+    expect(failed.detail, isNot(contains('param-secret')));
+  });
+
+  // 插件 console 输出会连同目录传回，以便归入对应诊断日志。
+  test('console output reaches the plugin source listener', () async {
+    final dir = writeFixture(plugins);
+    final logs = <String>[];
+    final s = await PluginSource.start(
+      dir,
+      dataRoot: data,
+      onLog: (level, message) => logs.add('$level $message'),
+    );
+    addTearDown(s.close);
+    await s.invoke('diagLog');
+    expect(logs, contains('log diag visible'));
   });
 
   // 插件死循环被停用：调用方拿到原因，onStopped 告诉应用，之后的调用都失败。

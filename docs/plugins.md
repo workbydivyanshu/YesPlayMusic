@@ -415,6 +415,8 @@ host.cache.invalidate(["home", "browse"]); // several paths at once
 - Inspect plugin stdout/stderr in your terminal by launching YesPlayMusic directly:
   - **macOS**: `/Applications/YesPlayMusic.app/Contents/MacOS/YesPlayMusic`
   - **Windows**: Run `YesPlayMusic.exe` from PowerShell
+- **Settings → Plugins → the plugin's menu → Diagnostics** shows a session-only log for that plugin. It records `console.*` output, lifecycle events (load, failure, automatic restart, stop reason), and host-to-plugin operation calls with the operation name, duration and success/failure. Expanding an error shows the plugin stack when available.
+- Diagnostics are bounded (at most 300 entries or 256 KiB per plugin, with consecutive duplicates collapsed), kept only in memory, cleared when the app exits, and never sent to analytics. Operation arguments and return values are never recorded, so sign-in data, cookies, tokens, track payloads and comments do not appear in call traces. Console output is plugin-controlled and may still contain sensitive values; keep them out of plugin logs.
   - **Linux**: Run `yesplaymusic` from shell
 - Click **Reload** in Settings → Plugins to reload code changes instantly.
 - Load-time errors (malformed manifest, syntax errors, missing requirements) are reported directly on the plugin card in Settings.

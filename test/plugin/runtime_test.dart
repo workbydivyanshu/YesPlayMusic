@@ -52,6 +52,12 @@ void main() {
     expect((r['tracks'] as List).single['name'], '晚風|1');
   });
 
+  // console.* 会带着等级和格式化后的消息到达运行时监听。
+  test('console output is captured', () async {
+    await rt.call('diagLog');
+    expect(logs, contains('log diag visible'));
+  });
+
   // host.cache.invalidate validates its logical paths, forwards only accepted requests, and never touches plugin storage.
   test(
     'cache invalidate validates, forwards, and leaves storage alone',

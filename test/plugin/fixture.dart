@@ -105,6 +105,9 @@ export function nowPlaying({ track }) { host.storage.set("k", ["now", track]); }
 export function scrobble(args) { host.storage.set("k", ["scrobble", args]); }
 export function cacheInvalidate({ value }) { host.cache.invalidate(value); }
 export function cacheInvalidateAll() { host.cache.invalidate(); }
+export function diagLog() { console.log("diag visible"); }
+export function diagOk() { return { token: "return-secret" }; }
+export function diagFail({ secret }) { const token = secret; void token; throw new Error("diagnostic boom"); }
 ''';
 
 /// 在 [root] 下写一个插件，返回插件目录。
