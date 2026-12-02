@@ -2915,6 +2915,7 @@ class AppState extends ChangeNotifier {
     }
     // 暂停时点下一首也直接开始播放
     _cameBackTo = null;
+    final previous = index;
     if (index + 1 < queue.length) {
       index++;
       playing = play;
@@ -2931,6 +2932,7 @@ class AppState extends ChangeNotifier {
       }
     }
     position = 0;
+    if (!completed && index != previous) _restartLoadedTrack();
     notifyListeners();
     _sync();
   }
@@ -3083,7 +3085,10 @@ class AppState extends ChangeNotifier {
     } else if (index >= queue.length) {
       index = queue.length - 1;
     }
-    if (removingCurrent) position = 0;
+    if (removingCurrent) {
+      position = 0;
+      _restartLoadedTrack();
+    }
     notifyListeners();
     if (removingCurrent) {
       _sync();
@@ -3960,7 +3965,8 @@ class AppState extends ChangeNotifier {
 
   /// Closing the window hides/minimizes it and keeps the app (and playback) running.
   /// The native side learns about it through _syncWindowPrefs in shell.dart.
-  bool _keepRunning = _prefs()['keepRunning'] == true;
+  /// On by default; only an explicitly saved false turns it off.
+  bool _keepRunning = _prefs()['keepRunning'] != false;
   bool get keepRunning => _keepRunning;
   set keepRunning(bool v) {
     _keepRunning = v;

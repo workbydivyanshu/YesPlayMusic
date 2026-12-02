@@ -61,7 +61,7 @@ class FlutterWindow : public Win32Window {
 
   // Settings → "keep running after closing the window" (sent by Dart as
   // "prefs"). While on, a tray icon is shown and closing only hides the window.
-  bool keep_running_ = false;
+  bool keep_running_ = true;
   bool tray_added_ = false;
   MediaPlaybackState playback_state_;
   std::wstring tray_tip_ = L"YesPlayMusic";
@@ -75,6 +75,7 @@ class FlutterWindow : public Win32Window {
   std::wstring tray_unlike_label_ = L"Unlike";
   std::wstring tray_shuffle_label_ = L"Shuffle";
   std::wstring tray_repeat_label_ = L"Repeat All";
+  std::wstring tray_repeat_one_label_;
 
   void SetKeepRunning(bool keep_running);
   void AddTrayIcon();

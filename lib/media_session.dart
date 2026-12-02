@@ -38,7 +38,7 @@ class MediaSession {
   bool? _playing;
   bool? _island;
   bool? _shuffle;
-  bool? _repeat;
+  RepeatMode? _repeatMode;
   bool? _liked;
   double? _duration;
   double _sentPos = 0;
@@ -69,7 +69,7 @@ class MediaSession {
     _cover = null;
     _playing = null;
     _shuffle = null;
-    _repeat = null;
+    _repeatMode = null;
     _liked = null;
     _duration = null;
     _artworkRevision++;
@@ -96,7 +96,7 @@ class MediaSession {
         app.playing == _playing &&
         app.island == _island &&
         app.shuffle == _shuffle &&
-        app.repeat == _repeat &&
+        app.repeatMode == _repeatMode &&
         (!_isWindows || liked == _liked) &&
         duration == _duration &&
         (pos - expected).abs() < 1.5) {
@@ -107,7 +107,7 @@ class MediaSession {
     _playing = app.playing;
     _island = app.island;
     _shuffle = app.shuffle;
-    _repeat = app.repeat;
+    _repeatMode = app.repeatMode;
     _liked = liked;
     _duration = duration;
     _sentPos = pos;
@@ -121,6 +121,7 @@ class MediaSession {
       'playing': app.playing,
       'shuffle': app.shuffle,
       'repeat': app.repeat,
+      'repeatMode': app.repeatMode.name,
       // Dynamic Island toggle (native code in DynamicIsland.swift)
       'island': app.island,
       if (_isWindows) 'liked': liked,
@@ -185,11 +186,23 @@ class MediaSession {
       case 'repeat':
         final target = call.arguments;
         if (target is bool) {
-          while (app.repeat != target) {
-            app.toggleRepeat();
+          if (target) {
+            if (!app.repeat) app.setRepeatMode(RepeatMode.all);
+          } else {
+            app.setRepeatMode(RepeatMode.off);
           }
         } else {
-          app.toggleRepeat();
+          final mode = switch (target) {
+            'off' => RepeatMode.off,
+            'all' => RepeatMode.all,
+            'one' => RepeatMode.one,
+            _ => null,
+          };
+          if (mode != null) {
+            app.setRepeatMode(mode);
+          } else {
+            app.toggleRepeat();
+          }
         }
       case 'like':
         if (!identical(app.track, Track.none)) app.toggleLike();

@@ -119,7 +119,7 @@ void main() {
     app.sources.add(_StubSource());
     app.clearQueue();
     if (app.shuffle) app.toggleShuffle();
-    if (!app.repeat) app.toggleRepeat();
+    app.setRepeatMode(RepeatMode.all);
 
     outgoing = [];
     channel = const MethodChannel('yesplaymusic/media_test');
@@ -168,6 +168,7 @@ void main() {
     expect(initial['playing'], isTrue);
     expect(initial['shuffle'], isFalse);
     expect(initial['repeat'], isTrue);
+    expect(initial['repeatMode'], 'all');
     expect(initial['liked'], isFalse);
 
     outgoing.clear();
@@ -176,11 +177,16 @@ void main() {
     expect((outgoing.single.arguments as Map)['shuffle'], isTrue);
 
     outgoing.clear();
-    // 3-state repeat: all -> one -> off, so repeat:false needs two toggles.
-    app.toggleRepeat();
-    app.toggleRepeat();
+    app.setRepeatMode(RepeatMode.one);
+    expect(outgoing.single.method, 'update');
+    expect((outgoing.single.arguments as Map)['repeat'], isTrue);
+    expect((outgoing.single.arguments as Map)['repeatMode'], 'one');
+
+    outgoing.clear();
+    app.setRepeatMode(RepeatMode.off);
     expect(outgoing.single.method, 'update');
     expect((outgoing.single.arguments as Map)['repeat'], isFalse);
+    expect((outgoing.single.arguments as Map)['repeatMode'], 'off');
 
     outgoing.clear();
     app.toggleLike();
@@ -217,9 +223,19 @@ void main() {
     expect(app.shuffle, isFalse);
 
     await dispatch('repeat', false);
-    expect(app.repeat, isFalse);
+    expect(app.repeatMode, RepeatMode.off);
+    await dispatch('repeat', true);
+    expect(app.repeatMode, RepeatMode.all);
+    await dispatch('repeat', 'one');
+    expect(app.repeatMode, RepeatMode.one);
+    await dispatch('repeat', true);
+    expect(app.repeatMode, RepeatMode.one);
+    await dispatch('repeat', 'all');
+    expect(app.repeatMode, RepeatMode.all);
     await dispatch('repeat');
-    expect(app.repeat, isTrue);
+    expect(app.repeatMode, RepeatMode.one);
+    await dispatch('repeat', 'off');
+    expect(app.repeatMode, RepeatMode.off);
 
     await dispatch('like');
     expect(app.isLiked, isTrue);
