@@ -14,13 +14,14 @@ cd "$REPO_DIR"
 if ! git remote get-url upstream >/dev/null 2>&1; then
   echo "Adding upstream remote: https://github.com/qier222/YesPlayMusic.git"
   git remote add upstream https://github.com/qier222/YesPlayMusic.git
+  git remote set-url --push upstream no_push
 fi
 
 echo "Fetching upstream/main..."
 git fetch upstream main --quiet
 
-# Extract marker from AGENTS.md (e.g. `bb8912f`)
-MARKER=$(grep -E 'The current reviewed upstream baseline marker is \*\*`[0-9a-f]+`\*\*' AGENTS.md | sed -E 's/.*`([0-9a-f]+)`.*/\1/' || true)
+# Extract the bolded baseline marker from AGENTS.md (avoid greedy capture of later SHAs on the same line)
+MARKER=$(sed -nE 's/.*The current reviewed upstream baseline marker is \*\*`([0-9a-f]+)`\*\*.*/\1/p' AGENTS.md | head -n 1 || true)
 if [ -z "$MARKER" ]; then
   MARKER="bb8912f"
 fi
@@ -51,7 +52,7 @@ git log --reverse --oneline "$MARKER..upstream/main" | while read -r sha subject
   lower_subject=$(echo "$subject" | tr '[:upper:]' '[:lower:]')
 
   # Unconditional SKIP rules
-  if [[ "$lower_subject" =~ analytics|telemetry|ga4|landing|deploy|cloudflare|pull\ request ]]; then
+  if [[ "$lower_subject" =~ analytics|telemetry|ga4|landing|deploy|cloudflare|pull\ request|pinyin ]]; then
     action="**SKIP**"
   elif [[ "$lower_subject" =~ player|now\ playing|lyrics|repeat|state ]]; then
     action="**ADAPT**"
