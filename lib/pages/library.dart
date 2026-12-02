@@ -485,49 +485,49 @@ class _AlbumsBodyState extends State<_AlbumsBody>
                                 animation: _anim,
                                 builder: (_, _) {
                                   final pos = _anim.value;
-                                  final minVisible = math.max(
-                                    0,
-                                    (pos - 16).floor(),
-                                  );
-                                  final maxVisible = math.min(
-                                    n - 1,
-                                    (pos + 16).ceil(),
-                                  );
                                   final still =
                                       _drag == null && !_anim.isAnimating;
                                   return ClipRect(
-                                    child: CustomMultiChildLayout(
-                                      delegate: _CenterShelf(n: n, pos: pos),
-                                      children: [
-                                        for (
-                                          var i = minVisible;
-                                          i <= maxVisible;
-                                          i++
-                                        )
-                                          LayoutId(
-                                            id: i,
-                                            child: FadeIn(
-                                              key: ValueKey(list[i].id),
-                                              delay: math.min(
-                                                (i - sel).abs() * 25,
-                                                400,
-                                              ),
-                                              dy: 24,
-                                              child: _ShelfItem(
-                                                album: list[i],
-                                                open: _shelfOpen(i, pos),
-                                                still: still,
-                                                onTap: () => i == _target
-                                                    ? app.go(
-                                                        AppState.albumRoute(
-                                                          list[i].id,
-                                                        ),
-                                                      )
-                                                    : _goTo(list, i),
-                                              ),
-                                            ),
+                                    child: LayoutBuilder(
+                                      builder: (_, shelfBox) {
+                                        final visible = _visibleShelfIndexes(
+                                          list,
+                                          pos,
+                                          shelfBox.maxWidth,
+                                        );
+                                        return CustomMultiChildLayout(
+                                          delegate: _CenterShelf(
+                                            albums: list,
+                                            pos: pos,
                                           ),
-                                      ],
+                                          children: [
+                                            for (final i in visible)
+                                              LayoutId(
+                                                id: i,
+                                                child: FadeIn(
+                                                  key: ValueKey(list[i].id),
+                                                  delay: math.min(
+                                                    (i - sel).abs() * 25,
+                                                    400,
+                                                  ),
+                                                  dy: 24,
+                                                  child: _ShelfItem(
+                                                    album: list[i],
+                                                    open: _shelfOpen(i, pos),
+                                                    still: still,
+                                                    onTap: () => i == _target
+                                                        ? app.go(
+                                                            AppState.albumRoute(
+                                                              list[i].id,
+                                                            ),
+                                                          )
+                                                        : _goTo(list, i),
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        );
+                                      },
                                     ),
                                   );
                                 },
@@ -648,60 +648,88 @@ class _AlbumsBodyState extends State<_AlbumsBody>
 /// 和 Coverflow 里正面封面转向侧面一样，只取决于和当前位置的距离。
 double _shelfOpen(int i, double pos) => (1 - (i - pos).abs()).clamp(0.0, 1.0);
 
+const _shelfSpacing = 4.0;
+const _shelfOverscan = 160.0;
+
+double _shelfItemWidth(Album album, int i, double pos) {
+  final open = _shelfOpen(i, pos);
+  return album.spine + (420 - album.spine) * open + 16 * open;
+}
+
+double _shelfItemHeight(int i, double pos) => 512 + 36 * _shelfOpen(i, pos);
+
+({List<double> lefts, List<double> widths, double shift}) _shelfGeometry(
+  List<Album> albums,
+  double pos,
+  double viewportWidth,
+) {
+  final n = albums.length;
+  final widths = [
+    for (var i = 0; i < n; i++) _shelfItemWidth(albums[i], i, pos),
+  ];
+  final centers = <double>[];
+  final lefts = <double>[];
+  var x = 0.0;
+  for (final w in widths) {
+    lefts.add(x);
+    centers.add(x + w / 2);
+    x += w + _shelfSpacing;
+  }
+  // Allow dragging a little past both ends (rubber band), extrapolating from the outermost slot
+  final double anchor;
+  if (n == 1) {
+    anchor = centers[0] + pos * 48;
+  } else {
+    final lo = pos.floor().clamp(0, n - 2);
+    anchor = centers[lo] + (centers[lo + 1] - centers[lo]) * (pos - lo);
+  }
+  return (lefts: lefts, widths: widths, shift: viewportWidth / 2 - anchor);
+}
+
+List<int> _visibleShelfIndexes(
+  List<Album> albums,
+  double pos,
+  double viewportWidth,
+) {
+  if (albums.isEmpty || !viewportWidth.isFinite || viewportWidth <= 0) {
+    return const [];
+  }
+  final g = _shelfGeometry(albums, pos, viewportWidth);
+  return [
+    for (var i = 0; i < albums.length; i++)
+      if (g.shift + g.lefts[i] < viewportWidth + _shelfOverscan &&
+          g.shift + g.lefts[i] + g.widths[i] > -_shelfOverscan)
+        i,
+  ];
+}
+
 /// 唱片架排版：书脊从左到右依次排开（间距 4），整体平移使「当前位置」落在正中间。
 /// [pos] 可以是小数，在相邻两本的中心之间插值；各本宽度也是 pos 的函数，
 /// 所以同一个 pos 排出来永远一样，拖动、停住、动画都不会抖。
 class _CenterShelf extends MultiChildLayoutDelegate {
-  _CenterShelf({required this.n, required this.pos});
-  final int n;
+  _CenterShelf({required this.albums, required this.pos});
+  final List<Album> albums;
   final double pos;
 
   @override
   void performLayout(Size size) {
-    final sizes = <int, Size>{};
-    for (var i = 0; i < n; i++) {
+    final g = _shelfGeometry(albums, pos, size.width);
+    for (var i = 0; i < albums.length; i++) {
       if (!hasChild(i)) continue;
-      sizes[i] = layoutChild(i, BoxConstraints.loose(size));
-    }
-
-    final centers = <int, double>{};
-    var x = 0.0;
-    for (var i = 0; i < n; i++) {
-      if (!hasChild(i)) continue;
-      final sz = sizes[i]!;
-      centers[i] = x + sz.width / 2;
-      x += sz.width + 4;
-    }
-
-    double anchor;
-    if (centers.isEmpty) {
-      anchor = size.width / 2;
-    } else {
-      final visibleIds = centers.keys.toList()..sort();
-      if (visibleIds.length == 1) {
-        final onlyId = visibleIds.first;
-        anchor = centers[onlyId]! + (onlyId - pos) * 48;
-      } else {
-        final first = visibleIds.first;
-        final last = visibleIds.last;
-        final lo = pos.floor().clamp(first, last - 1);
-        final hi = lo + 1;
-        anchor = centers[lo]! + (centers[hi]! - centers[lo]!) * (pos - lo);
-      }
-    }
-
-    final shift = size.width / 2 - anchor;
-    x = 0;
-    for (var i = 0; i < n; i++) {
-      if (!hasChild(i)) continue;
-      final sz = sizes[i]!;
-      positionChild(i, Offset(shift + x, size.height - sz.height));
-      x += sz.width + 4;
+      final childSize = layoutChild(
+        i,
+        BoxConstraints.tight(Size(g.widths[i], _shelfItemHeight(i, pos))),
+      );
+      positionChild(
+        i,
+        Offset(g.shift + g.lefts[i], size.height - childSize.height),
+      );
     }
   }
 
   @override
-  bool shouldRelayout(_CenterShelf old) => old.n != n || old.pos != pos;
+  bool shouldRelayout(_CenterShelf old) =>
+      old.pos != pos || !listEquals(old.albums, albums);
 }
 
 class _ShelfItem extends StatelessWidget {
@@ -1778,7 +1806,10 @@ class YearTicksPainter extends CustomPainter {
       final tick = tickForFrac(m.frac);
       final cy = yForTick(tick);
       final tp = TextPainter(
-        text: TextSpan(text: m.label, style: ts(10, w: w600, c: white)),
+        text: TextSpan(
+          text: m.label,
+          style: ts(10, w: w600, c: white),
+        ),
         textDirection: TextDirection.ltr,
       )..layout();
       final len = tp.width;
@@ -1930,25 +1961,28 @@ class _PlaylistsBody extends StatelessWidget {
           duration: const Duration(milliseconds: 260),
           child: ScrollEdgeFade(
             key: ValueKey(_playlistTab),
-            child: SingleChildScrollView(
+            child: GridView.builder(
               padding: const EdgeInsets.fromLTRB(40, 8, 40, 120),
-              child: Wrap(
-                spacing: 16,
-                runSpacing: 16,
-                children: [
-                  for (final (i, p) in list.indexed)
-                    FadeIn(
-                      delay: i * 40,
-                      dy: 16,
-                      child: _PlaylistCardView(
-                        card: p,
-                        width: cw,
-                        route: AppState.remoteRoute('playlist', source, p.id),
-                        onPlay: () => app.playPlaylist(source, p.id),
-                      ),
-                    ),
-                ],
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                childAspectRatio: cw / 314,
               ),
+              itemCount: list.length,
+              itemBuilder: (_, i) {
+                final p = list[i];
+                return FadeIn(
+                  delay: math.min(i, 10) * 40,
+                  dy: 16,
+                  child: _PlaylistCardView(
+                    card: p,
+                    width: cw,
+                    route: AppState.remoteRoute('playlist', source, p.id),
+                    onPlay: () => app.playPlaylist(source, p.id),
+                  ),
+                );
+              },
             ),
           ),
         );
@@ -2115,7 +2149,6 @@ class _ArtistCloud extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.app;
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth - 80;
@@ -2126,30 +2159,61 @@ class _ArtistCloud extends StatelessWidget {
             child: SizedBox(
               width: width,
               height: height,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  for (final (i, (a, c, d)) in placed.indexed)
-                    Positioned(
-                      left: c.dx - d / 2 - 40,
-                      top: c.dy - d / 2,
-                      width: d + 80,
-                      child: FadeIn(
-                        delay: math.min(i, 30) * 35,
-                        dy: 0,
-                        child: _BubbleView(
-                          bubble: Bubble(a.name, a.cover, d),
-                          route: a.route,
-                          selected: a.name == app.track.artist,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+              child: _VisibleArtistBubbles(placed: placed),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+class _VisibleArtistBubbles extends StatelessWidget {
+  const _VisibleArtistBubbles({required this.placed});
+  final List<(LibraryArtist, Offset, double)> placed;
+
+  static const _overscan = 600.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final position = Scrollable.maybeOf(context)?.position;
+    Widget buildVisible() {
+      final pixels = position != null && position.hasPixels
+          ? position.pixels
+          : 0.0;
+      final viewport = position != null && position.hasViewportDimension
+          ? position.viewportDimension
+          : MediaQuery.sizeOf(context).height;
+      final top = pixels - _overscan;
+      final bottom = pixels + viewport + _overscan;
+      final app = context.app;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (final (i, (a, c, d)) in placed.indexed)
+            if (c.dy + d / 2 + 34 >= top && c.dy - d / 2 <= bottom)
+              Positioned(
+                left: c.dx - d / 2 - 40,
+                top: c.dy - d / 2,
+                width: d + 80,
+                child: FadeIn(
+                  delay: math.min(i, 30) * 35,
+                  dy: 0,
+                  child: _BubbleView(
+                    bubble: Bubble(a.name, a.cover, d),
+                    route: a.route,
+                    selected: a.name == app.track.artist,
+                  ),
+                ),
+              ),
+        ],
+      );
+    }
+
+    if (position == null) return buildVisible();
+    return AnimatedBuilder(
+      animation: position,
+      builder: (_, _) => buildVisible(),
     );
   }
 }
@@ -2169,18 +2233,40 @@ final _clouds =
 }
 
 /// 封面；没有封面时是一块带音符的底色。
-Widget _art(String cover, double icon) => cover.isEmpty
-    ? ColoredBox(
-        color: P.dark ? wa(0.08) : ba(0.06),
-        child: Center(
-          child: Ico('music', size: icon, color: P.faint),
+Widget _art(String cover, double icon) {
+  if (cover.isEmpty) {
+    return ColoredBox(
+      color: P.dark ? wa(0.08) : ba(0.06),
+      child: Center(
+        child: Ico('music', size: icon, color: P.faint),
+      ),
+    );
+  }
+  return LayoutBuilder(
+    builder: (context, box) {
+      final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
+      final w = box.maxWidth.isFinite && box.maxWidth > 0
+          ? (box.maxWidth * dpr).ceil()
+          : null;
+      final h = box.maxHeight.isFinite && box.maxHeight > 0
+          ? (box.maxHeight * dpr).ceil()
+          : null;
+      return Image(
+        image: ResizeImage.resizeIfNeeded(
+          w,
+          w == null ? h : null,
+          coverImage(cover),
         ),
-      )
-    : Image(
-        image: coverImage(cover),
+        width: box.maxWidth.isFinite ? box.maxWidth : null,
+        height: box.maxHeight.isFinite ? box.maxHeight : null,
         fit: BoxFit.cover,
+        filterQuality: FilterQuality.medium,
+        gaplessPlayback: true,
         errorBuilder: (_, _, _) => _art('', icon),
       );
+    },
+  );
+}
 
 class _BubbleView extends StatelessWidget {
   const _BubbleView({
