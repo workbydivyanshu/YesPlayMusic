@@ -81,12 +81,15 @@ String fmtTime(double sec) {
 }
 
 class LyricLine {
-  const LyricLine(this.text, this.trans, [this.start = -1]);
+  const LyricLine(this.text, this.trans, [this.start = -1, this.clearAt]);
   final String text;
   final String trans;
 
   /// 开始时间（毫秒）。
   final int start;
+
+  /// 紧随其后的空时间标签（毫秒），用于间奏时熄灭高亮。
+  final int? clearAt;
 }
 
 // ───────────── 专辑（唱片架） ─────────────
