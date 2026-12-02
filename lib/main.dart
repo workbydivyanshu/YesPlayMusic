@@ -98,6 +98,10 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
       onResume: state.onAppResume,
       onExitRequested: () async {
         await _globalKeys.detach();
+        await state.flushPlayerState().timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {},
+        );
         return AppExitResponse.exit;
       },
     );

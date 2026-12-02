@@ -181,6 +181,45 @@ void main() {
     expect(app.position, 0);
   });
 
+  test(
+    'flushPlayerState persists recovery data through the async writer',
+    () async {
+      final prevFactory = AppState.engineFactory;
+      final eng = _FakeEngine();
+      AppState.engineFactory = () => eng;
+      addTearDown(() => AppState.engineFactory = prevFactory);
+      app.sources.add(_FakeLocal());
+
+      Track localTrack(String id) => Track.of(
+        m.Track(id: id, name: 'Song $id', source: 'local', duration: 180000),
+      );
+      final original = [for (final id in ids.take(4)) localTrack(id)];
+      app.playList(original, start: 1, from: 'library');
+      app.setRepeatMode(RepeatMode.one);
+      app.toggleShuffle();
+      final shuffled = _ids(app);
+      app.position = 12.8;
+
+      await app.flushPlayerState();
+      final saved = File('${AppState.supportDir()}/player.json');
+      final j = (jsonDecode(saved.readAsStringSync()) as Map)
+          .cast<String, Object?>();
+      expect(j['position'], 12);
+      expect(j['from'], 'library');
+      expect(j['repeat'], 'one');
+
+      app.dispose();
+      app = AppState();
+      expect(_ids(app), shuffled);
+      expect(app.index, 1);
+      expect(app.position, 12);
+      expect(app.queueFrom, 'library');
+      expect(app.repeatMode, RepeatMode.one);
+      app.toggleShuffle();
+      expect(_ids(app), ids.take(4));
+    },
+  );
+
   test('removeQueueAt 维持当前歌曲', () {
     app.playList([for (final i in ids.take(5)) _t(i)], start: 2);
     app.removeQueueAt(0);
