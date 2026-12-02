@@ -18,17 +18,23 @@ import 'common.dart';
 import 'plugin_ui.dart';
 
 /// 打开安装弹窗。给了 [link] 时直接去读它（更新插件）。
-void showInstallPlugin(BuildContext context, {String? link}) {
+void showInstallPlugin(
+  BuildContext context, {
+  String? link,
+  @visibleForTesting PluginPackage? package,
+}) {
   showPluginDialog(
     context,
-    builder: (close) => _InstallFlow(link: link, onClose: close),
+    builder: (close) =>
+        _InstallFlow(link: link, package: package, onClose: close),
   );
 }
 
 class _InstallFlow extends StatefulWidget {
-  const _InstallFlow({required this.onClose, this.link});
+  const _InstallFlow({required this.onClose, this.link, this.package});
   final VoidCallback onClose;
   final String? link;
+  final PluginPackage? package;
 
   @override
   State<_InstallFlow> createState() => _InstallFlowState();
@@ -37,7 +43,7 @@ class _InstallFlow extends StatefulWidget {
 class _InstallFlowState extends State<_InstallFlow> {
   late final _url = TextEditingController(text: widget.link ?? '');
   final _focus = FocusNode();
-  PluginPackage? _pkg;
+  late PluginPackage? _pkg = widget.package;
   String? _error;
   var _busy = false, _installing = false, _installed = false;
   var _gen = 0; // 读到一半关掉或换了链接时，晚到的结果丢掉
@@ -46,13 +52,13 @@ class _InstallFlowState extends State<_InstallFlow> {
   void initState() {
     super.initState();
     _url.addListener(() => setState(() {}));
-    if (widget.link != null) _fetch();
+    if (widget.package == null && widget.link != null) _fetch();
   }
 
   @override
   void dispose() {
     _gen++;
-    if (!_installed) _pkg?.discard();
+    if (!_installed && widget.package == null) _pkg?.discard();
     _url.dispose();
     _focus.dispose();
     super.dispose();
@@ -466,7 +472,7 @@ class _InstallFlowState extends State<_InstallFlow> {
                       runSpacing: 8,
                       children: [
                         for (final c in caps) InfoChip(c),
-                        for (final n in nav) InfoChip(n, icon: 'sidebar'),
+                        for (final n in nav) InfoChip(n),
                       ],
                     ),
                   if (nav.isNotEmpty) ...[

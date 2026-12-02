@@ -84,7 +84,9 @@ class ImageDiskCache {
       }
     }
     final b = await _download(url);
-    if (d != null) _save(_path(url), b);
+    // Finish the disk write before bytes() returns so concurrent/immediate follow-up
+    // lookups read from disk instead of re-downloading and racing on .tmp rename.
+    if (d != null) await _save(_path(url), b);
     return b;
   }
 
@@ -133,7 +135,7 @@ class ImageDiskCache {
   /// 正在存盘的：evict 要等它写完再删，否则刚删完又被写回来。
   final Map<String, Future<void>> _saving = {};
 
-  void _save(String path, Uint8List b) {
+  Future<void> _save(String path, Uint8List b) {
     late final Future<void> w;
     w = () async {
       try {
@@ -152,6 +154,7 @@ class ImageDiskCache {
       }
     }();
     _saving[path] = w;
+    return w;
   }
 
   /// 删掉 [url] 在磁盘上的那份（比如存下来的其实不是图片，解码失败）。
