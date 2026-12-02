@@ -17,6 +17,7 @@ import '../ui.dart';
 import 'comments.dart';
 import 'common.dart';
 import 'links.dart';
+import 'lyrics_geometry.dart';
 
 class NowPlayingPage extends StatelessWidget {
   const NowPlayingPage({super.key});
@@ -33,7 +34,8 @@ class NowPlayingPage extends StatelessWidget {
     if (tab == NpTab.similar && !app.canSimilar) tab = NpTab.queue;
     if (tab == NpTab.comments && !app.canComments) tab = NpTab.queue;
     if (mv && tab == NpTab.lyrics) tab = NpTab.queue;
-    final big = tab == NpTab.lyrics && !hasAnyLyrics && !app.lyricsLoading && !mv;
+    final big =
+        tab == NpTab.lyrics && !hasAnyLyrics && !app.lyricsLoading && !mv;
 
     // 只切换下面的内容；上面的歌曲信息不参与切换，免得两份叠在一起闪
     final Widget body;
@@ -548,7 +550,8 @@ class _TrackInfo extends StatelessWidget {
             hover: white,
             style: ts(13, w: w600, c: wa(0.65)),
           ),
-          if (app.lyricsSourceLabel.isNotEmpty || app.plainLyrics.isNotEmpty) ...[
+          if (app.lyricsSourceLabel.isNotEmpty ||
+              app.plainLyrics.isNotEmpty) ...[
             const SizedBox(height: 8),
             Row(
               children: [
@@ -694,22 +697,6 @@ class _SourceBadge extends StatelessWidget {
 
 // ───────────── 歌词 ─────────────
 
-/// 歌词行高缓存（键含字号、字重、字体、文本）。超过上限就整体清空，避免无限增长。
-final _heights = _BoundedCache<String, double>(2000);
-
-class _BoundedCache<K, V> {
-  _BoundedCache(this.max);
-  final int max;
-  final _m = <K, V>{};
-
-  V putIfAbsent(K k, V Function() f) {
-    final hit = _m[k];
-    if (hit != null) return hit;
-    if (_m.length >= max) _m.clear();
-    return _m[k] = f();
-  }
-}
-
 /// 当前行最大，上下渐淡；换行时整列平滑上移，字号也跟着变。
 class _Lyrics extends StatefulWidget {
   const _Lyrics();
@@ -741,8 +728,35 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   DateTime _lastMove = DateTime(0);
   double _min = 0, _max = 0;
 
+  // mpv 以约 10 Hz 更新播放进度，而歌词树只在当前行（或歌词列表）变化时才需要重建。
+  AppState? _posApp;
+  int? _posPlaying;
+  List<LyricLine>? _posLines;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = context.app;
+    if (identical(app, _posApp)) return;
+    _posApp?.pos.removeListener(_onPosition);
+    _posApp = app;
+    app.pos.addListener(_onPosition);
+  }
+
+  void _onPosition() {
+    final app = _posApp;
+    if (app == null || !mounted) return;
+    final playing = app.lyricIndex;
+    final lines = app.lyricLines;
+    if (playing == _posPlaying && identical(lines, _posLines)) return;
+    _posPlaying = playing;
+    _posLines = lines;
+    setState(() {});
+  }
+
   @override
   void dispose() {
+    _posApp?.pos.removeListener(_onPosition);
     _back?.cancel();
     _fling.dispose();
     super.dispose();
@@ -817,156 +831,119 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final app = context.app;
     final mode = app.lyricMode;
-    return ValueListenableBuilder<double>(
-      valueListenable: app.pos,
-      builder: (context, _, _) {
-        final ls = app.lyricLines;
-        if (ls.isEmpty) return const SizedBox.shrink();
-        final playing = app.lyricIndex;
+    final ls = app.lyricLines;
+    if (ls.isEmpty) return const SizedBox.shrink();
+    final playing = app.lyricIndex;
+    _posPlaying = playing;
+    _posLines = ls;
+    return LayoutBuilder(
+      builder: (context, box) {
+        const maxW = 760.0;
+        final spec = LyricsGeometrySpec(
+          lines: ls,
+          mode: mode,
+          maxWidth: maxW,
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.maybeLocaleOf(context),
+        );
+        final geometry = lyricsGeometryFor(spec);
+        final activeRow = _scrolling ? -1 : playing;
         final anchorRow = playing >= 0 ? playing : 0;
-        return LayoutBuilder(
-          builder: (context, box) {
-            const maxW = 760.0;
-            // 所有行都按当前行的字排版，断行位置固定；其他行只是整体缩小
-            // （缩放不重新排版），切换时就不会跳行。
-            const big = 40.0, subBig = 18.0;
-            const small = 0.55; // 其他行的歌词缩到 55%（约 22 号）
-            const subSmall = 0.8; // 翻译单独缩，其他行的翻译约 14 号
+        // 当前行放在区域约 30% 的高度上
+        final anchor = box.maxHeight * 0.30;
+        final follow = geometry.top(anchorRow, activeRow: playing) - anchor;
+        // 往上最多滚到第一行露在顶部渐变下面，往下最多滚到最后一行停在锚点
+        final minOff = -(box.maxHeight * 0.08 + 24);
+        final maxOff = math.max(
+          minOff,
+          geometry.top(geometry.lineCount - 1, activeRow: -1) - anchor,
+        );
+        final offset = _scrolling ? _abs : follow;
+        // 开始滚动时当前行缩小，但位置不动，下面的行往上收
+        void scroll(double dy) => _scrollBy(
+          dy,
+          geometry.top(anchorRow, activeRow: -1) - anchor,
+          minOff,
+          maxOff,
+        );
 
-            String main(int i) =>
-                mode == LyricMode.trans && ls[i].trans.isNotEmpty
-                ? ls[i].trans
-                : ls[i].text;
-            String? sub(int i) =>
-                mode == LyricMode.both && ls[i].trans.isNotEmpty
-                ? ls[i].trans
-                : null;
+        // Build only the rows that can be painted. The extra margin keeps springing rows alive
+        // until active-line size changes can no longer carry them into the visible viewport.
+        final overscan = math.max(
+          280.0,
+          geometry.maxActiveDelta + geometry.maxBrowseHeight + spec.gap + 80,
+        );
+        final window = geometry.visibleWindow(
+          activeRow: activeRow,
+          offset: offset,
+          viewportHeight: box.maxHeight,
+          overscan: overscan,
+        );
 
-            // 每次进度更新都会重新布局；行高按内容和字号缓存，只算一次。
-            double measure(
-              String s,
-              double size,
-              FontWeight w,
-              F f,
-              double h,
-            ) => _heights.putIfAbsent('$size|${w.value}|$f|$h|$s', () {
-              final tp = TextPainter(
-                text: TextSpan(
-                  text: s,
-                  style: ts(size, w: w, f: f, h: h),
-                ),
-                textDirection: TextDirection.ltr,
-              )..layout(maxWidth: maxW);
-              final height = tp.height;
-              tp.dispose();
-              return height;
-            });
-
-            double mainH(int i) => measure(main(i), big, w900, F.wide, 1.1);
-            // [big] 是放大的那一行；-1 表示都不放大（浏览时）
-            double heightOf(int i, int bigRow) {
-              final c = i == bigRow;
-              final h = mainH(i) * (c ? 1 : small);
-              final s = sub(i);
-              if (s == null) return h;
-              return h +
-                  8 +
-                  measure(s, subBig, w700, F.body, 1.3) * (c ? 1 : subSmall);
+        return Listener(
+          onPointerSignal: (e) {
+            // 鼠标滚轮一格的距离太小，放大一些；触控板走下面的 panZoom，跟手不放大
+            if (e is PointerScrollEvent) {
+              _stopFling();
+              _wheel = true;
+              scroll(e.scrollDelta.dy * 2.5);
             }
-
-            const gap = 34.0;
-            List<double> topsFor(int bigRow) {
-              final out = <double>[];
-              var y = 0.0;
-              for (var i = 0; i < ls.length; i++) {
-                out.add(y);
-                y += heightOf(i, bigRow) + gap;
-              }
-              return out;
-            }
-
-            final followTops = topsFor(playing);
-            final browseTops = topsFor(-1);
-            final tops = _scrolling ? browseTops : followTops;
-            // 当前行放在区域约 30% 的高度上
-            final anchor = box.maxHeight * 0.30;
-            final follow = followTops[anchorRow] - anchor;
-            // 往上最多滚到第一行露在顶部渐变下面，往下最多滚到最后一行停在锚点
-            final minOff = -(box.maxHeight * 0.08 + 24);
-            final maxOff = math.max(minOff, browseTops.last - anchor);
-            final offset = _scrolling ? _abs : follow;
-            // 开始滚动时当前行缩小，但位置不动，下面的行往上收
-            void scroll(double dy) =>
-                _scrollBy(dy, browseTops[anchorRow] - anchor, minOff, maxOff);
-
-            return Listener(
-              onPointerSignal: (e) {
-                // 鼠标滚轮一格的距离太小，放大一些；触控板走下面的 panZoom，跟手不放大
-                if (e is PointerScrollEvent) {
-                  _stopFling();
-                  _wheel = true;
-                  scroll(e.scrollDelta.dy * 2.5);
-                }
-              },
-              // 触控板：手指移动距离放大 2 倍，松手后有惯性
-              onPointerPanZoomUpdate: (e) => _pan(-e.panDelta.dy * 2, scroll),
-              onPointerPanZoomEnd: (_) => _panEnd(),
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (r) => LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [ba(0), black, black, ba(0)],
-                  stops: const [0, 0.08, 0.86, 1],
-                ).createShader(r),
-                child: ClipRect(
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      // 整块接住滚动，行与行之间的空隙也能滚
-                      const Positioned.fill(
-                        child: ColoredBox(color: Color(0x00000000)),
-                      ),
-                      for (var i = 0; i < ls.length; i++)
-                        AnimatedPositioned(
-                          key: ValueKey(i),
-                          // 手动滚动时跟手，自动跟随时用弹簧
-                          duration: Duration(
-                            milliseconds: !_scrolling
-                                ? 700
-                                : (_settling ? 520 : (_wheel ? 90 : 0)),
-                          ),
-                          curve: !_scrolling
-                              ? const SpringCurve(bounce: 0.08)
-                              : (_settling
-                                    ? Curves.easeOutCubic
-                                    : Curves.linear),
-                          left: 0,
-                          width: maxW,
-                          top: tops[i] - offset,
-                          child: _LyricRow(
-                            main: main(i),
-                            sub: sub(i),
-                            distance: (i - playing).abs(),
-                            current: i == playing && !_scrolling,
-                            browsing: _scrolling,
-                            size: big,
-                            subSize: subBig,
-                            small: small,
-                            subSmall: subSmall,
-                            mainHeight: mainH(i),
-                            onTap: () {
-                              _resume();
-                              app.seekLyric(i);
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            );
           },
+          // 触控板：手指移动距离放大 2 倍，松手后有惯性
+          onPointerPanZoomUpdate: (e) => _pan(-e.panDelta.dy * 2, scroll),
+          onPointerPanZoomEnd: (_) => _panEnd(),
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [ba(0), black, black, ba(0)],
+              stops: const [0, 0.08, 0.86, 1],
+            ).createShader(r),
+            child: ClipRect(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // 整块接住滚动，行与行之间的空隙也能滚
+                  const Positioned.fill(
+                    child: ColoredBox(color: Color(0x00000000)),
+                  ),
+                  for (var i = window.start; i < window.end; i++)
+                    AnimatedPositioned(
+                      key: ValueKey(i),
+                      // 手动滚动时跟手，自动跟随时用弹簧
+                      duration: Duration(
+                        milliseconds: !_scrolling
+                            ? 700
+                            : (_settling ? 520 : (_wheel ? 90 : 0)),
+                      ),
+                      curve: !_scrolling
+                          ? const SpringCurve(bounce: 0.08)
+                          : (_settling ? Curves.easeOutCubic : Curves.linear),
+                      left: 0,
+                      width: maxW,
+                      top: geometry.top(i, activeRow: activeRow) - offset,
+                      child: _LyricRow(
+                        main: geometry.mainText(i),
+                        sub: geometry.subText(i),
+                        distance: (i - playing).abs(),
+                        current: i == playing && !_scrolling,
+                        browsing: _scrolling,
+                        size: spec.big,
+                        subSize: spec.subBig,
+                        small: spec.small,
+                        subSmall: spec.subSmall,
+                        mainHeight: geometry.mainHeight(i),
+                        onTap: () {
+                          _resume();
+                          app.seekLyric(i);
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
         );
       },
     );

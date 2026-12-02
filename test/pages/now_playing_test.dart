@@ -16,6 +16,10 @@ import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
 /// Fake source: serves a fixed LRC (first cue at 5s) and a dummy stream.
 class _LyricsSource extends Source {
+  _LyricsSource([this.lrc = '[00:05.00]First line\n[00:10.00]Second line']);
+
+  final String lrc;
+
   @override
   final m.SourceInfo info = const m.SourceInfo(id: 'fake', name: 'fake');
   @override
@@ -24,8 +28,7 @@ class _LyricsSource extends Source {
   Future<m.AudioStream> stream(String id, {String quality = 'high'}) async =>
       m.AudioStream(url: 'file:///song.flac', type: 'flac');
   @override
-  Future<m.Lyrics> lyrics(String id) async =>
-      const m.Lyrics(lrc: '[00:05.00]First line\n[00:10.00]Second line');
+  Future<m.Lyrics> lyrics(String id) async => m.Lyrics(lrc: lrc);
 }
 
 /// Fake engine: never touches mpv; reports position on demand.
@@ -46,24 +49,31 @@ class _FakeEngine implements PlaybackEngine {
   @override
   void Function(String)? onAdvanced;
 
-  void at(double pos) => onPosition!(Duration(milliseconds: (pos * 1000).round()));
+  void at(double pos) =>
+      onPosition!(Duration(milliseconds: (pos * 1000).round()));
 
   @override
   Future<Duration> readDuration() async => duration;
   @override
-  Future<void> open(m.AudioStream s,
-      {required String key,
-      bool play = true,
-      Duration? start,
-      String rg = 'no',
-      double gainDb = 0}) async {
+  Future<void> open(
+    m.AudioStream s, {
+    required String key,
+    bool play = true,
+    Duration? start,
+    String rg = 'no',
+    double gainDb = 0,
+  }) async {
     current = key;
     queuedKey = null;
   }
 
   @override
-  Future<void> queueNext(m.AudioStream s,
-      {required String key, String rg = 'no', double gainDb = 0}) async {}
+  Future<void> queueNext(
+    m.AudioStream s, {
+    required String key,
+    String rg = 'no',
+    double gainDb = 0,
+  }) async {}
   @override
   Future<void> dropQueued() async {}
   @override
@@ -149,7 +159,9 @@ void main() {
     expect(rNarrowTall.center.dy, closeTo(expectedCenterY, 2.0));
   });
 
-  testWidgets('intro dims upcoming lyrics, wheel is safe, mini lyric hidden', (t) async {
+  testWidgets('intro dims upcoming lyrics, wheel is safe, mini lyric hidden', (
+    t,
+  ) async {
     final engine = _FakeEngine();
     AppState.engineFactory = () => engine;
     addTearDown(() => AppState.engineFactory = AudioEngine.new);
@@ -157,7 +169,12 @@ void main() {
     app.clearQueue();
     app.playList([
       Track.of(
-        const m.Track(id: 'song', name: '测试歌曲', source: 'fake', duration: 200000),
+        const m.Track(
+          id: 'song',
+          name: '测试歌曲',
+          source: 'fake',
+          duration: 200000,
+        ),
       ),
     ]);
     // Non-local sources defer opening ~300ms on a real timer.
@@ -182,10 +199,7 @@ void main() {
     final opacity = t
         .widget<AnimatedOpacity>(
           find
-              .ancestor(
-                of: firstLine,
-                matching: find.byType(AnimatedOpacity),
-              )
+              .ancestor(of: firstLine, matching: find.byType(AnimatedOpacity))
               .first,
         )
         .opacity;
@@ -227,6 +241,95 @@ void main() {
     expect(miniOpacity().opacity, 1);
     // Flush the debounced player-state save scheduled by the position change.
     await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('long lyrics build only the visible window and remain scrollable', (
+    t,
+  ) async {
+    AppState.engineFactory = _FakeEngine.new;
+    addTearDown(() => AppState.engineFactory = AudioEngine.new);
+
+    String stamp(int seconds) =>
+        '[${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}.00]';
+    final lrc = [for (var i = 0; i < 160; i++) '${stamp(i)}Virtual line $i']
+        .join('\n');
+    app.sources.add(_LyricsSource(lrc));
+    app.playList(const [
+      Track(
+        title: 'Virtualized Lyrics',
+        artist: 'Artist',
+        album: 'Album',
+        cover: '',
+        seconds: 240,
+        ref: m.Track(
+          id: 'virtualized-lyrics',
+          name: 'Virtualized Lyrics',
+          source: 'fake',
+          duration: 240000,
+        ),
+      ),
+    ]);
+
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+
+    await t.pumpWidget(appFor(app));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await t.pump(const Duration(milliseconds: 350));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    expect(app.lyricLines, hasLength(160));
+
+    app.openNowPlaying(NpTab.lyrics);
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(t.takeException(), isNull);
+
+    Finder lyricRow(String text) => find.byWidgetPredicate(
+      (w) => w is Text && w.style?.fontSize == 40 && w.data == text,
+    );
+    int builtRows() => t
+        .widgetList<Text>(find.byType(Text))
+        .where(
+          (w) =>
+              w.style?.fontSize == 40 &&
+              (w.data ?? '').startsWith('Virtual line '),
+        )
+        .length;
+    expect(builtRows(), greaterThan(0));
+    expect(builtRows(), lessThan(60));
+    expect(lyricRow('Virtual line 100'), findsNothing);
+    expect(lyricRow('Virtual line 0'), findsOneWidget);
+
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    t.binding.handlePointerEvent(
+      pointer.hover(t.getCenter(lyricRow('Virtual line 0'))),
+    );
+    bool line100InViewport() {
+      final line = lyricRow('Virtual line 100');
+      if (line.evaluate().isEmpty) return false;
+      final y = t.getRect(line).center.dy;
+      // The lyrics viewport is below the 232px header and above the bottom bar.
+      return y > 240 && y < 790;
+    }
+
+    for (var i = 0; i < 60 && !line100InViewport(); i++) {
+      t.binding.handlePointerEvent(pointer.scroll(const Offset(0, 50)));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(line100InViewport(), isTrue);
+
+    await t.tap(lyricRow('Virtual line 100'));
+    for (var i = 0; i < 21; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(app.position, closeTo(100, 0.01));
+    expect(t.takeException(), isNull);
   });
 
   testWidgets(
