@@ -196,6 +196,7 @@ HTTP redirects to undeclared hosts are blocked.
 | `host.dir` | Absolute path to plugin directory. |
 | `host.dataDir` | Absolute path to plugin persistent data directory. |
 | `host.storage.get(key)` / `.set(key, val)` / `.remove(key)` | Synchronous JSON storage stored in `storage.json`. |
+| `host.cache.invalidate(paths?)` | Invalidates this plugin's cached data (never another source's): no argument for everything, a string or an array of strings for specific logical paths. See [Caching](#caching). |
 | `host.setting(key)` | Reads current setting value as configured by user. |
 | `host.language()` | Current application locale (e.g. `'en'`, `'zh-CN'`, `'ja'`). |
 | `host.t(text)` | Localizes string using `locales/<lang>.json` in plugin directory with fallback prefix matching. |
@@ -353,6 +354,42 @@ throw err;
 | `setup` | Missing required configuration | Opens plugin settings dialog |
 | `unavailable` | Track cannot be played | Shows notification and skips track |
 | `unsupported` | Action not supported | Gracefully suppresses feature |
+
+---
+
+## Caching
+
+The app caches plugin data and can show it on the next visit while refetching in the background. Home data stays fresh for 5 minutes, albums for 1 day, artists for 1 hour, playlists for 10 minutes, lyrics for much longer, and searches for 5 minutes (memory only). Liked songs, the user's own playlists, the library and profiles are refetched each time they open. Accounts have separate caches. Plugins don't need their own page-level caches.
+
+### `host.cache.invalidate`
+
+When remote data changes — a playlist edited on another device, a reorganized home page — a plugin can invalidate the app's cached copies instead of waiting for them to expire:
+
+```js
+host.cache.invalidate();                   // everything cached for this plugin
+host.cache.invalidate("playlist/123");     // one playlist
+host.cache.invalidate(["home", "browse"]); // several paths at once
+```
+
+- The argument is optional: no argument, a single string, or an array of strings (at most 32). Anything else throws a `TypeError`; an empty array does nothing.
+- Invalidation is scoped to the calling plugin: it never touches local music or another plugin's cache, and it never deletes the plugin's own storage, settings, files or sign-in state.
+- Matching spans all account and UI-language namespaces at once: invalidating `playlist/123` also drops copies stored for other accounts and other UI languages. Account separation itself is unchanged — new data is still fetched and stored per account.
+- Paths are prefixes: `playlist` invalidates every playlist detail while `playlist/123` targets one (`playlist/1234` is not matched); `browse` invalidates every browse page, `browse/charts` just that one. Supported roots:
+
+| Path | Covers |
+| --- | --- |
+| `home` | Home page (no subpaths) |
+| `browse`, `browse/<page>` | Browse pages |
+| `profile` | The plugin's own profile (no subpaths) |
+| `hotSearches` | Hot searches (no subpaths) |
+| `library`, `library/tracks`, `library/albums`, `library/artists`, `library/playlists` | The user's library; also drops the in-memory library snapshot so it is reloaded |
+| `album/<id>`, `artist/<id>`, `playlist/<id>` | Detail pages; the bare roots work as prefixes (`artist` covers every artist) |
+| `lyrics/<id>`, `similar/<id>` | Lyrics and similar tracks; the bare roots work as prefixes |
+| `stream`, `stream/<trackId>` | Cached audio files: `stream/<trackId>` covers one track, `stream` all cached audio of the plugin. Also drops a matching preloaded stream and cancels matching downloads in progress |
+
+- Invalid paths, unknown roots and subpaths of `home`/`profile`/`hotSearches` throw synchronously, so typos surface during development.
+- The call is fire-and-forget: it returns once the host has accepted the invalidation, not after anything is refetched. Pages refetch when they are next shown, following the usual freshness rules — invalidating never triggers a stampede of requests for pages nobody is looking at.
+- Bursts are coalesced and rate-limited: calls within 100 ms merge into one invalidation, at most one invalidation per second is applied per plugin (later calls are queued, not dropped), and more than 64 distinct pending paths collapse into a full invalidation of the plugin's cache.
 
 ---
 

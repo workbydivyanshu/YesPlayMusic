@@ -103,6 +103,8 @@ export function stream({ id, quality }) {
 export function escape() { return import("../../outside.js"); }
 export function nowPlaying({ track }) { host.storage.set("k", ["now", track]); }
 export function scrobble(args) { host.storage.set("k", ["scrobble", args]); }
+export function cacheInvalidate({ value }) { host.cache.invalidate(value); }
+export function cacheInvalidateAll() { host.cache.invalidate(); }
 ''';
 
 /// 在 [root] 下写一个插件，返回插件目录。

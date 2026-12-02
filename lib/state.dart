@@ -31,6 +31,7 @@ import 'music/player.dart';
 import 'music/replay_gain.dart';
 import 'music/scrobble.dart';
 import 'music/source.dart';
+import 'plugin/cache_invalidation.dart';
 import 'plugin/installer.dart';
 import 'plugin/locale.dart';
 import 'plugin/manifest.dart';
@@ -672,6 +673,8 @@ class AppState extends ChangeNotifier {
 
   static String pluginsDir() => p.join(supportDir(), 'plugins');
 
+  PluginAsk? _pluginAsk;
+
   /// （重新）加载插件目录里的所有插件。
   Future<void> loadPlugins() async {
     _pluginGen++;
@@ -679,9 +682,10 @@ class AppState extends ChangeNotifier {
       await sources.remove(s.id);
     }
     Directory(pluginsDir()).createSync(recursive: true);
-    PluginSource.onAsk ??= (plugin, op, args) => switch (op) {
+    PluginSource.onAsk = _pluginAsk = (plugin, op, args) => switch (op) {
       'webSignIn' => webSignIn(args),
       'signInPrompt' => _signInPrompted(plugin, args),
+      'cache.invalidate' => _pluginCacheInvalidate(plugin, args),
       _ => throw StateError('$op is not available'),
     };
     // 插件跟应用界面语言走（host.language()、host.t() 和插件报错文案）
@@ -1432,6 +1436,81 @@ class AppState extends ChangeNotifier {
   /// 不在页面里用的数据：有缓存马上返回（旧了后台重取），没有就等新的。
   Future<T> getData<T>(DataReq<T> r) async => peekData(r) ?? await loadData(r);
 
+  late final PluginCacheInvalidationQueue _cacheInvalidationQueue =
+      PluginCacheInvalidationQueue(_applyPluginCacheInvalidation);
+
+  Future<Object?> _pluginCacheInvalidate(
+    PluginSource plugin,
+    Map<String, Object?> args,
+  ) async {
+    final paths = normalizePluginCachePaths(args['paths']);
+    _cacheInvalidationQueue.request(plugin.id, paths?.toSet());
+    return null;
+  }
+
+  final _streamInvalidationGen = <String, int>{};
+
+  int _streamGen(String source) => _streamInvalidationGen[source] ?? 0;
+
+  void _applyPluginCacheInvalidation(String source, Set<String>? paths) {
+    final all = paths == null;
+    final apiPaths = all
+        ? const <String>{}
+        : paths.where((x) => x != 'stream' && !x.startsWith('stream/')).toSet();
+    final streamPaths = all
+        ? const <String>{}
+        : paths.where((x) => x == 'stream' || x.startsWith('stream/')).toSet();
+
+    if (all || apiPaths.isNotEmpty) {
+      cache.invalidateWhere(
+        (key) => all
+            ? pluginCacheApiMatches(source, null, key)
+            : apiPaths.any((x) => pluginCacheApiMatches(source, x, key)),
+      );
+    }
+    if (all || streamPaths.isNotEmpty) {
+      bool audioHit(String key) => all
+          ? pluginCacheAudioMatches(source, null, key)
+          : streamPaths.any((x) => pluginCacheAudioMatches(source, x, key));
+      audioCache.invalidateWhere(audioHit);
+      _streamInvalidationGen[source] = _streamGen(source) + 1;
+
+      final preloaded = _preloadedStream;
+      if (preloaded != null && preloaded.source == source) {
+        final allStreams = all || streamPaths.contains('stream');
+        final targets = {
+          if (!allStreams)
+            for (final x in streamPaths)
+              if (x.startsWith('stream/')) x.substring('stream/'.length),
+        };
+        final prefix = '$source:';
+        final id = preloaded.key.startsWith(prefix)
+            ? preloaded.key.substring(prefix.length)
+            : '';
+        if (allStreams || targets.contains(id)) _preloadedStream = null;
+      }
+      final preloading = _preloadingAudioKey;
+      if (preloading != null && audioHit(preloading)) {
+        _preloadingAudioKey = null;
+      }
+      final caching = _cachingAudioKey;
+      if (caching != null && audioHit(caching)) _cachingAudioKey = null;
+    }
+
+    final library =
+        all || apiPaths.any((x) => x == 'library' || x.startsWith('library/'));
+    if (library && _libraries.remove(source) != null) {
+      notifyListeners();
+    }
+    final playlist =
+        all ||
+        apiPaths.any((x) => x == 'playlist' || x.startsWith('playlist/'));
+    if (playlist) {
+      _editable.remove(source);
+      if (!library) _refreshLibraryPlaylists(source).ignore();
+    }
+  }
+
   /// 缓存里的这份数据作废（比如改了歌单）：下次用到时重取。
   void dropData(DataReq<Object?> r) {
     cache.invalidate(_cacheKey(r));
@@ -1716,9 +1795,11 @@ class AppState extends ChangeNotifier {
           }
           if (!more || items.isEmpty) break;
         }
-        cache.put(key, Policies.mine, all);
-        show(all);
-        artistsChanged();
+        if (!stale()) {
+          cache.put(key, Policies.mine, all);
+          show(all);
+          artistsChanged();
+        }
       } catch (e) {
         if (had is! List) lib.errors[name] = e;
       } finally {
@@ -2820,9 +2901,11 @@ class AppState extends ChangeNotifier {
       return;
     }
 
+    final streamGen = _streamGen(ref.source);
     try {
       final s = await sources.stream(ref);
       if (_preloadKey != t.key || _nextTrack?.key != t.key) return;
+      if (streamGen != _streamGen(ref.source)) return;
       _preloadedStream = (
         key: t.key,
         source: ref.source,
@@ -2900,6 +2983,7 @@ class AppState extends ChangeNotifier {
       if (_loadedKey != t.key) return;
     }
     _loadLyrics(t);
+    final streamGen = _streamGen(ref.source);
     try {
       final s = cached ?? preloaded ?? await sources.stream(ref);
       if (_loadedKey != t.key) return; // 取地址期间已经切到别的歌
@@ -2929,6 +3013,7 @@ class AppState extends ChangeNotifier {
         }
         if (cached == null &&
             audioKey != null &&
+            streamGen == _streamGen(ref.source) &&
             AudioDiskCache.isCacheable(s)) {
           _cachingAudioKey = audioKey;
           audioCache.cache(audioKey, s).ignore();
@@ -3350,6 +3435,7 @@ class AppState extends ChangeNotifier {
           for (final x in items)
             if (x is Map) m.Playlist.fromJson(x.cast<String, Object?>()),
         ]);
+        if (_libraries[source] != lib) return;
         cache.put(
           '${cacheSpace(s.id)}/library/playlists',
           Policies.mine,
@@ -4438,6 +4524,8 @@ class AppState extends ChangeNotifier {
     _savePlayer();
     _engineKey = null;
     _engine?.dispose();
+    if (identical(PluginSource.onAsk, _pluginAsk)) PluginSource.onAsk = null;
+    _cacheInvalidationQueue.dispose();
     audioCache.dispose();
     cache.dispose();
     sources.closeAll();
