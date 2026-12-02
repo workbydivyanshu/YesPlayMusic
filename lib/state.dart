@@ -86,6 +86,23 @@ class CacheSizes {
       categories.fold(0, (sum, c) => sum + this[c]);
 }
 
+/// [AppState.syncLocalPlugin] 的结果状态。
+enum LocalSyncStatus { synced, needsReview, missingSource }
+
+/// [AppState.syncLocalPlugin] 返回的结果。
+class LocalSyncResult {
+  const LocalSyncResult._(this.status, {this.package, this.version = ''});
+  const LocalSyncResult.synced(String version)
+    : this._(LocalSyncStatus.synced, version: version);
+  const LocalSyncResult.needsReview(PluginPackage package)
+    : this._(LocalSyncStatus.needsReview, package: package);
+  const LocalSyncResult.missingSource() : this._(LocalSyncStatus.missingSource);
+
+  final LocalSyncStatus status;
+  final PluginPackage? package;
+  final String version;
+}
+
 /// 整个界面的状态：路由、音乐来源、播放器、设置。
 class AppState extends ChangeNotifier {
   AppState() {
@@ -689,6 +706,9 @@ class AppState extends ChangeNotifier {
       await sources.remove(s.id);
     }
     Directory(pluginsDir()).createSync(recursive: true);
+    if (!pluginsLoaded) {
+      await cleanupPluginTempDirs(pluginsDir());
+    }
     PluginSource.onAsk = _pluginAsk = (plugin, op, args) => switch (op) {
       'webSignIn' => webSignIn(args),
       'signInPrompt' => _signInPrompted(plugin, args),
@@ -872,6 +892,19 @@ class AppState extends ChangeNotifier {
       '${e.key}': '${e.value}',
   };
 
+  /// 从本地文件夹安装的插件记下的源目录路径：id → 规范化路径。
+  Map<String, String> get pluginLocalSources => {
+    for (final e
+        in ((_prefs()['pluginLocalSources'] as Map?) ?? const {}).entries)
+      if ('${e.value}'.isNotEmpty) '${e.key}': p.normalize('${e.value}'),
+  };
+
+  /// 已安装的插件 [id] 是否是符号链接目录。
+  bool isSymlinkPlugin(String id) {
+    final dir = _installedDir(id);
+    return dir != null && isSymlinkPluginDir(dir);
+  }
+
   /// 有新版本的插件：id → 版本号。
   final Map<String, String> pluginUpdates = {};
   var _pluginUpdatesChecked = false;
@@ -1013,6 +1046,9 @@ class AppState extends ChangeNotifier {
   Future<PluginPackage> fetchPluginFolder(String folder) =>
       fetchPluginFromFolder(folder, pluginsRoot: pluginsDir());
 
+  Future<PluginPackage> fetchPluginZip(String zipPath) =>
+      fetchPluginFromZip(zipPath, pluginsRoot: pluginsDir());
+
   /// 已安装插件（运行或停用）的目录；没装时 null。
   String? _installedDir(String id) => [
     for (final s in plugins)
@@ -1023,10 +1059,11 @@ class AppState extends ChangeNotifier {
 
   /// 已装了同 id 但来源不同的插件时，返回那个插件的来源（给用户看的链接；
   /// 来源不明时为空，比如本地文件夹或手动放进目录的）。没有同 id 的插件，
-  /// 或就是同一个插件（更新）时返回 null。
+  /// 本地导入，或就是同一个插件（更新）时返回 null。
   String? pluginIdConflict(PluginPackage pkg) {
     final id = pkg.manifest.id;
     if (_installedDir(id) == null) return null;
+    if (pkg.origin.isEmpty) return null;
     final old = pluginUpdateOrigin(id) ?? '';
     return sameOrigin(old, pkg.origin) ? null : originLabel(old);
   }
@@ -1038,9 +1075,9 @@ class AppState extends ChangeNotifier {
     final id = pkg.manifest.id;
     final old = _installedDir(id);
     final replace = pluginIdConflict(pkg) != null;
+    // 先停掉旧插件，避免它的 isolate 和子进程在替换目录时占着文件句柄。
+    await sources.remove(id);
     if (replace) {
-      // 先停掉旧插件，免得它在数据目录被删后还往里写
-      await sources.remove(id);
       try {
         await Directory(p.join(supportDir(), 'plugin-data', id))
             .delete(recursive: true);
@@ -1054,7 +1091,14 @@ class AppState extends ChangeNotifier {
       });
       _dropCache(id);
     }
-    await installPlugin(pkg, pluginsRoot: pluginsDir(), replace: old);
+    try {
+      await installPlugin(pkg, pluginsRoot: pluginsDir(), replace: old);
+    } catch (_) {
+      if (old != null && !replace) {
+        await loadPlugins();
+      }
+      rethrow;
+    }
     Analytics.instance.event('plugin_install', {
       'plugin_id': id,
       'plugin_version': pkg.manifest.info.version,
@@ -1063,9 +1107,65 @@ class AppState extends ChangeNotifier {
     });
     final origins = pluginOrigins;
     pkg.origin.isEmpty ? origins.remove(id) : origins[id] = pkg.origin;
-    _savePrefs({'pluginOrigins': origins});
+    final localSources = pluginLocalSources;
+    if (pkg.localSource != null && pkg.localSource!.isNotEmpty) {
+      localSources[id] = p.normalize(pkg.localSource!);
+    } else if (pkg.origin.isNotEmpty) {
+      localSources.remove(id);
+    }
+    _savePrefs({'pluginOrigins': origins, 'pluginLocalSources': localSources});
     pluginUpdates.remove(id);
     await loadPlugins();
+  }
+
+  /// 从记忆的本地目录（或 [sourceDir]）一键同步已安装插件。
+  Future<LocalSyncResult> syncLocalPlugin(
+    String id, {
+    String? sourceDir,
+  }) async {
+    final installedDir = _installedDir(id);
+    final current = _manifestOf(id);
+    if (installedDir == null || current == null) {
+      throw InstallError(L.sourceNotFound);
+    }
+    if (isSymlinkPluginDir(installedDir)) {
+      throw InstallError(L.pluginErrSyncSymlink);
+    }
+    final rawDir = sourceDir ?? pluginLocalSources[id];
+    if (rawDir == null || rawDir.isEmpty) {
+      return const LocalSyncResult.missingSource();
+    }
+    final srcDir = p.normalize(rawDir);
+    final dir = Directory(srcDir);
+    if (!await dir.exists()) {
+      return const LocalSyncResult.missingSource();
+    }
+    try {
+      dir.listSync(followLinks: false);
+    } on FileSystemException {
+      return const LocalSyncResult.missingSource();
+    }
+    final targetDir = p.join(pluginsDir(), id);
+    if (pluginPathsOverlap(srcDir, installedDir) ||
+        pluginPathsOverlap(srcDir, targetDir)) {
+      throw InstallError(L.pluginErrSyncOverlap);
+    }
+    final pkg = await fetchPluginFolder(srcDir);
+    if (pkg.manifest.id != id) {
+      await pkg.discard();
+      throw InstallError(L.pluginErrSyncIdMismatch(id, pkg.manifest.id));
+    }
+    if (pkg.blocked != null || permissionsGrow(current, pkg.manifest)) {
+      return LocalSyncResult.needsReview(pkg);
+    }
+    final version = pkg.manifest.info.version;
+    try {
+      await installPluginPackage(pkg);
+    } catch (_) {
+      await pkg.discard();
+      rethrow;
+    }
+    return LocalSyncResult.synced(version);
   }
 
   /// 卸载插件：删掉插件目录和它的数据（设置、登录状态、缓存）。
@@ -1090,6 +1190,7 @@ class AppState extends ChangeNotifier {
       'allowPrograms': (allowPrograms..remove(id)).toList()..sort(),
       'autoUpdatePlugins': (autoUpdatePlugins..remove(id)).toList()..sort(),
       'pluginOrigins': pluginOrigins..remove(id),
+      'pluginLocalSources': pluginLocalSources..remove(id),
     });
     pluginUpdates.remove(id);
     _dropCache(id);

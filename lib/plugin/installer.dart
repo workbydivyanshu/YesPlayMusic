@@ -35,6 +35,8 @@ class PluginPackage {
     required this.ops,
     required this.origin,
     required this.source,
+    this.localSource,
+    this.isLocalZip = false,
     this.release = '',
     this.published,
   });
@@ -49,11 +51,17 @@ class PluginPackage {
   /// 源码里导出的、应用认识的功能（Op）。
   final Set<String> ops;
 
-  /// 记下来用于检查更新的链接（规范化过）；从本地文件夹装的为空。
+  /// 记下来用于检查更新的链接（规范化过）；从本地文件夹或 .zip 装的为空。
   final String origin;
 
-  /// 给用户看的来源：github.com/owner/repo 或链接的主机和路径。
+  /// 给用户看的来源：github.com/owner/repo、链接路径、本地目录路径或 .zip 文件名。
   final String source;
+
+  /// 从本地文件夹安装时记下的源目录路径，供一键同步使用；远程或 .zip 安装时为 null。
+  final String? localSource;
+
+  /// 是否从本地 .zip 压缩包解包。
+  final bool isLocalZip;
 
   /// Release 的 tag；装的是分支或别的链接时为空。
   final String release;
@@ -149,7 +157,8 @@ bool permissionsGrow(PluginManifest current, PluginManifest next) {
   final hosts = current.network.toSet(),
       programs = current.process.toSet(),
       ipc = current.ipc.toSet();
-  final net = !hosts.contains('*') && next.network.any((h) => !hosts.contains(h));
+  final net =
+      !hosts.contains('*') && next.network.any((h) => !hosts.contains(h));
   final proc =
       !programs.contains('*') && next.process.any((x) => !programs.contains(x));
   final localIpc = next.ipc.any((x) => !ipc.contains(x));
@@ -223,13 +232,20 @@ Future<PluginPackage> fetchPluginFromFolder(
   String folder, {
   required String pluginsRoot,
 }) async {
+  final normalized = p.normalize(folder);
   final stage = p.join(
     pluginsRoot,
     '.staging-${DateTime.now().microsecondsSinceEpoch}',
   );
   try {
-    await _copyDir(folder, p.join(stage, 'plugin'));
-    return await _package(stage, stage, origin: '', source: folder);
+    await _copyDir(normalized, p.join(stage, 'plugin'));
+    return await _package(
+      stage,
+      stage,
+      origin: '',
+      source: normalized,
+      localSource: normalized,
+    );
   } catch (e) {
     try {
       await Directory(stage).delete(recursive: true);
@@ -239,22 +255,158 @@ Future<PluginPackage> fetchPluginFromFolder(
   }
 }
 
-/// 把 [pkg] 装到 `plugins/<id>/`。[replace] 是同一个插件现在的目录（更新时），
-/// 会先删掉。返回装好的目录。
+/// 从本地 .zip 安装：安全解压到暂存目录并走同一套确认流程。
+Future<PluginPackage> fetchPluginFromZip(
+  String zipPath, {
+  required String pluginsRoot,
+}) async {
+  final normalized = p.normalize(zipPath);
+  final file = File(normalized);
+  if (!await file.exists()) {
+    throw InstallError(L.pluginErrNotFoundUrl(normalized));
+  }
+  final length = await file.length();
+  if (length > _maxBytes) {
+    throw InstallError(L.pluginErrTooLarge);
+  }
+  final stage = p.join(
+    pluginsRoot,
+    '.staging-${DateTime.now().microsecondsSinceEpoch}',
+  );
+  await Directory(stage).create(recursive: true);
+  try {
+    final bytes = await file.readAsBytes();
+    await _unzip(bytes, stage);
+    return await _package(
+      stage,
+      stage,
+      origin: '',
+      source: p.basename(normalized),
+      isLocalZip: true,
+    );
+  } catch (e) {
+    try {
+      await Directory(stage).delete(recursive: true);
+    } catch (_) {}
+    if (e is InstallError) rethrow;
+    throw InstallError('$e');
+  }
+}
+
+/// 判断 [dir] 是否为符号链接目录（开发时直接软链到 `plugins/`）。
+bool isSymlinkPluginDir(String dir) {
+  try {
+    return FileSystemEntity.isLinkSync(dir);
+  } catch (_) {
+    return false;
+  }
+}
+
+/// 判断两个目录路径是否指向同一位置或互为父子目录（解析符号链接后）。
+bool pluginPathsOverlap(String a, String b) {
+  String resolve(String path) {
+    final norm = p.normalize(p.absolute(path));
+    try {
+      return Directory(norm).resolveSymbolicLinksSync();
+    } catch (_) {
+      return norm;
+    }
+  }
+
+  final ra = resolve(a);
+  final rb = resolve(b);
+  return p.equals(ra, rb) || p.isWithin(ra, rb) || p.isWithin(rb, ra);
+}
+
+/// 清理中断安装留下的 `.staging-*` 和 `.backup-*` 临时目录。
+Future<void> cleanupPluginTempDirs(String pluginsRoot) async {
+  final root = Directory(pluginsRoot);
+  if (!await root.exists()) return;
+  await for (final e in root.list(followLinks: false)) {
+    final name = p.basename(e.path);
+    if (!name.startsWith('.staging-') && !name.startsWith('.backup-')) {
+      continue;
+    }
+    try {
+      if (e is Link) {
+        await e.delete();
+      } else {
+        await e.delete(recursive: true);
+      }
+    } catch (_) {}
+  }
+}
+
+/// 原子安装 [pkg] 到 `plugins/<id>/`。已有目录会先移至 `.backup-<id>-<ts>`，
+/// 失败时自动回滚，成功后清理备份。返回装好的目录。
 Future<String> installPlugin(
   PluginPackage pkg, {
   required String pluginsRoot,
   String? replace,
 }) async {
-  final target = p.join(pluginsRoot, pkg.manifest.id);
-  for (final d in {?replace, target}) {
-    final dir = Directory(d);
-    if (await dir.exists()) await dir.delete(recursive: true);
+  final id = pkg.manifest.id;
+  final ts = DateTime.now().microsecondsSinceEpoch;
+  final target = p.join(pluginsRoot, id);
+  final normTarget = p.normalize(target);
+  final normReplace = replace == null ? null : p.normalize(replace);
+  final toBackup = [
+    target,
+    if (normReplace != null && !p.equals(normReplace, normTarget)) normReplace,
+  ];
+  final backups = <({String orig, String backup, bool isLink})>[];
+
+  Future<void> rollback() async {
+    try {
+      final t = FileSystemEntity.typeSync(target, followLinks: false);
+      if (t == FileSystemEntityType.link) {
+        await Link(target).delete();
+      } else if (t != FileSystemEntityType.notFound) {
+        await Directory(target).delete(recursive: true);
+      }
+    } catch (_) {}
+    for (final b in backups.reversed) {
+      try {
+        if (b.isLink) {
+          await Link(b.backup).rename(b.orig);
+        } else {
+          await Directory(b.backup).rename(b.orig);
+        }
+      } catch (_) {}
+    }
   }
+
   try {
-    await Directory(pkg.dir).rename(target);
-  } on FileSystemException {
-    await _copyDir(pkg.dir, target);
+    for (final orig in toBackup) {
+      final type = FileSystemEntity.typeSync(orig, followLinks: false);
+      if (type == FileSystemEntityType.notFound) continue;
+      final suffix = backups.isEmpty ? '' : '-${backups.length}';
+      final backup = p.join(pluginsRoot, '.backup-$id-$ts$suffix');
+      if (type == FileSystemEntityType.link) {
+        await Link(orig).rename(backup);
+        backups.add((orig: orig, backup: backup, isLink: true));
+      } else {
+        await Directory(orig).rename(backup);
+        backups.add((orig: orig, backup: backup, isLink: false));
+      }
+    }
+    try {
+      await Directory(pkg.dir).rename(target);
+    } on FileSystemException {
+      await _copyDir(pkg.dir, target);
+    }
+  } catch (_) {
+    await rollback();
+    rethrow;
+  }
+
+  for (final b in backups) {
+    try {
+      if (b.isLink) {
+        await Link(b.backup).delete();
+      } else {
+        await Directory(b.backup).delete(recursive: true);
+      }
+    } catch (_) {}
   }
   await pkg.discard();
   return target;
@@ -414,6 +566,8 @@ Future<PluginPackage> _package(
   String searchRoot, {
   required String origin,
   required String source,
+  String? localSource,
+  bool isLocalZip = false,
   String release = '',
   DateTime? published,
 }) async {
@@ -437,6 +591,8 @@ Future<PluginPackage> _package(
     ops: exportsOf(dir, m.main),
     origin: origin,
     source: source,
+    localSource: localSource,
+    isLocalZip: isLocalZip,
     release: release,
     published: published,
   );
@@ -576,6 +732,7 @@ Future<void> _unzip(Uint8List bytes, String dest) async {
     throw InstallError(L.pluginErrTooLarge);
   }
   for (final f in a.files) {
+    if (f.isSymbolicLink) continue;
     final name = p.posix.normalize(f.name.replaceAll('\\', '/'));
     if (name.startsWith('/') || name.split('/').contains('..')) continue;
     final path = _inside(dest, name);

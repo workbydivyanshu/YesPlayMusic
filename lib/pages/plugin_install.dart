@@ -17,17 +17,79 @@ import '../ui.dart';
 import 'common.dart';
 import 'plugin_ui.dart';
 
-/// 打开安装弹窗。给了 [link] 时直接去读它（更新插件）。
+/// 打开安装弹窗。给了 [link] 时直接去读它（更新插件）；给了 [package] 时直接停在第二步确认页（例如本地同步出现权限扩大）。
 void showInstallPlugin(
   BuildContext context, {
   String? link,
-  @visibleForTesting PluginPackage? package,
+  PluginPackage? package,
 }) {
   showPluginDialog(
     context,
     builder: (close) =>
         _InstallFlow(link: link, package: package, onClose: close),
   );
+}
+
+/// 一键同步本地目录安装的插件：无新增权限时直接升级，权限扩大或受 `minAppVersion` 限制时
+/// 打开确认弹窗，源目录丢失或不可读时提示重新选择。
+Future<bool> syncLocalPluginFlow(
+  BuildContext context,
+  String id,
+  String name, {
+  String? sourceDir,
+  VoidCallback? onBeforeDialog,
+  Future<String?> Function()? pickDirectory,
+}) async {
+  final app = context.appRead;
+  final l = context.l10n;
+  final overlay = context is StatefulElement && context.state is OverlayState
+      ? context.state as OverlayState
+      : Overlay.of(context, rootOverlay: true);
+  final root = overlay.context;
+  try {
+    final res = await app.syncLocalPlugin(id, sourceDir: sourceDir);
+    switch (res.status) {
+      case LocalSyncStatus.synced:
+        showToast(L.pluginSyncedToast(name));
+        return true;
+      case LocalSyncStatus.needsReview:
+        onBeforeDialog?.call();
+        if (root.mounted) {
+          showInstallPlugin(root, package: res.package);
+        } else {
+          await res.package?.discard();
+        }
+        return false;
+      case LocalSyncStatus.missingSource:
+        onBeforeDialog?.call();
+        if (!root.mounted) return false;
+        final ok = await confirmAction(
+          root,
+          icon: 'folder',
+          title: l.pluginLocalSourceMissingTitle,
+          message: l.pluginLocalSourceMissingMessage,
+          action: l.pluginChooseFolder,
+        );
+        if (!ok || !root.mounted) return false;
+        final picked =
+            await (pickDirectory?.call() ??
+                getDirectoryPath(confirmButtonText: l.actionSelect));
+        if (picked == null || !root.mounted) return false;
+        return await syncLocalPluginFlow(
+          root,
+          id,
+          name,
+          sourceDir: picked,
+          pickDirectory: pickDirectory,
+        );
+    }
+  } on InstallError catch (e) {
+    showToast(e.message);
+    return false;
+  } catch (e) {
+    showToast(L.pluginInstallFailed('$e'));
+    return false;
+  }
 }
 
 class _InstallFlow extends StatefulWidget {
@@ -103,6 +165,18 @@ class _InstallFlowState extends State<_InstallFlow> {
     );
     if (dir == null || !mounted) return;
     _load(() => app.fetchPluginFolder(dir));
+  }
+
+  Future<void> _pickZip() async {
+    final app = context.appRead;
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'ZIP', extensions: ['zip']),
+      ],
+      confirmButtonText: context.l10n.actionSelect,
+    );
+    if (file == null || !mounted) return;
+    _load(() => app.fetchPluginZip(file.path));
   }
 
   Future<void> _back() async {
@@ -267,16 +341,30 @@ class _InstallFlowState extends State<_InstallFlow> {
             ],
           ),
           const SizedBox(height: 20),
-          Center(
-            child: Tap(
-              onTap: _busy ? null : _pickFolder,
-              builder: (_, h, _) => tx(
-                l.pluginInstallFromLocal,
-                13,
-                w: w500,
-                c: h ? P.ink : P.muted,
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 20,
+            runSpacing: 8,
+            children: [
+              Tap(
+                onTap: _busy ? null : _pickFolder,
+                builder: (_, h, _) => tx(
+                  l.pluginInstallFromLocal,
+                  13,
+                  w: w500,
+                  c: h ? P.ink : P.muted,
+                ),
               ),
-            ),
+              Tap(
+                onTap: _busy ? null : _pickZip,
+                builder: (_, h, _) => tx(
+                  l.pluginInstallFromZip,
+                  13,
+                  w: w500,
+                  c: h ? P.ink : P.muted,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -298,7 +386,7 @@ class _InstallFlowState extends State<_InstallFlow> {
         ? 'Release ${pkg.release}'
               '${pkg.published == null ? '' : l.pluginPublishedAgo(_ago(pkg.published!, l))}'
         : pkg.origin.isEmpty
-        ? l.pluginLocalFolder
+        ? (pkg.isLocalZip ? l.pluginLocalZip : l.pluginLocalFolder)
         : pkg.source.startsWith('github.com/')
         ? l.pluginLatestCode
         : '';
@@ -331,7 +419,10 @@ class _InstallFlowState extends State<_InstallFlow> {
                   Container(
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: squircle(22, color: P.dark ? wa(0.08) : ba(0.05)),
+                    decoration: squircle(
+                      22,
+                      color: P.dark ? wa(0.08) : ba(0.05),
+                    ),
                     child: Row(
                       children: [
                         Ico(
@@ -502,10 +593,14 @@ class _InstallFlowState extends State<_InstallFlow> {
             children: [
               Expanded(
                 child: Btn(
-                  label: widget.link == null ? l.actionBack : l.actionCancel,
+                  label: (widget.link == null && widget.package == null)
+                      ? l.actionBack
+                      : l.actionCancel,
                   size: BtnSize.l,
                   expand: true,
-                  onTap: widget.link == null ? _back : widget.onClose,
+                  onTap: (widget.link == null && widget.package == null)
+                      ? _back
+                      : widget.onClose,
                 ),
               ),
               const SizedBox(width: 8),

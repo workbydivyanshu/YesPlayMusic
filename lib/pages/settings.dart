@@ -2423,6 +2423,13 @@ class _RunningCard extends StatelessWidget {
           ],
           [
             MenuItem('pause', l.pluginDisable, onTap: disable),
+            if (!app.isSymlinkPlugin(s.id) &&
+                app.pluginLocalSources.containsKey(s.id))
+              MenuItem(
+                'refresh',
+                l.pluginSyncLocal,
+                onTap: () => syncLocalPluginFlow(context, s.id, name),
+              ),
             MenuItem(
               'download',
               l.pluginCheckUpdate,
@@ -2511,6 +2518,13 @@ class _DisabledCard extends StatelessWidget {
       menu: () => MenuSpec(
         groups: [
           [
+            if (!app.isSymlinkPlugin(mf.id) &&
+                app.pluginLocalSources.containsKey(mf.id))
+              MenuItem(
+                'refresh',
+                l.pluginSyncLocal,
+                onTap: () => syncLocalPluginFlow(context, mf.id, name),
+              ),
             MenuItem(
               'download',
               l.pluginCheckUpdate,

@@ -806,7 +806,10 @@ void _openActionDialog(
       ),
     ),
   );
-  Overlay.of(context, rootOverlay: true).insert(self);
+  final overlay = context is StatefulElement && context.state is OverlayState
+      ? context.state as OverlayState
+      : Overlay.of(context, rootOverlay: true);
+  overlay.insert(self);
 }
 
 /// 确认弹窗：确定返回 true，取消（按钮、Esc、点外面）返回 false。
