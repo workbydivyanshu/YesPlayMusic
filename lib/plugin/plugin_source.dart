@@ -210,7 +210,7 @@ class PluginSource extends Source {
     Op.removeFromPlaylist, Op.movePlaylistTrack, Op.lyrics, Op.stream,
     Op.similar, Op.station, Op.dislike, Op.trackMenu, Op.menuAction,
     Op.comments, Op.postComment, Op.likeComment,
-    Op.nowPlaying, Op.scrobble, Op.playback,
+    Op.nowPlaying, Op.scrobble, Op.playback, Op.lyricsChanged,
   };
 
   @override
@@ -671,6 +671,10 @@ class PluginSource extends Source {
     'playing': playing,
     'position': positionMs,
   });
+
+  @override
+  Future<void> lyricsChanged(Map<String, Object?> snapshot) =>
+      invoke(Op.lyricsChanged, snapshot);
 
   @override
   Future<void> played(Track track) async {

@@ -80,6 +80,10 @@ abstract final class Op {
   /// 播放状态变化（换歌、播放/暂停、拖动、停止），比如用来显示 Discord 状态。
   /// 和 scrobbling 一样发给所有导出了它的插件。
   static const playback = 'playback';
+
+  /// 当前歌曲的歌词加载完成或发生变化；仅发送给导出了它且声明了
+  /// `permissions.player` 包含 `lyrics` 的插件。
+  static const lyricsChanged = 'lyricsChanged';
 }
 
 /// 一个音乐源。子类只覆盖自己支持的方法，并在 [ops] 里列出它们。
@@ -237,6 +241,10 @@ abstract class Source {
     required bool playing,
     required int positionMs,
   }) async => _no(Op.playback);
+
+  /// 当前歌词快照发生变化；[snapshot] 形状与插件运行时的 `host.player.lyrics()` 相同。
+  Future<void> lyricsChanged(Map<String, Object?> snapshot) async =>
+      _no(Op.lyricsChanged);
 
   /// [quality] is one of `standard`, `high`, or `lossless`; the source returns
   /// the closest one it has.

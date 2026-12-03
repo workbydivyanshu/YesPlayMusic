@@ -14,6 +14,7 @@
 // permissions.process 是 host.spawn 能启动的程序（见 process.dart）；true 等于 ["*"]。
 // 用户还要在设置里允许这个插件运行程序。
 // permissions.ipc 是 host.ipc 能连接的本机通道（见 ipc.dart），如 "discord-ipc-*"。
+// permissions.player 是只读播放器 API 权限："state" 和/或 "lyrics"。
 
 import 'dart:convert';
 
@@ -30,6 +31,7 @@ class PluginManifest {
     this.network = const [],
     this.process = const [],
     this.ipc = const [],
+    this.player = const [],
     this.description = '',
     this.author = '',
     this.icon = '',
@@ -40,7 +42,7 @@ class PluginManifest {
   final SourceInfo info;
   String get id => info.id;
   final String main, minAppVersion;
-  final List<String> network, process, ipc;
+  final List<String> network, process, ipc, player;
 
   /// 一两句介绍和作者，显示在插件卡片上；都可以不写。
   final String description, author;
@@ -105,6 +107,22 @@ class PluginManifest {
               if (x is String) x,
           ]
         : const [];
+    List<String> player(Object? v) {
+      if (v == null) return const [];
+      const valid = {'state', 'lyrics'};
+      if (v is! List) {
+        throw FormatException(L.pluginErrManifestPlayer('$v'));
+      }
+      final out = <String>[];
+      for (final x in v) {
+        if (x is! String || !valid.contains(x)) {
+          throw FormatException(L.pluginErrManifestPlayer('$x'));
+        }
+        if (!out.contains(x)) out.add(x);
+      }
+      return out;
+    }
+
     return PluginManifest(
       info: info,
       main: p.normalize(main),
@@ -116,6 +134,7 @@ class PluginManifest {
           ? const ['*']
           : strings(perms['process']),
       ipc: strings(perms['ipc']),
+      player: player(perms['player']),
       description: j['description'] is String
           ? (j['description'] as String).trim()
           : '',

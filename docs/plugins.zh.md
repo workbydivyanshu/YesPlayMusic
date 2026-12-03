@@ -144,6 +144,8 @@ export async function stream({ id }) {
 | `playback` | | `stream`（默认）：应用自己播放 `stream` 给的地址。`remote`：在别处播放，应用只做遥控（预留）。 |
 | `permissions.network` | | `fetch` 能访问的主机，见下表。不写就不能联网。 |
 | `permissions.process` | | `host.spawn` 能启动的程序，见 [host.spawn](#hostspawncommand-args)。`true` 等于 `["*"]`。 |
+| `permissions.ipc` | | `host.ipc.connect` 能连接的本机通道，例如 `"discord-ipc-*"`。 |
+| `permissions.player` | | 只读播放器访问权限，支持 `"state"`（当前歌曲、播放/暂停和进度）和 `"lyrics"`（当前歌词与 `lyricsChanged` 事件）。未知值会使清单无效。 |
 | `settings` | | 插件卡片上点「设置」打开的弹窗里显示的设置项。值始终是字符串（`boolean` 是 `"true"` / `""`）。`type` 可以是 `text`（默认）、`password`、`boolean`、`select`。`help` 是说明，`link` 是一个「去获取」链接。 |
 | `navigation` | | 侧边栏条目：`{ "builtin": "home" \| "liked" \| "savedAlbums" \| "stations" \| "shows" }`，或 `{ "title", "page", "icon" }` 打开插件的 `browse(page)`。 |
 
@@ -196,6 +198,8 @@ export async function stream({ id }) {
 | `host.signInPrompt({ qr, text })` | 在应用的登录弹窗里显示二维码（`qr` 是要编码的内容）和一句说明。在 `signIn` 里反复调用来更新状态（比如「已扫码，请在手机上确认」）。 |
 | `host.webSignIn({ url, cookiesOf, until, userAgent })` | 在一个独立的小浏览器窗口里打开服务自己的登录页。等 `until` 里列的 Cookie 都出现后关窗，返回 `{ cookie }`（访问 `cookiesOf` 时会带的 `Cookie` 请求头）。`cookiesOf` 必须在 `permissions.network` 里。窗口用不落盘的独立存储。用户关掉窗口时抛错。目前只有 macOS 支持，其他系统会抛错，请准备二维码或手动填 Cookie 的方案。 |
 | `host.spawn(command, args)` | 见下文。 |
+| `host.player.current()` | 只读当前播放状态快照，见下文；需要 `permissions.player` 包含 `"state"`。 |
+| `host.player.lyrics()` | 只读当前歌词快照，见下文；需要 `permissions.player` 包含 `"lyrics"`。 |
 
 ### host.spawn(command, args)
 
@@ -216,6 +220,92 @@ export async function stream({ id }) {
 | `kill()` | 结束进程。 |
 
 子进程继承系统代理（`HTTPS_PROXY` 等）。插件停止时，它启动的程序会一起结束。同时最多 16 个。
+
+### `host.player.current()` 和 `host.player.lyrics()`
+
+这两个只读快照接口面向将播放状态转发给其他本地应用的桥接插件；它们**不提供**桌面悬浮窗、界面挂载或播放控制能力（没有 `playPause`、`next` 或 `seek` 宿主 API）。
+
+`host.player.current()` 需要 `permissions.player` 包含 `"state"`，返回 Promise，值形如：
+
+```js
+{
+  track: {
+    source: "netease",
+    id: "123",
+    name: "Song",
+    artists: [{ id: "a", name: "Artist" }],
+    album: { id: "al", name: "Album", imageUrl: "https://example.com/cover.jpg" },
+    duration: 213000,
+    url: "https://example.com/track/123"
+  },
+  playing: true,
+  position: 62340,
+  duration: 213000,
+  updatedAt: 1795952400000
+}
+```
+
+什么都没在放时 `track` 是 `null`。`position` 和 `duration` 都是整数毫秒；时长未知时省略 `duration`。`updatedAt` 是组装快照时的 Unix epoch 毫秒。这里刻意不提供高频进度流；`playing` 为 true 时，外部应用可以用 `position + (now - updatedAt)` 估算当前进度。
+
+`host.player.lyrics()` 需要 `permissions.player` 包含 `"lyrics"`，返回 Promise，值形如：
+
+```js
+{
+  track: { /* 同一个公开 Track 形状，或 null */ },
+  loading: false,
+  lyrics: {
+    lrc: "[00:12.00]第一句\n[00:15.50]第二句",
+    translation: "[00:12.00]translation",
+    lines: [
+      {
+        start: 12000,
+        end: 15500,
+        text: "第一句",
+        translation: "translation",
+        words: [{ start: 12000, end: 12400, text: "第" }]
+      }
+    ]
+  }
+}
+```
+
+什么都没在放时 `track` 是 `null`；什么都没在放、加载失败或没有歌词时 `lyrics` 是 `null`。只有应用还在抓取当前歌曲歌词时 `loading` 才是 true；该 API 不会等待抓取结束。返回内容仅包含公开歌曲和歌词数据，不含队列、设置、Cookie、凭据、插件存储或内部对象。
+
+桥接插件可通过已获准的本地通道（`permissions.ipc`）转发 newline-delimited JSON：
+
+```json
+{
+  "permissions": {
+    "player": ["state", "lyrics"],
+    "ipc": ["example-lyrics"]
+  }
+}
+```
+
+```js
+const encoder = new TextEncoder();
+let conn;
+
+async function send(type, payload) {
+  try {
+    conn ??= await host.ipc.connect("example-lyrics");
+    await conn.write(encoder.encode(JSON.stringify({ type, ...payload }) + "\n"));
+  } catch (e) {
+    try { conn?.close(); } catch {}
+    conn = null;
+  }
+}
+
+setTimeout(async () => send("lyrics", await host.player.lyrics()), 0);
+
+export async function lyricsChanged(snapshot) {
+  await send("lyrics", snapshot);
+}
+
+export async function playback() {
+  await send("state", await host.player.current());
+}
+```
 
 ## 导出的函数
 
@@ -281,6 +371,7 @@ export async function stream({ id }) {
 | `similar` | `{ id }` | `Track[]` | 正在播放页的「相似歌曲」。 |
 | `station` | `{ id, seed }` | `TrackPage` | 电台的下一批歌。`id` 来自 `Mode.station` 或 `menuAction`；`seed` 是接着哪首歌放，可以为空。 |
 | `dislike` | `{ id, station }` | | 不喜欢这首歌（以后少推荐）。 |
+| `lyricsChanged` | `{ track, loading, lyrics }` | | 当前歌曲歌词加载结束（成功、为空或失败）或清空队列时触发；形状同 `host.player.lyrics()`。需要插件导出它且 `permissions.player` 包含 `"lyrics"`。 |
 
 ### 评论
 

@@ -732,6 +732,8 @@ class AppState extends ChangeNotifier {
       'webSignIn' => webSignIn(args),
       'signInPrompt' => _signInPrompted(plugin, args),
       'cache.invalidate' => _pluginCacheInvalidate(plugin, args),
+      'player.current' => _playerAsk(plugin, 'state'),
+      'player.lyrics' => _playerAsk(plugin, 'lyrics'),
       _ => throw StateError('$op is not available'),
     };
     // 插件跟应用界面语言走（host.language()、host.t() 和插件报错文案）
@@ -2675,12 +2677,116 @@ class AppState extends ChangeNotifier {
     });
   }
 
-  void _broadcast(String op, Future<void> Function(Source s) call) {
+  void _broadcast(
+    String op,
+    Future<void> Function(Source s) call, {
+    bool Function(Source s)? allowed,
+  }) {
     for (final s in sources.all.toList()) {
-      if (!s.can(op)) continue;
+      if (!s.can(op) || (allowed != null && !allowed(s))) continue;
       // 上报失败不用打扰用户；插件自己会重试和离线补发
       call(s).catchError((Object e) => debugPrint('$op ${s.id}: $e'));
     }
+  }
+
+  /// 只读播放状态（供 `host.player.current()` 使用），时间单位为毫秒；
+  /// 接收方可在 `playing` 为 true 时用 `updatedAt` 推算当前位置。
+  Map<String, Object?> playerStateSnapshot() {
+    final ref = track.ref;
+    final durationMs = ref == null
+        ? 0
+        : ref.duration > 0
+        ? ref.duration
+        : _msFromSeconds(playbackDuration);
+    return {
+      'track': ref?.toJson(),
+      'playing': ref != null && playing,
+      'position': ref == null ? 0 : _msFromSeconds(position),
+      if (durationMs > 0) 'duration': durationMs,
+      'updatedAt': DateTime.now().millisecondsSinceEpoch,
+    };
+  }
+
+  static int _msFromSeconds(double seconds) =>
+      seconds.isFinite && seconds > 0 ? (seconds * 1000).round() : 0;
+
+  /// 只读当前歌词快照（供 `host.player.lyrics()` 和 `lyricsChanged` 使用）。
+  Map<String, Object?> playerLyricsSnapshot() {
+    final ref = track.ref;
+    final key = track.key;
+    final active = ref != null && _lyricsKey == key;
+    final raw = active ? _lyricsRaw : null;
+    final Map<String, Object?>? lyrics = !active
+        ? null
+        : raw != null
+        ? _lyricsSnapshot(raw)
+        : lyricLines.isNotEmpty
+        ? _synthesizedLyricsSnapshot(lyricLines)
+        : null;
+    return {
+      'track': ref?.toJson(),
+      'loading': ref != null && lyricsLoading,
+      'lyrics': lyrics,
+    };
+  }
+
+  static Map<String, Object?>? _lyricsSnapshot(m.Lyrics lyrics) {
+    final lines = lrc.lyricLines(lyrics);
+    final out = <String, Object?>{
+      if (lyrics.lrc.isNotEmpty) 'lrc': lyrics.lrc,
+      if (lyrics.translation.isNotEmpty) 'translation': lyrics.translation,
+      if (lines.isNotEmpty)
+        'lines': [for (final line in lines) _lyricLineSnapshot(line)],
+    };
+    return out.isEmpty ? null : out;
+  }
+
+  static Map<String, Object?> _synthesizedLyricsSnapshot(
+    List<LyricLine> lines,
+  ) => {
+    'lines': [
+      for (final line in lines)
+        {
+          'start': line.start,
+          if (line.clearAt != null && line.clearAt! > 0) 'end': line.clearAt,
+          if (line.text.isNotEmpty) 'text': line.text,
+          if (line.trans.isNotEmpty) 'translation': line.trans,
+        },
+    ],
+  };
+
+  static Map<String, Object?> _lyricLineSnapshot(m.LyricLine line) => {
+    'start': line.start,
+    if (line.end > 0) 'end': line.end,
+    if (line.text.isNotEmpty) 'text': line.text,
+    if (line.translation.isNotEmpty) 'translation': line.translation,
+    if (line.words.isNotEmpty)
+      'words': [
+        for (final word in line.words)
+          {
+            'start': word.start,
+            if (word.end > 0) 'end': word.end,
+            'text': word.text,
+          },
+      ],
+  };
+
+  Future<Object?> _playerAsk(PluginSource plugin, String permission) async {
+    if (!plugin.manifest.player.contains(permission)) {
+      throw StateError('missing player permission "$permission"');
+    }
+    return permission == 'state'
+        ? playerStateSnapshot()
+        : playerLyricsSnapshot();
+  }
+
+  void _broadcastLyricsChanged() {
+    final snapshot = playerLyricsSnapshot();
+    _broadcast(
+      Op.lyricsChanged,
+      (s) => s.lyricsChanged(snapshot),
+      allowed: (s) => s is PluginSource && s.manifest.player.contains('lyrics'),
+    );
   }
 
   PlaybackEngine _makeEngine() {
@@ -3672,8 +3778,13 @@ class AppState extends ChangeNotifier {
     queueFrom = '';
     _queueName = '';
     _unshuffled = null;
+    _lyrics = const [];
+    _lyricsRaw = null;
+    _lyricsKey = null;
+    _lyricsRequests.clear();
     _stopEngine();
     _playbackSoon();
+    _broadcastLyricsChanged();
     // 不然下次启动又恢复成清空前的队列
     _playerSave?.cancel();
     _playerStateDirty = false;
@@ -4431,7 +4542,10 @@ class AppState extends ChangeNotifier {
 
   // ───── 歌词 ─────
   List<LyricLine> _lyrics = const [];
+  m.Lyrics? _lyricsRaw;
   String? _lyricsKey;
+  final Map<String, int> _lyricsRequests = {};
+  int _lyricsRequestSerial = 0;
 
   /// 多来源歌词引擎（Apple Music / Lrc.Red / BetterLyrics / Kugou / LRCLIB / Musixmatch）。
   final lr.LyricsRepository _lyricsRepo = lr.LyricsRepository();
@@ -4509,8 +4623,10 @@ class AppState extends ChangeNotifier {
     if (src == null || !src.can(Op.lyrics)) return false;
     final cached = peekData(DataReq.lyrics(ref.source, ref.id));
     if (cached == null) return false;
+    _lyricsRaw = cached;
     _lyrics = _parseLyrics(cached);
     _lyricsKey = t.key;
+    _broadcastLyricsChanged();
     return true;
   }
 
@@ -4642,75 +4758,87 @@ class AppState extends ChangeNotifier {
     bool current() =>
         track.key == t.key &&
         (ref.source != 'local' || identical(sources[ref.source], src));
+    final request = ++_lyricsRequestSerial;
+    _lyricsRequests[t.key] = request;
+    bool currentRequest() => current() && _lyricsRequests[t.key] == request;
+    m.Lyrics? sourceLyrics;
     try {
-      final l = src == null || !src.can(Op.lyrics)
-          ? const m.Lyrics()
-          : await getData(DataReq.lyrics(ref.source, ref.id));
-      if (!current()) return;
-      _lyrics = _parseLyrics(l);
-      _lyricsKey = t.key;
-      if (_lyrics.isNotEmpty) {
-        _lyricsSourceLabel = ref.source == 'local' ? 'Local (.lrc)' : '';
-        _lyricsWordSynced = false;
-        _plainLyrics = '';
-        notifyListeners();
+      try {
+        final l = src == null || !src.can(Op.lyrics)
+            ? const m.Lyrics()
+            : await getData(DataReq.lyrics(ref.source, ref.id));
+        if (!currentRequest()) return;
+        sourceLyrics = l;
+        final parsed = _parseLyrics(l);
+        if (parsed.isNotEmpty) {
+          _lyricsSourceLabel = ref.source == 'local' ? 'Local (.lrc)' : '';
+          _lyricsWordSynced = false;
+          _plainLyrics = '';
+          _settleLyrics(t, l, parsed: parsed);
+          return;
+        }
+      } catch (_) {
+        if (!currentRequest()) return;
+        sourceLyrics = null;
+        // 源取歌词失败：继续走多来源引擎
+      }
+      // 源没有歌词：走多来源在线引擎（本地曲目也会匹配在线歌词）。
+      // 测试环境下跳过网络，避免拖慢/卡住测试。
+      if (Platform.environment['FLUTTER_TEST'] == 'true') {
+        if (currentRequest()) _settleLyrics(t, sourceLyrics);
         return;
       }
-    } catch (_) {
-      // 源取歌词失败：继续走多来源引擎
-    }
-    // 源没有歌词：走多来源在线引擎（本地曲目也会匹配在线歌词）。
-    // 测试环境下跳过网络，避免拖慢/卡住测试。
-    if (Platform.environment['FLUTTER_TEST'] == 'true') {
-      if (track.key == t.key && _lyricsKey != t.key) {
-        _lyrics = const [];
-        _lyricsKey = t.key;
-        notifyListeners();
+      try {
+        final title = _lyricsManualTitle.isNotEmpty
+            ? _lyricsManualTitle
+            : t.title;
+        final artist = _lyricsManualArtist.isNotEmpty
+            ? _lyricsManualArtist
+            : t.artist;
+        final result = await _lyricsRepo
+            .getLyrics(
+              title: title,
+              artist: artist,
+              album: t.album,
+              durationSeconds: t.seconds,
+              filePath: ref.source == 'local' ? ref.id : null,
+              preferredProviderId: _lyricsExcludes.isEmpty ? 'auto' : 'auto',
+              excludeProviderIds: _lyricsExcludes,
+              onPartialResult: (partial) {
+                if (!currentRequest()) return;
+                final converted = _convertLyricsResult(partial);
+                if (converted.isNotEmpty) {
+                  _lyricsRaw = null;
+                  _lyrics = converted;
+                  _lyricsKey = t.key;
+                  notifyListeners();
+                }
+              },
+            )
+            .timeout(
+              const Duration(seconds: 15),
+              onTimeout: () => const lm.LyricsResult.empty(),
+            );
+        if (!currentRequest()) return;
+        final converted = _convertLyricsResult(result);
+        _settleLyrics(t, null, parsed: converted);
+      } catch (_) {
+        if (currentRequest()) _settleLyrics(t, sourceLyrics);
       }
-      return;
-    }
-    try {
-      final title = _lyricsManualTitle.isNotEmpty
-          ? _lyricsManualTitle
-          : t.title;
-      final artist = _lyricsManualArtist.isNotEmpty
-          ? _lyricsManualArtist
-          : t.artist;
-      final result = await _lyricsRepo
-          .getLyrics(
-            title: title,
-            artist: artist,
-            album: t.album,
-            durationSeconds: t.seconds,
-            filePath: ref.source == 'local' ? ref.id : null,
-            preferredProviderId: _lyricsExcludes.isEmpty ? 'auto' : 'auto',
-            excludeProviderIds: _lyricsExcludes,
-            onPartialResult: (partial) {
-              if (track.key != t.key) return;
-              final converted = _convertLyricsResult(partial);
-              if (converted.isNotEmpty) {
-                _lyrics = converted;
-                _lyricsKey = t.key;
-                notifyListeners();
-              }
-            },
-          )
-          .timeout(
-            const Duration(seconds: 15),
-            onTimeout: () => const lm.LyricsResult.empty(),
-          );
-      if (track.key != t.key) return;
-      final converted = _convertLyricsResult(result);
-      _lyrics = converted;
-      _lyricsKey = t.key;
-      notifyListeners();
-    } catch (_) {
-      if (track.key == t.key && _lyricsKey != t.key) {
-        _lyrics = const [];
-        _lyricsKey = t.key;
-        notifyListeners();
+    } finally {
+      if (_lyricsRequests[t.key] == request) {
+        _lyricsRequests.remove(t.key);
       }
     }
+  }
+
+  /// 标记当前歌曲歌词请求已完成，并向获准的桥接插件发送一次 `lyricsChanged` 快照。
+  void _settleLyrics(Track t, m.Lyrics? lyrics, {List<LyricLine>? parsed}) {
+    _lyricsRaw = lyrics;
+    _lyrics = parsed ?? (lyrics == null ? const [] : _parseLyrics(lyrics));
+    _lyricsKey = t.key;
+    _broadcastLyricsChanged();
+    notifyListeners();
   }
 
   double get effectiveVolume => muted ? 0 : volume;

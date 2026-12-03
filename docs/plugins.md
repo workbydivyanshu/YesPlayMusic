@@ -149,6 +149,8 @@ Plugin data directory contents:
 | `playback` | No | `stream` (default, audio played by app) or `remote` (remote playback control). |
 | `permissions.network` | No | Allowed network hosts for `fetch`. |
 | `permissions.process` | No | Allowed host executable names/paths for `host.spawn`. `true` equals `["*"]`. |
+| `permissions.ipc` | No | Local channels `host.ipc.connect` may access (e.g., `"discord-ipc-*"`). |
+| `permissions.player` | No | Read-only player access. Supported values are `"state"` (current track, play/pause, and position) and `"lyrics"` (current lyrics and the `lyricsChanged` event). Unknown values make the manifest invalid. |
 | `settings` | No | Configurable parameters shown in plugin settings modal. Values are stored as strings. Supported types: `text` (default), `password`, `boolean`, `select`. |
 | `navigation` | No | Sidebar entries: `{ "builtin": "home" \| "liked" \| "savedAlbums" \| "stations" \| "shows" }` or `{ "title", "page", "icon" }` pointing to `browse(page)`. |
 | `searchKinds` | No | Search categories the plugin supports: any of `tracks`, `albums`, `artists`, `playlists`. When omitted, they are inferred from the exported functions (`tracks` always; `album` / `artist` / `playlist` add the matching category). Unsupported categories hide their tab on the search page. |
@@ -206,6 +208,8 @@ HTTP redirects to undeclared hosts are blocked.
 | `host.signInPrompt({ qr, text })` | Displays QR code or instructions inside app login dialog. |
 | `host.webSignIn({ url, cookiesOf, until, userAgent })` | Opens isolated ephemeral webview dialog; captures specified cookies upon matching `until` condition (macOS only). |
 | `host.spawn(command, args)` | Launches allowed local executable. |
+| `host.player.current()` | Read-only current playback snapshot; see below. Requires `permissions.player` to contain `"state"`. |
+| `host.player.lyrics()` | Read-only current lyrics snapshot; see below. Requires `permissions.player` to contain `"lyrics"`. |
 
 ### Process Execution (`host.spawn`)
 
@@ -220,6 +224,92 @@ Returns process handle:
 - `wait()`: Awaits process exit (returns exit code).
 - `errorOutput()`: Captured stderr output.
 - `kill()`: Terminates process.
+
+### `host.player.current()` and `host.player.lyrics()`
+
+These two read-only snapshot APIs are for bridge plugins that forward state to another local app; they do **not** provide desktop windows, overlay UI, arbitrary plugin UI, or playback control (there is no `playPause`, `next`, or `seek` host API).
+
+`host.player.current()` requires `"state"` in `permissions.player` and returns a Promise like:
+
+```js
+{
+  track: {
+    source: "netease",
+    id: "123",
+    name: "Song",
+    artists: [{ id: "a", name: "Artist" }],
+    album: { id: "al", name: "Album", imageUrl: "https://example.com/cover.jpg" },
+    duration: 213000,
+    url: "https://example.com/track/123"
+  },
+  playing: true,
+  position: 62340,
+  duration: 213000,
+  updatedAt: 1795952400000
+}
+```
+
+`track` is the public `Track` JSON shape, or `null` when nothing is playing. `position` and `duration` are integer milliseconds (`duration` is omitted when unknown). `updatedAt` is the Unix epoch time in milliseconds when the snapshot was assembled. There is no high-frequency position stream; while `playing` is true, an external app can estimate the current position as `position + (now - updatedAt)`.
+
+`host.player.lyrics()` requires `"lyrics"` in `permissions.player` and returns a Promise like:
+
+```js
+{
+  track: { /* same public Track shape, or null */ },
+  loading: false,
+  lyrics: {
+    lrc: "[00:12.00]Line 1\n[00:15.50]Line 2",
+    translation: "[00:12.00]Translation",
+    lines: [
+      {
+        start: 12000,
+        end: 15500,
+        text: "Line 1",
+        translation: "Translation",
+        words: [{ start: 12000, end: 12400, text: "Line" }]
+      }
+    ]
+  }
+}
+```
+
+`track` is `null` when nothing is playing; `lyrics` is `null` when nothing is playing, lyrics loading failed, or the track has no lyrics. `loading` is `true` only while the host is still fetching the current track's lyrics; the API does not wait for that fetch. Payloads contain only public track and lyric data — never queue contents, settings, cookies, credentials, plugin storage, or internal objects.
+
+A bridge plugin can forward newline-delimited JSON over an allowed local IPC channel (`permissions.ipc`):
+
+```json
+{
+  "permissions": {
+    "player": ["state", "lyrics"],
+    "ipc": ["example-lyrics"]
+  }
+}
+```
+
+```js
+const encoder = new TextEncoder();
+let conn;
+
+async function send(type, payload) {
+  try {
+    conn ??= await host.ipc.connect("example-lyrics");
+    await conn.write(encoder.encode(JSON.stringify({ type, ...payload }) + "\n"));
+  } catch (e) {
+    try { conn?.close(); } catch {}
+    conn = null;
+  }
+}
+
+setTimeout(async () => send("lyrics", await host.player.lyrics()), 0);
+
+export async function lyricsChanged(snapshot) {
+  await send("lyrics", snapshot);
+}
+
+export async function playback() {
+  await send("state", await host.player.current());
+}
+```
 
 ---
 
@@ -260,6 +350,12 @@ Plugins export functions via standard ES module `export`. Functions receive a pa
 - `similar({ id })`: Returns related recommendations for Now Playing page.
 - `station({ id, seed })`: Fetches subsequent batch of tracks for radio station.
 - `dislike({ id, station })`: Marks track as disliked.
+
+### Playback Events (All Sources)
+- `nowPlaying({ track })`: Called when a track starts playing regardless of source.
+- `scrobble({ track, startedAt, played })`: Called once half the track or four minutes has actually played (tracks under 30s excluded).
+- `playback({ track, playing, position })`: Debounced playback state updates (`track` is `null` when stopped). Does not require `permissions.player`.
+- `lyricsChanged(snapshot)`: Called once per lyrics load settlement or track/clear change with the same `{ track, loading, lyrics }` shape as `host.player.lyrics()`. Requires exporting `lyricsChanged` and `"lyrics"` in `permissions.player`.
 
 ---
 

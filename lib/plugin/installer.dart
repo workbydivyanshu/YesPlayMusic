@@ -151,18 +151,20 @@ String originLabel(String origin) {
   return u == null || u.host.isEmpty ? origin : '${u.host}${u.path}';
 }
 
-/// [next] 是否要了 [current] 没有的权限：新的网络主机、程序或本机通道。这样的
+/// [next] 是否要了 [current] 没有的权限：新的网络主机、程序、本机通道或播放器权限。这样的
 /// 更新必须用户确认，所以永远不会自动安装。
 bool permissionsGrow(PluginManifest current, PluginManifest next) {
   final hosts = current.network.toSet(),
       programs = current.process.toSet(),
-      ipc = current.ipc.toSet();
+      ipc = current.ipc.toSet(),
+      player = current.player.toSet();
   final net =
       !hosts.contains('*') && next.network.any((h) => !hosts.contains(h));
   final proc =
       !programs.contains('*') && next.process.any((x) => !programs.contains(x));
   final localIpc = next.ipc.any((x) => !ipc.contains(x));
-  return net || proc || localIpc;
+  final playerAccess = next.player.any((x) => !player.contains(x));
+  return net || proc || localIpc || playerAccess;
 }
 
 const _maxBytes = 50 * 1024 * 1024;
