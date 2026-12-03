@@ -40,6 +40,7 @@ import 'plugin/installer.dart';
 import 'plugin/locale.dart';
 import 'plugin/manifest.dart';
 import 'plugin/plugin_source.dart';
+import 'plugin/ui_controller.dart';
 import 'shortcut_config.dart';
 import 'system.dart';
 import 'theme.dart';
@@ -638,6 +639,16 @@ class AppState extends ChangeNotifier {
     s.onTrace = pluginDiagnostics(s.dir).call;
   }
 
+  /// Serialized UI requested by plugins (host.ui). Owned here so plugin
+  /// lifecycle cleanup and the Shell dialog layer share the same state.
+  final pluginUi = PluginUiController();
+
+  void _closePluginUiForId(String id) {
+    for (final s in plugins) {
+      if (s.id == id) pluginUi.closePlugin(s);
+    }
+  }
+
   /// 设置里选的源，插件还没加载完时也有。
   String get chosenSource => _sourceId;
 
@@ -716,6 +727,7 @@ class AppState extends ChangeNotifier {
   static String pluginsDir() => p.join(supportDir(), 'plugins');
 
   PluginAsk? _pluginAsk;
+  PluginClosing? _pluginClosing;
 
   /// （重新）加载插件目录里的所有插件。
   Future<void> loadPlugins() async {
@@ -728,12 +740,16 @@ class AppState extends ChangeNotifier {
     if (!pluginsLoaded) {
       await cleanupPluginTempDirs(pluginsDir());
     }
+    PluginSource.onClosing = _pluginClosing = (plugin) =>
+        pluginUi.closePlugin(plugin);
     PluginSource.onAsk = _pluginAsk = (plugin, op, args) => switch (op) {
       'webSignIn' => webSignIn(args),
       'signInPrompt' => _signInPrompted(plugin, args),
       'cache.invalidate' => _pluginCacheInvalidate(plugin, args),
       'player.current' => _playerAsk(plugin, 'state'),
       'player.lyrics' => _playerAsk(plugin, 'lyrics'),
+      'ui.toast' => Future.value(_pluginToast(plugin, args)),
+      'ui.dialog' => _pluginDialog(plugin, args),
       _ => throw StateError('$op is not available'),
     };
     // 插件跟应用界面语言走（host.language()、host.t() 和插件报错文案）
@@ -821,6 +837,7 @@ class AppState extends ChangeNotifier {
   /// 音乐源的选择不动。
   void _pluginStopped(PluginSource s) {
     if (!plugins.contains(s)) return;
+    pluginUi.closePlugin(s);
     pluginDiagnostics(s.dir)
         .lifecycle('stopped', s.stopped ?? L.pluginErrStopped(s.info.name));
     final now = DateTime.now();
@@ -921,7 +938,10 @@ class AppState extends ChangeNotifier {
     Analytics.instance.event(on ? 'plugin_enable' : 'plugin_disable', {
       'plugin_id': id,
     });
-    if (!on && _sourceId == id) setSource('local');
+    if (!on) {
+      _closePluginUiForId(id);
+      if (_sourceId == id) setSource('local');
+    }
     await loadPlugins();
   }
 
@@ -1209,6 +1229,7 @@ class AppState extends ChangeNotifier {
 
   /// 卸载插件：删掉插件目录和它的数据（设置、登录状态、缓存）。
   Future<void> uninstallPlugin(String id, String dir) async {
+    _closePluginUiForId(id);
     if (_sourceId == id) setSource('local');
     if (id.isNotEmpty) {
       Analytics.instance.event('plugin_uninstall', {'plugin_id': id});
@@ -2778,6 +2799,28 @@ class AppState extends ChangeNotifier {
     return permission == 'state'
         ? playerStateSnapshot()
         : playerLyricsSnapshot();
+  }
+
+  Object? _pluginToast(PluginSource plugin, Map<String, Object?> args) {
+    showToast('${plugin.tr(plugin.info.name)} · ${args['text']}');
+    return null;
+  }
+
+  Future<Object?> _pluginDialog(
+    PluginSource plugin,
+    Map<String, Object?> args,
+  ) {
+    final name = plugin.tr(plugin.info.name);
+    return pluginUi.dialog(
+      owner: plugin,
+      pluginId: plugin.id,
+      pluginName: name,
+      title: '${args['title']}',
+      message: '${args['message']}'.isEmpty ? null : '${args['message']}',
+      confirmText: '${args['confirmText']}',
+      cancelText: '${args['cancelText']}',
+      danger: args['danger'] == true,
+    );
   }
 
   void _broadcastLyricsChanged() {
@@ -5267,6 +5310,10 @@ class AppState extends ChangeNotifier {
     _engine?.dispose();
     _pluginDiagnostics.dispose();
     if (identical(PluginSource.onAsk, _pluginAsk)) PluginSource.onAsk = null;
+    if (identical(PluginSource.onClosing, _pluginClosing)) {
+      PluginSource.onClosing = null;
+    }
+    pluginUi.dispose();
     _cacheInvalidationQueue.dispose();
     audioCache.dispose();
     cache.dispose();

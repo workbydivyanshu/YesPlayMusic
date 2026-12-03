@@ -6,11 +6,13 @@ import 'package:flutter/widgets.dart';
 import '../l10n/l10n.dart';
 import '../theme.dart';
 import 'buttons.dart';
+import 'modal_depth.dart';
 import 'scroll_edge_fade.dart';
 
 // ───────────── 文字弹窗 ─────────────
 
 OverlayEntry? _dialogEntry;
+AppModalLease? _dialogLease;
 
 /// 居中的弹窗卡片：标题 + 关闭按钮 + [body]。点外面、按 Esc 或关闭按钮收起。
 /// 返回关闭函数；[onClose] 在收起时调用（不管怎么收起的）。
@@ -22,14 +24,19 @@ VoidCallback showDialogCard(
   VoidCallback? onClose,
 }) {
   _dialogEntry?.remove();
+  _dialogLease?.release();
   OverlayEntry? self;
+  final lease = AppModalLease()..acquire();
   void close() {
     if (self == null || _dialogEntry != self) return;
     _dialogEntry!.remove();
     _dialogEntry = null;
+    _dialogLease = null;
+    lease.release();
     onClose?.call();
   }
 
+  _dialogLease = lease;
   self = _dialogEntry = OverlayEntry(
     builder: (_) => Shortcuts(
       shortcuts: const {

@@ -1470,6 +1470,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String pluginUiFrom(String name) {
+    return '来自$name';
+  }
+
+  @override
   String get signInQrFailed => '二维码生成失败';
 
   @override
@@ -3657,6 +3662,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String signInDialogTitle(String name) {
     return '登入 $name';
+  }
+
+  @override
+  String pluginUiFrom(String name) {
+    return '來自$name';
   }
 
   @override

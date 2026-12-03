@@ -15,6 +15,7 @@ import '../plugin/plugin_source.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
+import '../ui/modal_depth.dart';
 
 const _pluginColors = [
   Color(0xFF6E56CF),
@@ -382,6 +383,7 @@ class PluginDialogHeader extends StatelessWidget {
 }
 
 OverlayEntry? _dialog;
+AppModalLease? _dialogLease;
 
 /// 打开一个插件弹窗（遮罩、Esc 关闭、淡入）。返回关闭函数。[width] 为空时
 /// 由内容决定宽度（安装弹窗两步宽度不同）。[onDismiss] 在点遮罩或按 Esc 时调用。
@@ -392,13 +394,20 @@ VoidCallback showPluginDialog(
   required Widget Function(VoidCallback close) builder,
 }) {
   if (_dialog?.mounted ?? false) _dialog!.remove();
+  _dialogLease?.release();
   _dialog = null;
+  _dialogLease = null;
+  final lease = AppModalLease()..acquire();
   late final OverlayEntry self;
   var closed = false;
   void close() {
     if (closed) return;
     closed = true;
-    if (identical(_dialog, self)) _dialog = null;
+    if (identical(_dialog, self)) {
+      _dialog = null;
+      _dialogLease = null;
+    }
+    lease.release();
     self.remove();
   }
 
@@ -473,6 +482,7 @@ VoidCallback showPluginDialog(
       ),
     ),
   );
+  _dialogLease = lease;
   final overlay = context is StatefulElement && context.state is OverlayState
       ? context.state as OverlayState
       : Overlay.of(context, rootOverlay: true);
