@@ -10,6 +10,9 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
+  String get webSignInUnsupported => 'Веб-вход недоступен в этой системе.';
+
+  @override
   String get navHome => 'Главная';
 
   @override

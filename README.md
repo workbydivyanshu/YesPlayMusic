@@ -33,7 +33,7 @@ Download the package for your system from [Releases](https://github.com/workbydi
 | macOS 12+ | `YesPlayMusic-<version>-macos.dmg` | Apple Silicon (M-series chips) only |
 | Windows 10/11 x64 | `-windows-x64-setup.exe` or `-portable.zip` | The installer is not code-signed; if SmartScreen warns, click "More info → Run anyway" |
 | Linux x64 | `YesPlayMusic-<version>-x86_64.AppImage` | Portable standalone binary, no installation required |
-| Linux x64 | `-linux-x64.tar.gz` | Tarball bundle; requires libmpv: `sudo apt install libmpv2` (`libmpv1` on older distributions) |
+| Linux x64 | `-linux-x64.tar.gz` | Tarball bundle; requires libmpv: `sudo apt install libmpv2` (`libmpv1` on older distributions). Plugin `host.webSignIn` also needs `libwebkit2gtk-4.1-0`; the app runs without it. |
 
 The macOS and Windows builds check for updates automatically; on Linux, new versions are shown in Settings → About.
 
@@ -148,7 +148,7 @@ Additional requirements per platform:
 
 - **macOS**: Xcode and CocoaPods
 - **Windows**: Visual Studio 2022 with the "Desktop development with C++" workload
-- **Linux**: `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev`
+- **Linux**: `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev`
 
 ## License
 

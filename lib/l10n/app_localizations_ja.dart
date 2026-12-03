@@ -10,6 +10,9 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get webSignInUnsupported => 'このシステムではウェブログインを利用できません。';
+
+  @override
   String get navHome => 'ホーム';
 
   @override

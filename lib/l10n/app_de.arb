@@ -1,5 +1,6 @@
 {
   "@@locale": "de",
+  "webSignInUnsupported": "Die Web-Anmeldung ist auf diesem System nicht verfügbar.",
   "navHome": "Startseite",
   "navDiscover": "Entdecken",
   "navLibrary": "Mediathek",

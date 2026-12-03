@@ -10,6 +10,9 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get webSignInUnsupported => '이 시스템에서는 웹 로그인을 사용할 수 없습니다.';
+
+  @override
   String get navHome => '홈';
 
   @override

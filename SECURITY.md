@@ -22,7 +22,7 @@ YesPlayMusic 本身不带任何在线音乐服务，在线功能都来自第三�
 | 存储 | 只能读写自己的 `storage.json`（通过 `host.storage`）和设置值，看不到其他插件的数据。 |
 | 播放地址 | 只能是 http(s) 地址，或插件自己目录 / 数据目录里的文件。 |
 | 本机程序 | 只能启动 `permissions.process` 里列出的程序，并且用户要在设置里对这个插件单独打开「允许运行本机程序」（默认关闭）。程序以当前用户的权限运行，**打开后插件实际上拥有和你一样的权限**。 |
-| 网页登录 | `host.webSignIn` 在独立、不落盘的浏览器窗口里打开登录页，只把 `permissions.network` 里主机的 Cookie 交给插件。 |
+| 网页登录 | `host.webSignIn` 在 macOS、Windows、Linux 上用互不共享、不落盘的浏览状态打开独立登录窗口，只把 `permissions.network` 里主机的 Cookie 交给插件。Windows 的 WebView2 即使 InPrivate 也可能创建临时 profile 目录，应用每次使用独立目录并尽量删除；Linux 的浏览器是独立助手进程，使用 ephemeral WebKitGTK context。 |
 | 界面 | `host.ui` 无需声明权限即可显示标明来源的底部提示和串行确认对话框。插件不能隐藏来源标识，也不能创建任意界面。 |
 
 需要注意的地方：

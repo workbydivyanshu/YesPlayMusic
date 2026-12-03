@@ -1,5 +1,6 @@
 {
   "@@locale": "zh",
+  "webSignInUnsupported": "此系统不支持网页登录。",
   "navHome": "首页",
   "navDiscover": "发现",
   "navLibrary": "音乐库",

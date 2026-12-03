@@ -1,5 +1,6 @@
 {
   "@@locale": "en",
+  "webSignInUnsupported": "Web sign-in is not available on this system.",
   "navHome": "Home",
   "navDiscover": "Explore",
   "navLibrary": "Library",

@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "web_sign_in.h"
 #include "window_placement.h"
 
 struct _MyApplication {
@@ -27,6 +28,8 @@ struct _MyApplication {
   FlMethodChannel* hotkey_channel;
   // "yesplaymusic/notifications": freedesktop D-Bus desktop notifications.
   FlMethodChannel* notification_channel;
+  // "yesplaymusic/websignin": isolated browser sign-in helper process.
+  WebSignInController* web_sign_in;
   GDBusConnection* session_bus;
   guint32 notification_id;
   // Settings → "keep running after closing the window". Without a tray icon
@@ -477,6 +480,10 @@ static void my_application_activate(GApplication* application) {
       "yesplaymusic/hotkeys", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(self->hotkey_channel,
                                             hotkey_method_cb, self, nullptr);
+  if (self->web_sign_in == nullptr) {
+    self->web_sign_in = new WebSignInController(
+        fl_engine_get_binary_messenger(fl_view_get_engine(view)));
+  }
   g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
@@ -514,9 +521,12 @@ static void my_application_startup(GApplication* application) {
 
 // Implements GApplication::shutdown.
 static void my_application_shutdown(GApplication* application) {
-  // MyApplication* self = MY_APPLICATION(object);
+  MyApplication* self = MY_APPLICATION(application);
 
-  // Perform any actions required at application shutdown.
+  // Answer any pending sign-in method call and stop its helper before the
+  // Flutter engine disappears with the application windows.
+  delete self->web_sign_in;
+  self->web_sign_in = nullptr;
 
   G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
 }
@@ -528,6 +538,8 @@ static void my_application_dispose(GObject* object) {
   g_clear_object(&self->window_channel);
   g_clear_object(&self->hotkey_channel);
   g_clear_object(&self->notification_channel);
+  delete self->web_sign_in;
+  self->web_sign_in = nullptr;
   g_clear_object(&self->session_bus);
   if (self->save_frame_source != 0) {
     g_source_remove(self->save_frame_source);

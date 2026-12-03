@@ -10,6 +10,9 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get webSignInUnsupported => '此系统不支持网页登录。';
+
+  @override
   String get navHome => '首页';
 
   @override
@@ -2203,6 +2206,9 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, using the Han script (`zh_Hant`).
 class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String get webSignInUnsupported => '此系統不支援網頁登入。';
 
   @override
   String get navHome => '首頁';

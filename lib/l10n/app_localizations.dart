@@ -111,6 +111,12 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
+  /// No description provided for @webSignInUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'此系统不支持网页登录。'**
+  String get webSignInUnsupported;
+
   /// No description provided for @navHome.
   ///
   /// In zh, this message translates to:

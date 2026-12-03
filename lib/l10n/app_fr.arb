@@ -1,5 +1,6 @@
 {
   "@@locale": "fr",
+  "webSignInUnsupported": "La connexion web n’est pas disponible sur ce système.",
   "navHome": "Accueil",
   "navDiscover": "Explorer",
   "navLibrary": "Bibliothèque",

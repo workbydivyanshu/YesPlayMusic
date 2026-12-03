@@ -206,7 +206,7 @@ HTTP redirects to undeclared hosts are blocked.
 | `host.crypto.md5(text)` | Computes MD5 hash as hex string. |
 | `host.crypto.aesEcbEncrypt(key, text)` | AES-128-ECB + PKCS7 encryption, returns hex string. |
 | `host.signInPrompt({ qr, text })` | Displays QR code or instructions inside app login dialog. |
-| `host.webSignIn({ url, cookiesOf, until, userAgent })` | Opens isolated ephemeral webview dialog; captures specified cookies upon matching `until` condition (macOS only). |
+| `host.webSignIn({ url, cookiesOf, until, userAgent })` | Opens the sign-in page in a separate browser window and returns `{ cookie }` once every cookie in `until` is present. `cookiesOf` must be allowed by `permissions.network`. Throws if the user closes the window. Supported on macOS, Windows and Linux. Windows needs an up-to-date WebView2 Runtime (the app does not install it); Linux uses a separate helper process linked to WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` at runtime) and the app still runs without it. Every sign-in uses isolated, non-persistent browsing state. Provide a QR-code or manual cookie fallback when the runtime is missing. |
 | `host.spawn(command, args)` | Launches allowed local executable. |
 | `host.player.current()` | Read-only current playback snapshot; see below. Requires `permissions.player` to contain `"state"`. |
 | `host.player.lyrics()` | Read-only current lyrics snapshot; see below. Requires `permissions.player` to contain `"lyrics"`. |

@@ -10,6 +10,10 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get webSignInUnsupported =>
+      'Die Web-Anmeldung ist auf diesem System nicht verfügbar.';
+
+  @override
   String get navHome => 'Startseite';
 
   @override

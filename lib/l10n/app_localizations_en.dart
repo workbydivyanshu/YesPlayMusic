@@ -10,6 +10,10 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get webSignInUnsupported =>
+      'Web sign-in is not available on this system.';
+
+  @override
   String get navHome => 'Home';
 
   @override

@@ -1,5 +1,6 @@
 {
   "@@locale": "zh_Hant",
+  "webSignInUnsupported": "此系統不支援網頁登入。",
   "navHome": "首頁",
   "navDiscover": "探索",
   "navLibrary": "音樂庫",

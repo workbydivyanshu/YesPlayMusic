@@ -1,5 +1,6 @@
 {
   "@@locale": "ru",
+  "webSignInUnsupported": "Веб-вход недоступен в этой системе.",
   "navHome": "Главная",
   "navDiscover": "Обзор",
   "navLibrary": "Медиатека",

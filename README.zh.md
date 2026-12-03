@@ -32,7 +32,7 @@ YesPlayMusic 3.0 是用 Flutter 从头重写的桌面音乐播放器。
 | ----------------- | ------------------------------------------- | --------------------------------------------------------------------------- |
 | macOS 12+         | `YesPlayMusic-<版本>-macos.dmg`             | 只支持 Apple Silicon（M 系列芯片）                                          |
 | Windows 10/11 x64 | `-windows-x64-setup.exe` 或 `-portable.zip` | 安装包没有代码签名，SmartScreen 提示时点「更多信息 → 仍要运行」             |
-| Linux x64         | `-linux-x64.tar.gz`                         | 需要系统装有 libmpv：`sudo apt install libmpv2`（较旧的发行版是 `libmpv1`） |
+| Linux x64         | `-linux-x64.tar.gz`                         | 需要系统装有 libmpv：`sudo apt install libmpv2`（较旧的发行版是 `libmpv1`）。插件 `host.webSignIn` 还需要 `libwebkit2gtk-4.1-0`；没有它应用仍能运行。 |
 
 macOS 和 Windows 版本会自动检查更新；Linux 版本在 设置 → 关于 里提示新版本。
 
@@ -146,7 +146,7 @@ flutter test
 
 - **macOS**：Xcode 和 CocoaPods
 - **Windows**：Visual Studio 2022，勾选「使用 C++ 的桌面开发」
-- **Linux**：`sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev`
+- **Linux**：`sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev`
 
 ## 反馈
 

@@ -237,7 +237,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev binutils
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev liblzma-dev libmpv-dev binutils
       - run: flutter build linux --release --build-name "$VERSION" --build-number "$BUILD"
       - name: Check unwinder order
         run: bash scripts/check-linux-unwind.sh build/linux/x64/release/bundle/yesplaymusic
@@ -291,7 +291,7 @@ jobs:
 
           - **macOS**: Download `.dmg`, Apple Silicon (M-series chips) only.
           - **Windows**: Download `-setup.exe` installer or `-portable.zip` portable archive.
-          - **Linux**: Download `.AppImage` (standalone portable binary, no installation required) or `.tar.gz` (requires system libmpv; Debian/Ubuntu: `sudo apt install libmpv2`, or `libmpv1` on older distributions).
+          - **Linux**: Download `.AppImage` (standalone portable binary, no installation required) or `.tar.gz` (requires system libmpv; Debian/Ubuntu: `sudo apt install libmpv2`, or `libmpv1` on older distributions). Plugin `host.webSignIn` also needs WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`); the app still runs without it.
           EOF
       - name: Update notice for 0.4.x (Electron) users
         # 旧版用 electron-updater 读 releases/latest 里的 latest*.yml，发现新版本就弹窗跳到 Releases 页。

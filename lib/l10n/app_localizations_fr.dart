@@ -10,6 +10,10 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get webSignInUnsupported =>
+      'La connexion web n’est pas disponible sur ce système.';
+
+  @override
   String get navHome => 'Accueil';
 
   @override

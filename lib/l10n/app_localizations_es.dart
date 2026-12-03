@@ -10,6 +10,10 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get webSignInUnsupported =>
+      'El inicio de sesión web no está disponible en este sistema.';
+
+  @override
   String get navHome => 'Inicio';
 
   @override

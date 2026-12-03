@@ -1,5 +1,6 @@
 {
   "@@locale": "es",
+  "webSignInUnsupported": "El inicio de sesión web no está disponible en este sistema.",
   "navHome": "Inicio",
   "navDiscover": "Explorar",
   "navLibrary": "Biblioteca",

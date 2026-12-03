@@ -1,5 +1,6 @@
 {
   "@@locale": "ja",
+  "webSignInUnsupported": "このシステムではウェブログインを利用できません。",
   "navHome": "ホーム",
   "navDiscover": "見つける",
   "navLibrary": "ライブラリ",
