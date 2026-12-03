@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-03
+
+### Features & Enhancements
+
+- **Plugin Toast & Dialog Host API**: Added a host toast/dialog API so plugins can surface notifications and modal prompts, alongside a read-only player bridge, plugin diagnostics with call tracing, local plugin sync with atomic replace and `.zip` install, and scoped cache invalidation.
+- **Web Sign-In on Windows & Linux**: Added plugin `host.webSignIn` support on Windows and Linux (with restored edit shortcuts in the sign-in flow), plus a Linux MPRIS D-Bus media session and a macOS Dock icon that renders the playing cover masked to the app silhouette.
+- **Expanded Localization**: Added 8 new app locales (id, it, nl, pl, pt, th, tr, vi) for 17 total, with the `settingsDockArt` key synced across all catalogs.
+- **macOS xcode-27 Dual-Arch Builds**: Added arm64 and x64 macOS builds on xcode-27 with an SDK gate.
+- **Wave 15-17 Items**: Song-list A-Z/Z-A sorting, playlist management actions with drag reorder, card context menus with safe submenu triangles, search suggestions, cross-navigation scroll-position restoration, Now Playing lyrics virtualization and repaint isolation, queue lookahead prefetch, shelf/row geometry caching, lazy single-category search, and bounded cover-color preload concurrency.
+
 ## [3.0.6] - 2026-11-29
 
 ### Features & Enhancements

@@ -11,8 +11,8 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 ## 1. Upstream Sync Protocol
 
 1. **Baseline Marker**:
-   - The current reviewed upstream baseline marker is **`6b574b3`** (all approved `upstream/main` commits through `6b574b3` synced across Waves 12–14; Chinese Pinyin sort `a42293d` intentionally excluded).
-   - Start the next upstream sync review from `6b574b3`.
+   - The current reviewed upstream baseline marker is **`42cb6b8`** (all approved `upstream/main` commits through `42cb6b8` synced across Waves 12–18; Chinese Pinyin sort `a42293d` intentionally excluded).
+   - Start the next upstream sync review from `42cb6b8`.
 2. **Commit Triage Matrix**:
    - **SKIP (Unconditional)**:
      - Telemetry & analytics (e.g. `lib/analytics.dart`, GA4 tokens, external tracking endpoints).
@@ -78,6 +78,10 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 | **Wave 12** | `c2d614c`, `1c580c5`, `d49b649`, `c5d12d7`, `57aff4c`, `7fccf1e`, `39256a5` | Space-separated LRC milliseconds, stable search mergeSort, prelude dimming, mpv `sub-auto=no`, gapless cleanup, dual About buttons, MP3 LAME duration & uppercase sidecars, TPE1/TPE2 split, multi-disc fallback, album header avatar, mini-player clearance, shelf spines, Windows SMTC + early hide-to-tray, plain-lyrics controls & forced synced race |
 | **Wave 13** | `dae347b`, `6ffb279`, `9c7b07a`, `1e82515` | Playback restart guard, UTF-16 sidecar `.lrc`, localized count formatting & MCP artwork data URIs, artist bubble & centered hero layout, short-display Linux height cap, default library tab setting, plugin playlist saving, cached cover-art colors & startup image eviction fix, Windows taskbar media buttons + AUMID identity, cross-platform track notifications, dynamic `ScrollEdgeFade` across 14+ views (497 passed) |
 | **Wave 14** | `c0b60fa`, `d43c4bc`, `e5c87b4`, `7de7510`, `e434d74` | Year scrubber top-tick alignment, 3-state `RepeatMode` persistence (`player.json`/MCP), plugin startup flash fix, dynamic capability-filtered search tabs, persistent `local_index.json` + incremental scan, customizable in-app/global shortcuts (`ShortcutsTab` + Win/macOS/Linux handlers), live 6-band capsule spectrum (`audio_tap.c`/`spectrum.{h,c}`/`Spectrum.swift`), shared 60 Hz `FrameClock` & repaint isolation, unified C `native/window_placement.h` across all runners — analyze 0 issues, 601 passed (1 skipped) |
+| **Wave 15** | `42946d23`, `161a576b`, `0fdd3891`, `4e12cef9`, `74f31ffc` | Plugin host API expansion: local plugin sync + atomic replace + `.zip` install, diagnostics & call tracing, read-only player bridge, toast & dialog host API, scoped cache invalidation |
+| **Wave 16** | `bfc279e2`, `b0e52f55`, `e560c55f`, `6a82e385`, `4567099b`, `c1ade285`, `24e0b04d`, `d9e15357` | Windows/Linux web sign-in + restored edit shortcuts, card context menus & safe submenu triangles, search suggestions, scroll-position restoration, song-list A-Z/Z-A sort, playlist management + drag reorder |
+| **Wave 17** | `13169862`, `ba7f98dd`, `c4eaadaf`, `c5e318c1`, `b11c68f8`, `00843454`, `ae0e2bdb`, `cd9ece04`, `94a6152e` | Linux MPRIS D-Bus media session, macOS Dock playing-cover silhouette, queue lookahead prefetch, Now Playing lyrics virtualization & repaint isolation, shelf/row geometry caching, lazy single-category search, bounded cover-color preload — analyze 0 issues |
+| **Wave 18** | `3dd68cd6`, `2813f001` | 8 new app locales (id, it, nl, pl, pt, th, tr, vi) for 17 total, macOS xcode-27 dual-arch (arm64 + x64) build with SDK gate — analyze 0 issues |
 
 ---
 
