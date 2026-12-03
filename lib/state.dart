@@ -3646,9 +3646,10 @@ class AppState extends ChangeNotifier {
     _sync();
   }
 
-  void prev() {
+  void prev({bool play = true}) {
     if (queue.isEmpty) return;
-    // 暂停时按上一首也立刻开始播放
+    // 应用内暂停时按上一首也立刻开始播放；
+    // MPRIS 的 Previous 会保留暂停状态，所以传 play=false。
     if (position > 3 || index == 0) {
       seek(0);
     } else {
@@ -3656,7 +3657,7 @@ class AppState extends ChangeNotifier {
       position = 0;
       _cameBackTo = track.key;
     }
-    playing = true;
+    playing = play;
     _playerStructureChanged();
     notifyListeners();
     _sync();

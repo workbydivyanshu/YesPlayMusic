@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "mpris_media_session.h"
 #include "web_sign_in.h"
 #include "window_placement.h"
 
@@ -28,6 +29,8 @@ struct _MyApplication {
   FlMethodChannel* hotkey_channel;
   // "yesplaymusic/notifications": freedesktop D-Bus desktop notifications.
   FlMethodChannel* notification_channel;
+  // MPRIS media-session object at /org/mpris/MediaPlayer2.
+  MprisMediaSession* media_session;
   // "yesplaymusic/websignin": isolated browser sign-in helper process.
   WebSignInController* web_sign_in;
   GDBusConnection* session_bus;
@@ -200,6 +203,7 @@ static gboolean window_state_event_cb(GtkWidget* widget,
 
 static void window_destroy_cb(GtkWidget* widget, MyApplication* self) {
   save_window_frame(self);
+  if (self->media_session != nullptr) self->media_session->SetWindow(nullptr);
   self->window = nullptr;
 }
 
@@ -484,6 +488,13 @@ static void my_application_activate(GApplication* application) {
     self->web_sign_in = new WebSignInController(
         fl_engine_get_binary_messenger(fl_view_get_engine(view)));
   }
+  if (self->media_session == nullptr) {
+    self->media_session = new MprisMediaSession(
+        fl_engine_get_binary_messenger(fl_view_get_engine(view)), window,
+        application);
+  } else {
+    self->media_session->SetWindow(window);
+  }
   g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
@@ -540,6 +551,8 @@ static void my_application_dispose(GObject* object) {
   g_clear_object(&self->notification_channel);
   delete self->web_sign_in;
   self->web_sign_in = nullptr;
+  delete self->media_session;
+  self->media_session = nullptr;
   g_clear_object(&self->session_bus);
   if (self->save_frame_source != 0) {
     g_source_remove(self->save_frame_source);
