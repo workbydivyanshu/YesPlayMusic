@@ -2660,6 +2660,8 @@ class AppState extends ChangeNotifier {
 
   /// 引擎里当前加载的是哪首歌（Track.key）。
   String? _loadedKey;
+  bool _skipUnavailableOnLoad = true;
+  int _unavailableLoadFailures = 0;
 
   /// 引擎里真正已经打开的是哪首歌。切歌后、新歌打开前它还是旧歌（或空），
   /// 旧歌的进度和「播完」都不能算到新歌头上。
@@ -3526,6 +3528,10 @@ class AppState extends ChangeNotifier {
         gainDb: streamGainDb(s, rg),
       );
       if (_loadedKey == t.key) {
+        // The load settled: the direct-selection suppression was for this one
+        // load, so skipping is armed again for whatever plays next.
+        _skipUnavailableOnLoad = true;
+        _unavailableLoadFailures = 0;
         _engineKey = t.key;
         _engineStream = s;
         // The duration event can arrive before open finishes.
@@ -3550,8 +3556,19 @@ class AppState extends ChangeNotifier {
     } on SourceError catch (e) {
       if (_loadedKey != t.key) return;
       _loadedKey = null;
+      // The direct-selection suppression covers one load only: it is consumed
+      // when that load settles, so natural playback after it skips again.
+      final skipLoad = _skipUnavailableOnLoad;
+      _skipUnavailableOnLoad = true;
+      final reason = e.reason.isEmpty
+          ? L.toastCannotPlayTrack(t.title)
+          : e.reason;
+      if (e.kind == SourceErrorKind.unavailable && skipLoad && playing) {
+        _skipUnavailable(reason);
+        return;
+      }
       playing = false;
-      showToast(e.reason.isEmpty ? L.toastCannotPlayTrack(t.title) : e.reason);
+      showToast(reason);
       notifyListeners();
     } catch (e) {
       // 引擎打开失败等意外错误：同样放下这首。否则 _loadedKey 停在这首上，
@@ -3619,7 +3636,37 @@ class AppState extends ChangeNotifier {
   void seekBy(double s) => seekTo(position + s);
 
   /// 下一首。[play] 为 false 时只切过去、不开始播放（睡眠定时用）。
-  void next({bool play = true}) => _next(play: play);
+  void next({bool play = true}) {
+    // User-initiated navigation re-arms skipping and forgives the failure chain;
+    // [_next] itself must not reset these or a skip chain would never terminate.
+    _skipUnavailableOnLoad = true;
+    _unavailableLoadFailures = 0;
+    _next(play: play);
+  }
+
+  /// The current song's stream failed with `unavailable` while the user meant
+  /// to listen: notify, then move on as "next" does. The skip goes through
+  /// [_next] so shuffle order, repeat and the station stall/top-up flow behave
+  /// exactly as if the user pressed next. Stops instead when the failure count
+  /// covers the whole queue: with repeat-all that's a full pass where nothing
+  /// played, and a single-track queue (or repeat-one on one song) would only
+  /// fail the same song again.
+  void _skipUnavailable(String reason) {
+    showToast(reason);
+    _unavailableLoadFailures++;
+    // At the end with repeat off a plain queue is done, but a station asks
+    // its source for the next batch instead, so that case goes through _next.
+    final atEnd =
+        index + 1 >= queue.length &&
+        repeatMode == RepeatMode.off &&
+        station == null;
+    if (atEnd || _unavailableLoadFailures >= queue.length) {
+      playing = false;
+      notifyListeners();
+      return;
+    }
+    _next(play: true);
+  }
 
   void _next({required bool play, bool completed = false}) {
     if (queue.isEmpty) return;
@@ -3658,6 +3705,8 @@ class AppState extends ChangeNotifier {
 
   void prev({bool play = true}) {
     if (queue.isEmpty) return;
+    _skipUnavailableOnLoad = true;
+    _unavailableLoadFailures = 0;
     // 应用内暂停时按上一首也立刻开始播放；
     // MPRIS 的 Previous 会保留暂停状态，所以传 play=false。
     if (position > 3 || index == 0) {
@@ -3684,6 +3733,8 @@ class AppState extends ChangeNotifier {
   /// 播放某首歌：队列里有就跳过去，没有就插到当前之后。
   void playTrack(Track t) {
     checkLiked([t]);
+    _skipUnavailableOnLoad = false;
+    _unavailableLoadFailures = 0;
     final i = queue.indexWhere((q) => q.key == t.key);
     if (i >= 0) {
       index = i;
@@ -3728,6 +3779,8 @@ class AppState extends ChangeNotifier {
     bool? shuffled,
   }) {
     if (ts.isEmpty) return;
+    _skipUnavailableOnLoad = true;
+    _unavailableLoadFailures = 0;
     queueFrom = from;
     _queueName = name;
     queue = List.of(ts);
@@ -3754,6 +3807,8 @@ class AppState extends ChangeNotifier {
 
   void playQueueAt(int i) {
     if (queue.isEmpty) return;
+    _skipUnavailableOnLoad = false;
+    _unavailableLoadFailures = 0;
     final previous = index;
     index = i.clamp(0, queue.length - 1);
     position = 0;
@@ -3814,6 +3869,8 @@ class AppState extends ChangeNotifier {
     if (removingCurrent) {
       position = 0;
       _restartLoadedTrack();
+      _skipUnavailableOnLoad = true;
+      _unavailableLoadFailures = 0;
     }
     _playerStructureChanged();
     notifyListeners();
