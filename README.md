@@ -95,10 +95,10 @@ This repository is an **Enhanced Edition** of YesPlayMusic, built with deep audi
 
 | Plugin | For |
 | --- | --- |
-| Emby | Emby servers |
-| Jellyfin | Jellyfin servers |
-| Plex | Plex servers |
-| Subsonic | Navidrome, Gonic, Airsonic, Ampache and other Subsonic-compatible servers |
+| [Emby](https://github.com/qier222/ypm-plugin-emby) | Emby servers |
+| [Jellyfin](https://github.com/qier222/ypm-plugin-jellyfin) | Jellyfin servers |
+| [Plex](https://github.com/qier222/ypm-plugin-plex) | Plex servers |
+| [Subsonic](https://github.com/qier222/ypm-plugin-subsonic) | Navidrome, Gonic, Airsonic, Ampache and other Subsonic-compatible servers |
 
 **Third-party plugins**: search GitHub for the [`yesplaymusic-plugin`](https://github.com/topics/yesplaymusic-plugin) topic. Please add this topic to your repository when you publish a plugin.
 

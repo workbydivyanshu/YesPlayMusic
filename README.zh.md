@@ -93,10 +93,10 @@ macOS 和 Windows 版本会自动检查更新；Linux 版本在 设置 → 关�
 
 | 插件     | 适用于                                                       |
 | -------- | ------------------------------------------------------------ |
-| Emby     | Emby 服务器                                                  |
-| Jellyfin | Jellyfin 服务器                                              |
-| Plex     | Plex 服务器                                                  |
-| Subsonic | Navidrome、Gonic、Airsonic、Ampache 等兼容 Subsonic 的服务器 |
+| [Emby](https://github.com/qier222/ypm-plugin-emby) | Emby 服务器                                                  |
+| [Jellyfin](https://github.com/qier222/ypm-plugin-jellyfin) | Jellyfin 服务器                                              |
+| [Plex](https://github.com/qier222/ypm-plugin-plex) | Plex 服务器                                                  |
+| [Subsonic](https://github.com/qier222/ypm-plugin-subsonic) | Navidrome、Gonic、Airsonic、Ampache 等兼容 Subsonic 的服务器 |
 
 **第三方插件**：在 GitHub 上搜索 [`yesplaymusic-plugin`](https://github.com/topics/yesplaymusic-plugin) topic。发布插件时也请给仓库加上这个 topic。
 
