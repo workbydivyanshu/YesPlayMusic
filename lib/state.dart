@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart'
+    show kDebugMode, kProfileMode, listEquals;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
@@ -371,23 +372,30 @@ class AppState extends ChangeNotifier {
       ? Directory.systemTemp.createTempSync('ypm_test_').path
       : null;
 
+  /// debug/profile 构建下应用数据与缓存目录的后缀，让开发用的二进制永远
+  /// 不碰已安装发行版的数据。原生侧同步实现：native/app_dir_name.h，按构建
+  /// 模式注入（macOS 用 Xcode 工程的 SWIFT_ACTIVE_COMPILATION_CONDITIONS，
+  /// Linux 和 Windows 用 CMake 的 `$<CONFIG:Debug|Profile>`）。
+  static String get _appDirName =>
+      kDebugMode || kProfileMode ? 'YesPlayMusic-dev' : 'YesPlayMusic';
+
   static String _cacheDir() {
     if (_testRoot case final t?) return p.join(t, 'cache');
     final env = Platform.environment;
     if (Platform.isMacOS && _home.isNotEmpty) {
-      return p.join(_home, 'Library', 'Caches', 'YesPlayMusic');
+      return p.join(_home, 'Library', 'Caches', _appDirName);
     }
     if (Platform.isWindows && (env['LOCALAPPDATA'] ?? '').isNotEmpty) {
-      return p.join(env['LOCALAPPDATA']!, 'YesPlayMusic', 'Cache');
+      return p.join(env['LOCALAPPDATA']!, _appDirName, 'Cache');
     }
     if (Platform.isLinux && _home.isNotEmpty) {
       final xdg = env['XDG_CACHE_HOME'] ?? '';
       return p.join(
         xdg.isNotEmpty ? xdg : p.join(_home, '.cache'),
-        'YesPlayMusic',
+        _appDirName,
       );
     }
-    return p.join(Directory.systemTemp.path, 'YesPlayMusic');
+    return p.join(Directory.systemTemp.path, _appDirName);
   }
 
   /// 正在扫描本地音乐。扫描期间音乐库为空也不显示空状态，免得启动时闪一下。
@@ -709,18 +717,20 @@ class AppState extends ChangeNotifier {
   Map<String, String> pluginErrors = const {};
 
   /// 应用数据目录：macOS 上是 ~/Library/Application Support/YesPlayMusic。
+  /// debug/profile 构建走带 `-dev` 后缀的 [_appDirName]，开发版与发行版的数据
+  /// 互不干扰；发行版行为不变。
   static String supportDir() {
     if (_testRoot case final t?) return p.join(t, 'support');
     if (Platform.isMacOS) {
-      return p.join(_home, 'Library', 'Application Support', 'YesPlayMusic');
+      return p.join(_home, 'Library', 'Application Support', _appDirName);
     }
     if (Platform.isWindows) {
-      return p.join(Platform.environment['APPDATA'] ?? _home, 'YesPlayMusic');
+      return p.join(Platform.environment['APPDATA'] ?? _home, _appDirName);
     }
     final xdg = Platform.environment['XDG_DATA_HOME'] ?? '';
     return p.join(
       xdg.isNotEmpty ? xdg : p.join(_home, '.local', 'share'),
-      'YesPlayMusic',
+      _appDirName,
     );
   }
 
