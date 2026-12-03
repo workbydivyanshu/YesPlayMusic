@@ -40,7 +40,7 @@ jobs:
           channel: stable
           cache: true
       - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y clang libglib2.0-dev pkg-config
+        run: sudo apt-get update && sudo apt-get install -y clang libglib2.0-dev pkg-config dbus
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
@@ -61,6 +61,14 @@ jobs:
             linux/test/web_sign_in_child_test.cc -o "$RUNNER_TEMP/web_sign_in_child_test_nopidfd" \
             $(pkg-config --libs glib-2.0)
           "$RUNNER_TEMP/web_sign_in_child_test_nopidfd"
+      - name: Run native MPRIS teardown test (issue #2622)
+        run: |
+          clang++ -std=c++17 -Wall -Wextra -Werror -Ilinux/runner \
+            $(pkg-config --cflags glib-2.0 gio-unix-2.0) \
+            linux/test/mpris_teardown_test.cc \
+            -o "$RUNNER_TEMP/mpris_teardown_test" \
+            $(pkg-config --libs glib-2.0 gio-unix-2.0)
+          dbus-run-session -- "$RUNNER_TEMP/mpris_teardown_test"
 
   build:
     name: Build (${{ matrix.os }})
