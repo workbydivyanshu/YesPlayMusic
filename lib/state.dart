@@ -2173,7 +2173,7 @@ class AppState extends ChangeNotifier {
     return al;
   }
 
-  /// 气泡里的艺人：源给的全部艺人，或者从歌曲、专辑里统计出来的；按歌曲数
+  /// 列表里的艺人：源给的全部艺人，或者从歌曲、专辑里统计出来的；按歌曲数
   /// （没有歌曲时按专辑数）从多到少。
   List<LibraryArtist> _libraryArtists(
     String source,
@@ -5457,7 +5457,7 @@ class LibraryArtist {
   /// 点进去的页面；为空就不能点。
   final String route;
 
-  /// 曲库里这位艺人的歌曲数（或专辑数），决定气泡大小。
+  /// 曲库里这位艺人的歌曲数（或专辑数），显示在列表里并决定排序。
   final int weight;
 }
 

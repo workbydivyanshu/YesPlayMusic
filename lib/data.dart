@@ -223,14 +223,6 @@ class SongSection {
   final List<SongRow> rows;
 }
 
-// ───────────── 音乐库 · 艺人（气泡） ─────────────
-
-class Bubble {
-  const Bubble(this.name, this.cover, this.d);
-  final String name, cover;
-  final double d;
-}
-
 // ───────────── 歌单 ─────────────
 
 class PlaylistCard {
