@@ -476,6 +476,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zeigt die aktuelle Wiedergabe an der Notch oben am Bildschirm; zum Aufklappen mit der Maus darüberfahren';
 
   @override
+  String get settingsDockArt =>
+      'Dock-Symbol während der Wiedergabe als Albumcover anzeigen';
+
+  @override
   String aboutDownloadVersion(String version) {
     return '$version herunterladen';
   }
