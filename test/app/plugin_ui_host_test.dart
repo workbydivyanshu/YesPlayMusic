@@ -109,7 +109,7 @@ void main() {
       expect(toast.value, 'UI Plug · hello');
 
       final answer = plugin.invoke('ask');
-      await pumpEventQueue();
+      await _pumpUntil(() => app.pluginUi.active != null);
       final active = app.pluginUi.active;
       expect(active, isNotNull);
       expect(active!.pluginName, 'UI Plug');
@@ -128,7 +128,7 @@ void main() {
     final plugin = app.plugins.singleWhere((s) => s.id == 'uiplug');
 
     final answer = plugin.invoke('ask');
-    await pumpEventQueue();
+    await _pumpUntil(() => app.pluginUi.active != null);
     expect(app.pluginUi.active, isNotNull);
     await plugin.close();
     expect(await answer, false);
