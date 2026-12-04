@@ -1327,6 +1327,7 @@ class _CoverSeg extends StatelessWidget {
       );
     }
     return Tap(
+      key: ValueKey('np-seg-$icon'),
       tip: tip,
       tipOnCover: true,
       onTap: onTap,
@@ -1375,6 +1376,7 @@ class _WhiteControls extends StatelessWidget {
       double w,
       VoidCallback onTap,
     ) => Tap(
+      key: ValueKey('np-ctl-$icon'),
       tip: tip,
       tipOnCover: true,
       onTap: onTap,
@@ -1579,7 +1581,8 @@ class _LyricsControlDialogState extends State<_LyricsControlDialog> {
   @override
   void initState() {
     super.initState();
-    final t = context.app.track;
+    // read (not depend) so this is legal in initState.
+    final t = context.appRead.track;
     _title = TextEditingController(text: t.title);
     _artist = TextEditingController(text: t.artist);
     _titleFocus = FocusNode();
