@@ -96,7 +96,7 @@ flutter analyze --no-fatal-infos
 flutter test --exclude-tags=live
 
 # 3. Release build verification
-flutter build linux --release --build-name 3.1.1 --build-number 30600
+flutter build linux --release --build-name 3.1.1 --build-number 30101
 
 # 4. AppImage packaging & local installation
 VERSION=3.1.1 ./linux/packaging/build_appimage.sh
