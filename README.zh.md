@@ -8,7 +8,7 @@ macOS · Windows · Linux
 
 [![Website](https://img.shields.io/badge/Website-yesplaymusic--website.vercel.app-555555?style=flat-square&logo=vercel)](https://yesplaymusic-website.vercel.app)
 [![Release](https://img.shields.io/github/v/release/workbydivyanshu/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/workbydivyanshu/YesPlayMusic/releases/latest)
-[![Enhanced Edition](https://img.shields.io/badge/Edition-Enhanced%20v3.1.0-8A2BE2?style=flat-square)](https://github.com/workbydivyanshu/YesPlayMusic/releases/latest)
+[![Enhanced Edition](https://img.shields.io/badge/Edition-Enhanced%20v3.1.1-8A2BE2?style=flat-square)](https://github.com/workbydivyanshu/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/workbydivyanshu/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/workbydivyanshu/YesPlayMusic/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0-8FE3C0?style=flat-square)](./LICENSE)
 
@@ -31,6 +31,7 @@ YesPlayMusic 3.0 是用 Flutter 从头重写的桌面音乐播放器。
 | 系统              | 文件                                        | 说明                                                                        |
 | ----------------- | ------------------------------------------- | --------------------------------------------------------------------------- |
 | macOS 12+         | `YesPlayMusic-<版本>-macos.dmg`             | 只支持 Apple Silicon（M 系列芯片）                                          |
+| macOS 12+（Intel） | `YesPlayMusic-<版本>-macos-x64.dmg` / `-macos-x64.zip` | Intel（x64）Mac；请使用 x64 构建（Apple Silicon 用上面的 arm64 构建）        |
 | Windows 10/11 x64 | `-windows-x64-setup.exe` 或 `-portable.zip` | 安装包没有代码签名，SmartScreen 提示时点「更多信息 → 仍要运行」             |
 | Linux x64         | `-linux-x64.tar.gz`                         | 需要系统装有 libmpv：`sudo apt install libmpv2`（较旧的发行版是 `libmpv1`）。插件 `host.webSignIn` 还需要 `libwebkit2gtk-4.1-0`；没有它应用仍能运行。 |
 

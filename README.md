@@ -8,7 +8,7 @@ macOS · Windows · Linux
 
 [![Website](https://img.shields.io/badge/Website-yesplaymusic--website.vercel.app-555555?style=flat-square&logo=vercel)](https://yesplaymusic-website.vercel.app)
 [![Release](https://img.shields.io/github/v/release/workbydivyanshu/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/workbydivyanshu/YesPlayMusic/releases/latest)
-[![Enhanced Edition](https://img.shields.io/badge/Edition-Enhanced%20v3.1.0-8A2BE2?style=flat-square)](https://github.com/workbydivyanshu/YesPlayMusic/releases/latest)
+[![Enhanced Edition](https://img.shields.io/badge/Edition-Enhanced%20v3.1.1-8A2BE2?style=flat-square)](https://github.com/workbydivyanshu/YesPlayMusic/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/workbydivyanshu/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/workbydivyanshu/YesPlayMusic/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0-8FE3C0?style=flat-square)](./LICENSE)
 
@@ -31,6 +31,7 @@ Download the package for your system from [Releases](https://github.com/workbydi
 | System | File | Notes |
 | --- | --- | --- |
 | macOS 12+ | `YesPlayMusic-<version>-macos.dmg` | Apple Silicon (M-series chips) only |
+| macOS 12+ (Intel) | `YesPlayMusic-<version>-macos-x64.dmg` / `-macos-x64.zip` | Intel (x64) Macs; run the x64 build (Apple Silicon runs the arm64 build above) |
 | Windows 10/11 x64 | `-windows-x64-setup.exe` or `-portable.zip` | The installer is not code-signed; if SmartScreen warns, click "More info → Run anyway" |
 | Linux x64 | `YesPlayMusic-<version>-x86_64.AppImage` | Portable standalone binary, no installation required |
 | Linux x64 | `-linux-x64.tar.gz` | Tarball bundle; requires libmpv: `sudo apt install libmpv2` (`libmpv1` on older distributions). Plugin `host.webSignIn` also needs `libwebkit2gtk-4.1-0`; the app runs without it. |

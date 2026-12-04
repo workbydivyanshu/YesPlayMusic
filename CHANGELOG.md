@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-04
+
+### Features & Enhancements
+
+- **Linux MPRIS & Desktop Integration**: Fixed a node-info unref leak in the MPRIS D-Bus media session and claimed the `YesPlayMusic` bus name; added a native Linux status-notifier tray.
+- **App-Data Isolation**: Debug and profile builds now use a separate `YesPlayMusic-dev` app-data directory so they no longer collide with the release install.
+- **Windows Single Instance**: Added single-instance handling on Windows so a second launch focuses the existing window instead of starting a duplicate process.
+- **Search & Queue Fixes**: Fixed search hover-highlight clipping and added skip-unavailable-tracks handling plus library queue filtering.
+- **Artist & Layout Performance**: Switched the artist cloud view to a lazy list and cached year tick/spine layout geometry.
+- **Plugin & Test Stability**: Stabilized the plugin UI host isolate startup, and added UI-driven E2E integration tests with a CI job.
+
 ## [3.1.0] - 2026-12-03
 
 ### Features & Enhancements
