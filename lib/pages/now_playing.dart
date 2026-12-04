@@ -807,6 +807,17 @@ class LyricsWallClock {
       onSample(audio);
       return audio;
     }
+    // Paused: never extrapolate forward. Hold steady at the reported audio
+    // position so a paused exit fade / seek / offset change can never advance
+    // the sweep time. Re-reporting the anchor each frame keeps the next resume
+    // (an anchor change) hard-reanchoring from the held position.
+    if (!id.playing) {
+      _anchorAudioMs = audio;
+      _anchorWallMs = wallMs;
+      _prevLive = audio;
+      onSample(audio);
+      return audio;
+    }
     final live = _anchorAudioMs + (wallMs - _anchorWallMs);
     // Backward report: ignore a small step back across a line boundary.
     if (audio < _prevLive && _prevLive - audio <= backwardHysteresisMs) {
@@ -835,6 +846,13 @@ class LyricsWallClock {
     _id = null;
   }
 }
+
+/// Effective lyric millisecond position: the audio position minus the
+/// per-track lyrics offset. The word cue timestamps live in this space, so the
+/// sweep clock and `lyricAnchorIndex` must both use it.
+@visibleForTesting
+int lyricEffectiveMs({required int positionMs, required int offsetMs}) =>
+    positionMs - offsetMs;
 
 /// 当前行最大，上下渐淡；换行时整列平滑上移，字号也跟着变。
 class _Lyrics extends StatefulWidget {
@@ -880,14 +898,38 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   /// 抬升 / 缩放 / 辉光都乘这个值；退场时在 500ms 内从 1 平滑降到 0。
   final ValueNotifier<double> _activeGlow = ValueNotifier(1);
   late final LyricsWallClock _wall = LyricsWallClock(
-    audioMs: () => ((_posApp?.position ?? 0) * 1000).round(),
+    // Effective lyric time: the word cue timestamps live in
+    // (position - offset) space, so the sweep must be fed the same value
+    // `lyricAnchorIndex` uses. The offset is also part of the anchor identity,
+    // so an offset change hard-reanchors on the next frame.
+    audioMs: () => lyricEffectiveMs(
+      positionMs: ((_posApp?.position ?? 0) * 1000).round(),
+      offsetMs: _posApp?.currentLyricsOffset ?? 0,
+    ),
     anchor: _anchorNow,
     onSample: (v) {
       if (_liveMs.value != v) _liveMs.value = v;
-      _tickExit(v);
+      _tickExit();
     },
   );
   bool _clockActive = false;
+
+  /// Last anchor identity seen by [_syncClock]; a change forces an immediate
+  /// [_syncLiveMs] so paused seeks / offset edits land on the current frame.
+  LyricsClockAnchor? _lastAnchor;
+
+  /// Pushes the effective lyric position into [_liveMs] right now. Used while
+  /// paused (the clock is unsubscribed) and after any anchor change so a paused
+  /// `seekLyric` / offset edit repaints the sweep on the current frame.
+  void _syncLiveMs() {
+    final app = _posApp;
+    if (app == null || !mounted) return;
+    final v = lyricEffectiveMs(
+      positionMs: (app.position * 1000).round(),
+      offsetMs: app.currentLyricsOffset,
+    );
+    if (_liveMs.value != v) _liveMs.value = v;
+  }
 
   LyricsClockAnchor _anchorNow() {
     final app = _posApp;
@@ -936,6 +978,13 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   }
 
   void _syncClock() {
+    // Any anchor change (track / seek / play-pause / offset) must reflect on
+    // the current frame even when the clock is not subscribed (paused).
+    final anchor = _anchorNow();
+    if (anchor != _lastAnchor) {
+      _lastAnchor = anchor;
+      _syncLiveMs();
+    }
     final want = _wantClock;
     if (want == _clockActive) return;
     _clockActive = want;
@@ -943,11 +992,13 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   }
 
   /// 每帧推进退场淡出：把 [_activeGlow] 从 1 平滑降到 0，降完就收掉退场态。
-  void _tickExit(int wallMs) {
+  /// 用单调墙钟（不是歌曲进度）计时，所以在任意歌曲时间戳（0s 或 180s）
+  /// 退场都能在 500ms 内平滑熄灭。
+  void _tickExit() {
     if (!_exitActive) return;
-    // 时钟可能刚启动（之前没跑），第一帧用当前墙钟做基准。
-    if (_exitStartWall < 0) _exitStartWall = wallMs;
-    final intensity = lm.lyricExitIntensity(wallMs - _exitStartWall);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (_exitStartWall < 0) _exitStartWall = now;
+    final intensity = lm.lyricExitIntensity(now - _exitStartWall);
     if (_activeGlow.value != intensity) _activeGlow.value = intensity;
     if (intensity <= 0) {
       _exitActive = false;
@@ -960,19 +1011,23 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   /// 行（-1 表示进入间奏 / 结束）。
   void _handleExit(int? prev, int playing) {
     if (prev == null || prev < 0 || playing == prev) return;
-    // 200ms 内又唱回刚退场的那行：复位，不闪。
-    if (_exitActive && _exitRow == playing) {
-      final rewind = _liveMs.value - _exitStartWall;
-      if (rewind <= _rewindHysteresisMs) {
-        _exitActive = false;
-        _exitRow = -1;
-        _activeGlow.value = 1;
-        return;
-      }
+    // 200ms 内又唱回刚退场的那行：复位，不闪。用单调墙钟比较，绝不用
+    // 歌曲进度（_liveMs），否则在 180s 处回退会永远超过 200ms。
+    if (_exitActive &&
+        _exitRow == playing &&
+        lyricExitShouldRewind(
+          exitStartWall: _exitStartWall,
+          nowWall: DateTime.now().millisecondsSinceEpoch,
+          hysteresisMs: _rewindHysteresisMs,
+        )) {
+      _exitActive = false;
+      _exitRow = -1;
+      _activeGlow.value = 1;
+      return;
     }
     if (!_exitActive) {
       _exitRow = prev;
-      _exitStartWall = -1;
+      _exitStartWall = DateTime.now().millisecondsSinceEpoch;
       _exitActive = true;
       _activeGlow.value = 1;
     }
@@ -991,6 +1046,9 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   void _onPosition() {
     final app = _posApp;
     if (app == null || !mounted) return;
+    // Paused (or clock not subscribed): the sweep is not ticking, so push the
+    // new position through immediately for a same-line paused seek.
+    if (!app.playing || !_clockActive) _syncLiveMs();
     final playing = app.lyricIndex;
     final lines = app.lyricLines;
     if (playing == _posPlaying && identical(lines, _posLines)) return;
@@ -1189,12 +1247,16 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
                         small: spec.small,
                         subSmall: spec.subSmall,
                         mainHeight: geometry.mainHeight(i),
-                        // 逐字扫光只给「正在唱、非浏览、显示原文」的那一行；
-                        // 其余行（含逐行 / 空闲 / 非逐字）保持 Text 路径。
-                        words: (i == playing &&
-                                !_scrolling &&
-                                mode != LyricMode.trans &&
-                                ls[i].words.isNotEmpty)
+                        // 逐字扫光给「正在唱」以及刚唱完正在 500ms 退场的那一行
+                        // （非浏览、显示原文、带逐字时间）；其余行保持 Text 路径。
+                        // 退场行保留 _WordSweep，让 _activeGlow 把辉光/抬升平滑熄灭。
+                        words: lyricRowUsesSweep(
+                          active: i == playing,
+                          exiting: _exitActive && _exitRow == i,
+                          scrolling: _scrolling,
+                          mode: mode,
+                          hasWords: ls[i].words.isNotEmpty,
+                        )
                             ? ls[i].words
                             : const <m.LyricWord>[],
                         liveMs: _liveMs,
@@ -1311,7 +1373,7 @@ class _LyricRow extends StatelessWidget {
             final Widget lyric = Transform.scale(
               scale: km,
               alignment: Alignment.topLeft,
-              child: (current && words.isNotEmpty)
+              child: words.isNotEmpty
                   ? _WordSweep(
                       text: main,
                       words: words,
@@ -1375,8 +1437,9 @@ const _lyricFontFallback = <String>[
 ];
 
 /// One word's character span inside [text] plus its sung time window.
-class _CharRange {
-  const _CharRange(this.charStart, this.charEnd, this.startMs, this.endMs);
+@visibleForTesting
+class LyricCharRange {
+  const LyricCharRange(this.charStart, this.charEnd, this.startMs, this.endMs);
   final int charStart, charEnd, startMs, endMs;
 }
 
@@ -1420,7 +1483,7 @@ class _WordSweep extends StatefulWidget {
 class _WordSweepState extends State<_WordSweep> {
   ui.Paragraph? _lit;
   ui.Paragraph? _dim;
-  List<_CharRange> _ranges = const [];
+  List<LyricCharRange> _ranges = const [];
   double _paraHeight = 0;
 
   @override
@@ -1434,10 +1497,12 @@ class _WordSweepState extends State<_WordSweep> {
     super.didUpdateWidget(old);
     if (old.text != widget.text ||
         old.size != widget.size ||
+        old.maxWidth != widget.maxWidth ||
         old.letterSpacing != widget.letterSpacing ||
         old.rtl != widget.rtl ||
         old.textScaler != widget.textScaler ||
-        old.locale != widget.locale) {
+        old.locale != widget.locale ||
+        !listEquals(old.words, widget.words)) {
       _layout();
     }
   }
@@ -1532,27 +1597,183 @@ class _WordSweepState extends State<_WordSweep> {
 
 /// Maps each word's text to a character span in [text] (sequential `indexOf`,
 /// falling back to the running cursor) so the wipe edge tracks real glyphs.
-List<_CharRange> _charRanges(String text, List<m.LyricWord> words) {
-  final out = <_CharRange>[];
+List<LyricCharRange> _charRanges(String text, List<m.LyricWord> words) {
+  final out = <LyricCharRange>[];
   var cursor = 0;
   for (final w in words) {
     final wt = w.text.trim();
     if (wt.isEmpty) {
-      out.add(_CharRange(cursor, cursor, w.start, w.end));
+      out.add(LyricCharRange(cursor, cursor, w.start, w.end));
       continue;
     }
     final idx = text.indexOf(wt, cursor);
     final cs = idx >= 0 ? idx : cursor;
     final ce = math.min(text.length, cs + wt.length);
-    out.add(_CharRange(cs, ce, w.start, w.end));
+    out.add(LyricCharRange(cs, ce, w.start, w.end));
     cursor = ce;
   }
   return out;
 }
 
-/// Paints the dim line, then the bright line clipped to the sung prefix, with
-/// a soft leading-edge glow. The edge is derived from the pre-laid-out
-/// paragraph boxes, never a per-word shader.
+/// The visual-line geometry of the karaoke wipe at one millisecond.
+///
+/// [litRects] are the paragraph-space rectangles to paint with the bright
+/// paragraph: one full-width rect per visual line that is completely sung
+/// (above the active line) plus the active line's rect clipped to the sung
+/// edge. Lines below the active line are never included, so a wrapped line is
+/// only lit up to its own sung prefix — never to the width of the line above.
+@visibleForTesting
+class LyricSweepLayout {
+  const LyricSweepLayout({
+    required this.sungEnd,
+    required this.litRects,
+    required this.activeTop,
+    required this.activeBottom,
+    required this.edgeX,
+    required this.hasActive,
+  });
+
+  /// Character cursor (0..textLength) reached at this millisecond.
+  final int sungEnd;
+
+  /// Bright-paragraph clip rectangles in paragraph coordinates.
+  final List<ui.Rect> litRects;
+
+  /// Vertical band of the visual line currently being sung.
+  final double activeTop;
+  final double activeBottom;
+
+  /// Horizontal sung edge on the active line (left edge in RTL).
+  final double edgeX;
+
+  /// Whether any character has been reached (an active line exists).
+  final bool hasActive;
+}
+
+/// Pure geometry behind [_SweepPainter]; exposed so tests can assert per-line
+/// clipping without a real canvas.
+@visibleForTesting
+LyricSweepLayout computeLyricSweepLayout({
+  required ui.Paragraph paragraph,
+  required List<LyricCharRange> ranges,
+  required int textLength,
+  required int ms,
+  required double width,
+  required bool rtl,
+}) {
+  var charPos = 0;
+  var started = false;
+  for (final r in ranges) {
+    if (ms < r.startMs) break;
+    started = true;
+    final endMs = r.endMs > r.startMs ? r.endMs : r.startMs + 800;
+    if (ms >= endMs) {
+      charPos = r.charEnd;
+    } else {
+      final t = lm.lyricWordSweep(
+        positionMs: ms,
+        wordStartMs: r.startMs,
+        wordEndMs: endMs,
+      );
+      charPos = (r.charStart + (r.charEnd - r.charStart) * t).round();
+      break;
+    }
+  }
+  final end = started ? charPos.clamp(0, textLength) : 0;
+  final boxes = end > 0
+      ? paragraph.getBoxesForRange(0, end)
+      : const <ui.TextBox>[];
+  if (boxes.isEmpty) {
+    return LyricSweepLayout(
+      sungEnd: 0,
+      litRects: const [],
+      activeTop: 0,
+      activeBottom: 0,
+      edgeX: rtl ? width : 0,
+      hasActive: false,
+    );
+  }
+  final last = boxes.last;
+  final activeTop = last.top;
+  final activeBottom = last.bottom;
+  var edgeX = rtl ? width : 0.0;
+  for (final b in boxes) {
+    if (b.top < activeBottom - 0.01 && b.bottom > activeTop + 0.01) {
+      if (rtl) {
+        if (b.left < edgeX) edgeX = b.left;
+      } else if (b.right > edgeX) {
+        edgeX = b.right;
+      }
+    }
+  }
+  final litRects = <ui.Rect>[];
+  for (final m in paragraph.computeLineMetrics()) {
+    final lineTop = m.baseline - m.ascent;
+    final lineBottom = m.baseline + m.descent;
+    if (lineTop < activeTop - 0.5) {
+      litRects.add(Rect.fromLTRB(0, lineTop, width, lineBottom));
+    }
+  }
+  if (rtl) {
+    if (edgeX < width) {
+      litRects.add(Rect.fromLTRB(edgeX, activeTop, width, activeBottom));
+    }
+  } else if (edgeX > 0) {
+    litRects.add(Rect.fromLTRB(0, activeTop, edgeX, activeBottom));
+  }
+  return LyricSweepLayout(
+    sungEnd: end,
+    litRects: litRects,
+    activeTop: activeTop,
+    activeBottom: activeBottom,
+    edgeX: edgeX,
+    hasActive: true,
+  );
+}
+
+/// [computeLyricSweepLayout] from raw words (builds the char ranges first).
+@visibleForTesting
+LyricSweepLayout computeLyricSweepLayoutForWords({
+  required ui.Paragraph paragraph,
+  required String text,
+  required List<m.LyricWord> words,
+  required int ms,
+  required double width,
+  required bool rtl,
+}) => computeLyricSweepLayout(
+  paragraph: paragraph,
+  ranges: _charRanges(text, words),
+  textLength: text.length,
+  ms: ms,
+  width: width,
+  rtl: rtl,
+);
+
+/// Whether a 200ms rewind should cancel an in-flight exit. Compares monotonic
+/// wall time only — never the song position — so it works at any timestamp.
+@visibleForTesting
+bool lyricExitShouldRewind({
+  required int exitStartWall,
+  required int nowWall,
+  required int hysteresisMs,
+}) {
+  final d = nowWall - exitStartWall;
+  return d >= 0 && d <= hysteresisMs;
+}
+
+/// Whether a row keeps the karaoke [_WordSweep] (active or exiting, non-browse,
+/// original script, word-synced). Exposed for tests.
+@visibleForTesting
+bool lyricRowUsesSweep({
+  required bool active,
+  required bool exiting,
+  required bool scrolling,
+  required LyricMode mode,
+  required bool hasWords,
+}) => (active || exiting) && !scrolling && mode != LyricMode.trans && hasWords;
+
+/// Paints the dim line, then the bright line clipped per visual line to the
+/// sung prefix, with a soft leading-edge glow confined to the active line.
 class _SweepPainter extends CustomPainter {
   _SweepPainter({
     required this.lit,
@@ -1564,80 +1785,53 @@ class _SweepPainter extends CustomPainter {
     required this.rtl,
     required this.glow,
     required this.reduceMotion,
-  }) : _sweepX = _computeSweepX(lit, ranges, textLength, ms, width, rtl);
+  }) : _layout = computeLyricSweepLayout(
+         paragraph: lit,
+         ranges: ranges,
+         textLength: textLength,
+         ms: ms,
+         width: width,
+         rtl: rtl,
+       );
 
   final ui.Paragraph lit, dim;
-  final List<_CharRange> ranges;
+  final List<LyricCharRange> ranges;
   final int textLength;
   final int ms;
   final double width;
   final bool rtl;
   final double glow;
   final bool reduceMotion;
-  final double _sweepX;
-
-  static double _computeSweepX(
-    ui.Paragraph p,
-    List<_CharRange> ranges,
-    int textLength,
-    int ms,
-    double width,
-    bool rtl,
-  ) {
-    var charPos = 0;
-    var started = false;
-    for (final r in ranges) {
-      if (ms < r.startMs) break;
-      started = true;
-      final endMs = r.endMs > r.startMs ? r.endMs : r.startMs + 800;
-      if (ms >= endMs) {
-        charPos = r.charEnd;
-      } else {
-        final t = lm.lyricWordSweep(
-          positionMs: ms,
-          wordStartMs: r.startMs,
-          wordEndMs: endMs,
-        );
-        charPos = (r.charStart + (r.charEnd - r.charStart) * t).round();
-        break;
-      }
-    }
-    if (!started) return rtl ? width : 0.0;
-    final end = charPos.clamp(0, textLength);
-    final boxes = p.getBoxesForRange(0, end);
-    if (boxes.isEmpty) return rtl ? width : 0.0;
-    if (rtl) {
-      var left = double.infinity;
-      for (final b in boxes) {
-        if (b.left < left) left = b.left;
-      }
-      return left;
-    }
-    var right = 0.0;
-    for (final b in boxes) {
-      if (b.right > right) right = b.right;
-    }
-    return right;
-  }
+  final LyricSweepLayout _layout;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawParagraph(dim, Offset.zero);
-    canvas.save();
-    if (rtl) {
-      canvas.clipRect(Rect.fromLTRB(_sweepX, 0, size.width, size.height));
-    } else {
-      canvas.clipRect(Rect.fromLTRB(0, 0, _sweepX, size.height));
+    final layout = _layout;
+    if (layout.hasActive && layout.litRects.isNotEmpty) {
+      canvas.save();
+      final clip = ui.Path();
+      for (final r in layout.litRects) {
+        clip.addRect(r);
+      }
+      canvas.clipPath(clip);
+      canvas.drawParagraph(lit, Offset.zero);
+      canvas.restore();
     }
-    canvas.drawParagraph(lit, Offset.zero);
-    canvas.restore();
 
-    if (!reduceMotion && glow > 0.01 && _sweepX > 0 && _sweepX < size.width) {
+    final edge = layout.edgeX;
+    if (!reduceMotion &&
+        glow > 0.01 &&
+        layout.hasActive &&
+        edge > 0 &&
+        edge < size.width) {
       const band = 18.0;
-      final rect = Rect.fromLTRB(_sweepX - band, 0, _sweepX + band, size.height);
+      final top = layout.activeTop;
+      final bottom = layout.activeBottom;
+      final rect = Rect.fromLTRB(edge - band, top, edge + band, bottom);
       final shader = ui.Gradient.linear(
-        Offset(_sweepX - band, 0),
-        Offset(_sweepX + band, 0),
+        Offset(edge - band, top),
+        Offset(edge + band, top),
         [
           white.withValues(alpha: 0),
           white.withValues(alpha: 0.45 * glow),
@@ -1645,15 +1839,20 @@ class _SweepPainter extends CustomPainter {
         ],
         const [0, 0.5, 1],
       );
-      canvas.drawRect(rect, Paint()..shader = shader..blendMode = BlendMode.plus);
+      canvas.drawRect(
+        rect,
+        Paint()..shader = shader..blendMode = BlendMode.plus,
+      );
     }
   }
 
   @override
   bool shouldRepaint(_SweepPainter old) =>
-      old._sweepX != _sweepX ||
+      old.ms != ms ||
       old.glow != glow ||
       old.lit != lit ||
+      old.rtl != rtl ||
+      old.width != width ||
       old.reduceMotion != reduceMotion;
 }
 

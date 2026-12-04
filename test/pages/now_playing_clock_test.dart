@@ -116,7 +116,10 @@ void main() {
     app = AppState();
     app.clearQueue();
   });
-  tearDown(() {
+  tearDown(() async {
+    // `playList` kicks off async engine/lyric work; let those microtasks run
+    // before disposing so no callback touches a disposed AppState.
+    await Future<void>.delayed(Duration.zero);
     app.dispose();
     AppState.engineFactory = AudioEngine.new;
   });
@@ -175,25 +178,42 @@ void main() {
     expect(wall.sample(300), 400); // -800 back -> reanchor
   });
 
-  test('paused offset change hard-reanchors to the reported position', () {
+  test('paused holds the reported position (no forward extrapolation)', () {
     var audio = 5000;
     var offset = 0;
+    var playing = false;
     final wall = LyricsWallClock(
-      audioMs: () => audio,
+      // Effective lyric time = audio - offset (the space word cues live in).
+      audioMs: () => lyricEffectiveMs(positionMs: audio, offsetMs: offset),
       anchor: () => LyricsClockAnchor(
         trackKey: 'k',
         seekRevision: 0,
-        playing: false,
+        playing: playing,
         offsetMs: offset,
       ),
       onSample: (_) {},
     );
-    expect(wall.sample(0), 5000); // anchored at offset 0
-    audio = 5200;
-    expect(wall.sample(100), 5100); // live 5100, +100 drift ignored
-    offset = 250; // paused offset change
-    audio = 5000; // reported position unchanged
-    expect(wall.sample(200), 5000); // identity changed -> hard reanchor
+    expect(wall.sample(0), 5000); // anchored at 5000
+    // Paused: hold steady at the reported 5000 — wall.sample(100) must NOT
+    // extrapolate forward to 5100.
+    expect(wall.sample(100), 5000);
+    // Paused position change: reflected immediately (no extrapolation lag).
+    audio = 5300;
+    expect(wall.sample(200), 5300);
+    // Paused offset change: effective position updates on the same frame.
+    offset = 250;
+    expect(wall.sample(300), 5050); // 5300 - 250
+    // Resume: hard-reanchor, then extrapolate forward again.
+    playing = true;
+    expect(wall.sample(400), 5050);
+    audio = 5300;
+    expect(wall.sample(500), 5150); // 5050 + 100ms live
+  });
+
+  test('lyricEffectiveMs subtracts the per-track offset', () {
+    expect(lyricEffectiveMs(positionMs: 5000, offsetMs: 0), 5000);
+    expect(lyricEffectiveMs(positionMs: 5000, offsetMs: 250), 4750);
+    expect(lyricEffectiveMs(positionMs: 180000, offsetMs: -500), 180500);
   });
 
   testWidgets('deactivating the wall clock leaves no FrameClock timer', (
