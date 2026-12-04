@@ -1,0 +1,33 @@
+{
+  "lyrics": [
+    {
+      "time": 1000,
+      "duration": 2500,
+      "text": "Hello world!",
+      "romanizedText": "Hello world!",
+      "syllabus": [
+        { "time": 1000, "duration": 500, "text": "Hel" },
+        { "time": 1500, "duration": 500, "text": "lo" },
+        { "time": 2000, "duration": 500, "text": " world" },
+        { "time": 2500, "duration": 500, "text": "!" }
+      ]
+    },
+    {
+      "time": 5000,
+      "duration": 2000,
+      "text": "Second line",
+      "transliteration": "deuxieme ligne",
+      "oppositeTurn": true
+    },
+    {
+      "time": 8000,
+      "duration": 2000,
+      "text": "Third line",
+      "element": { "songPart": "v2" },
+      "syllabus": [
+        { "time": 8000, "duration": 1000, "text": "Third" },
+        { "time": 9000, "duration": 1000, "text": " line" }
+      ]
+    }
+  ]
+}

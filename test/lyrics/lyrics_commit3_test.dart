@@ -1,5 +1,7 @@
 // Commit 3 (word sweep, exit fade, RTL/joined polish): pure sweep/exit curves,
 // joined-script letter spacing, RTL text direction, and the 500ms exit fade.
+import 'dart:ui' as ui;
+
 import 'package:flutter/rendering.dart' show RenderAnimatedOpacity;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -315,6 +317,286 @@ void main() {
     // Settles to the dimmed 0.5 within 1s.
     await t.pump(const Duration(milliseconds: 750));
     expect(renderedOpacity(), closeTo(0.5, 0.01));
+    await t.pump(const Duration(seconds: 3));
+  });
+  // ── Fix 3: multi-line wrapped sweep ──
+  ui.Paragraph para(String text, {double width = 300, double size = 40}) {
+    final pb = ui.ParagraphBuilder(
+      ui.ParagraphStyle(
+        textDirection: TextDirection.ltr,
+        textAlign: TextAlign.left,
+        height: 1.1,
+      ),
+    )
+      ..pushStyle(
+        ui.TextStyle(
+          fontFamily: 'ArchivoWide',
+          fontFamilyFallback: const ['PingFang SC', 'Noto Sans CJK SC'],
+          fontSize: size,
+          fontWeight: FontWeight.w900,
+          height: 1.1,
+          color: const Color(0xFFFFFFFF),
+        ),
+      )
+      ..addText(text);
+    return pb.build()..layout(ui.ParagraphConstraints(width: width));
+  }
+
+  testWidgets('multi-line sweep clips each visual line to its own sung edge', (
+    t,
+  ) async {
+    const text =
+        'The quick brown fox jumps over the lazy dog and keeps running far away';
+    const width = 300.0;
+    final p = para(text, width: width);
+    expect(p.computeLineMetrics().length, greaterThan(1));
+
+    // Per-character line tops (LineMetrics has no char offsets).
+    final tops = <double>[
+      for (var i = 0; i < text.length; i++)
+        p.getBoxesForRange(i, i + 1).first.top,
+    ];
+    final line0Top = tops.first;
+    var line2Start = text.length;
+    for (var i = 0; i < tops.length; i++) {
+      if (tops[i] > line0Top + 0.5) {
+        line2Start = i;
+        break;
+      }
+    }
+    expect(line2Start, lessThan(text.length));
+    final line2Top = tops[line2Start];
+    var line2End = text.length;
+    for (var i = line2Start + 1; i < tops.length; i++) {
+      if (tops[i] > line2Top + 0.5) {
+        line2End = i;
+        break;
+      }
+    }
+    var fullLine2Right = 0.0;
+    var line2Bottom = line2Top;
+    for (final b in p.getBoxesForRange(line2Start, line2End)) {
+      if (b.right > fullLine2Right) fullLine2Right = b.right;
+      if (b.bottom > line2Bottom) line2Bottom = b.bottom;
+    }
+
+    // Line 1 fully sung; line 2 only ~22% sung at ms=1500.
+    final ranges = <LyricCharRange>[
+      LyricCharRange(0, line2Start, 0, 1000),
+      LyricCharRange(line2Start, line2End, 1000, 3000),
+    ];
+    final layout = computeLyricSweepLayout(
+      paragraph: p,
+      ranges: ranges,
+      textLength: text.length,
+      ms: 1500,
+      width: width,
+      rtl: false,
+    );
+
+    expect(layout.sungEnd, greaterThan(line2Start));
+    expect(layout.sungEnd, lessThan(line2End));
+    final active = layout.litRects.firstWhere(
+      (r) => r.top >= line2Top - 1 && r.bottom <= line2Bottom + 1,
+    );
+    // The active (second) line is NOT swept to the first line's width.
+    expect(active.right, lessThan(fullLine2Right - 1.0));
+    expect(active.left, closeTo(0, 0.01));
+    // The completed first line is a separate full-width rect.
+    expect(
+      layout.litRects.any((r) => r.top < line2Top - 0.5 && r.width > width - 1),
+      isTrue,
+    );
+    await t.pump();
+  });
+
+  // ── Fix 4: exit rewind uses monotonic wall time ──
+  test('exit rewind compares wall time, not song position (180s case)', () {
+    // 200ms after the exit started (wall) a rewind still cancels it — even at
+    // 180000ms song time, where the old `_liveMs` comparison never matched.
+    expect(
+      lyricExitShouldRewind(
+        exitStartWall: 1000,
+        nowWall: 1200,
+        hysteresisMs: 200,
+      ),
+      isTrue,
+    );
+    // 500ms later (wall) it no longer rewinds.
+    expect(
+      lyricExitShouldRewind(
+        exitStartWall: 1000,
+        nowWall: 1500,
+        hysteresisMs: 200,
+      ),
+      isFalse,
+    );
+    // Song position is irrelevant: a 180000ms position must not leak in.
+    expect(
+      lyricExitShouldRewind(
+        exitStartWall: 180000,
+        nowWall: 180200,
+        hysteresisMs: 200,
+      ),
+      isTrue,
+    );
+  });
+
+  test('exiting word-synced row keeps the sweep (activeGlow reaches it)', () {
+    expect(
+      lyricRowUsesSweep(
+        active: false,
+        exiting: true,
+        scrolling: false,
+        mode: LyricMode.original,
+        hasWords: true,
+      ),
+      isTrue,
+    );
+    expect(
+      lyricRowUsesSweep(
+        active: true,
+        exiting: false,
+        scrolling: false,
+        mode: LyricMode.original,
+        hasWords: true,
+      ),
+      isTrue,
+    );
+    expect(
+      lyricRowUsesSweep(
+        active: false,
+        exiting: true,
+        scrolling: true,
+        mode: LyricMode.original,
+        hasWords: true,
+      ),
+      isFalse,
+    );
+    expect(
+      lyricRowUsesSweep(
+        active: false,
+        exiting: true,
+        scrolling: false,
+        mode: LyricMode.trans,
+        hasWords: true,
+      ),
+      isFalse,
+    );
+    expect(
+      lyricRowUsesSweep(
+        active: false,
+        exiting: true,
+        scrolling: false,
+        mode: LyricMode.original,
+        hasWords: false,
+      ),
+      isFalse,
+    );
+  });
+
+  testWidgets('exiting word-synced row stays on the sweep for the 500ms fade', (
+    t,
+  ) async {
+    app.sources.add(
+      _Source({
+        'g': const m.Lyrics(
+          lines: [
+            m.LyricLine(
+              start: 0,
+              end: 5000,
+              text: 'Hello world',
+              words: [
+                m.LyricWord(start: 0, end: 2000, text: 'Hello'),
+                m.LyricWord(start: 2000, end: 5000, text: 'world'),
+              ],
+            ),
+            m.LyricLine(start: 5000, end: 9000, text: 'Second line'),
+          ],
+        ),
+      }),
+    );
+    app.playList([_track('g')]);
+    await openLyrics(t);
+
+    app.seekTo(4.999);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(app.lyricIndex, 0);
+
+    // Next line starts: the previous word-synced row exits but keeps its sweep.
+    app.seekTo(5);
+    expect(app.lyricIndex, 1);
+    await t.pump();
+
+    final hello = find.descendant(
+      of: find.byType(NowPlayingPage),
+      matching: find.text('Hello world'),
+    );
+    expect(hello, findsNothing); // still painted via CustomPaint, not Text
+    expect(
+      find.descendant(
+        of: find.byType(NowPlayingPage),
+        matching: find.byType(CustomPaint),
+      ),
+      findsWidgets,
+    );
+    final ops = t.widgetList<AnimatedOpacity>(
+      find.descendant(
+        of: find.byType(NowPlayingPage),
+        matching: find.byType(AnimatedOpacity),
+      ),
+    );
+    expect(
+      ops.any((o) => o.duration == const Duration(milliseconds: 500)),
+      isTrue,
+    );
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('paused offset change updates the sweep on the current frame', (
+    t,
+  ) async {
+    app.sources.add(
+      _Source({
+        'o': const m.Lyrics(
+          lines: [
+            m.LyricLine(
+              start: 0,
+              end: 5000,
+              text: 'Offset line',
+              words: [
+                m.LyricWord(start: 0, end: 2500, text: 'Offset'),
+                m.LyricWord(start: 2500, end: 5000, text: 'line'),
+              ],
+            ),
+          ],
+        ),
+      }),
+    );
+    app.playList([_track('o')]);
+    await openLyrics(t);
+
+    app.seekTo(1);
+    await t.pump();
+    app.pause();
+    await t.pump();
+    // Paused offset edit must not throw and must keep the sweep mounted.
+    app.setLyricsOffset(app.track.key, 200);
+    await t.pump();
+    expect(t.takeException(), isNull);
+    expect(
+      find.descendant(
+        of: find.byType(NowPlayingPage),
+        matching: find.byType(CustomPaint),
+      ),
+      findsWidgets,
+    );
+    // Effective lyric time is position - offset.
+    expect(
+      lyricEffectiveMs(positionMs: (app.position * 1000).round(), offsetMs: 200),
+      (app.position * 1000).round() - 200,
+    );
     await t.pump(const Duration(seconds: 3));
   });
 }

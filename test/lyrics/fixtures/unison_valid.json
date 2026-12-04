@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "data": {
+    "trackName": "Hello Song",
+    "artistName": "Hello Artist",
+    "format": "ttml",
+    "syncType": "word",
+    "lyrics": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div>\n<p begin=\"0s\" end=\"2s\"><span begin=\"0s\" end=\"1s\">Hello</span> <span begin=\"1s\" end=\"2s\">world</span></p>\n<p begin=\"2s\" end=\"4s\"><span begin=\"2s\" end=\"3s\">Second</span> <span begin=\"3s\" end=\"4s\">line</span></p>\n</div></body></tt>"
+  }
+}

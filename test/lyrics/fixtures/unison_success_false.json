@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "data": {
+    "trackName": "Hello Song",
+    "artistName": "Hello Artist",
+    "format": "ttml",
+    "syncType": "word",
+    "lyrics": "<tt></tt>"
+  }
+}

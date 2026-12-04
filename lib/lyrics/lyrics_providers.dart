@@ -1074,20 +1074,115 @@ Future<LyricsResult?> fetchMusixmatch({
   }
 }
 
-// -- LyricsPlus (community word-sync) ----------------------------------------
-// Best-effort community endpoint. Responses carry no candidate identity we
-// trust, so only the duration-plausibility gate applies (same exposure as
-// BetterLyrics). Schema-tolerant: JSON envelope → TTML / QQ karaoke /
-// enhanced LRC / plain LRC.
+// -- LyricsPlus (KPoe multi-mirror, word-sync) -------------------------------
+// Community word-sync served by six interchangeable KPoe mirrors. Each
+// mirror exposes `GET /v2/lyrics/get` and returns a `{ "lyrics": [...] }`
+// envelope whose per-line `syllabus` fragments carry the word timing.
 
-const _lyricsPlusBase = 'https://lyrics.plus/api/v1';
+const _lyricsPlusMirrors = <String>[
+  'https://lyricsplus.prjktla.my.id',
+  'https://lyricsplus.atomix.one',
+  'https://lyricsplus.binimum.org',
+  'https://lyricsplus.prjktla.workers.dev',
+  'https://lyricsplus-seven.vercel.app',
+  'https://lyrics-plus-backend.vercel.app',
+];
 
-/// Parse a LyricsPlus document. Tolerant of a JSON envelope and of every
-/// lyric syntax the engine already understands.
-List<LyricLine>? parseLyricsPlusDocument(String raw) {
-  final payload = _unwrapBetterPayload(raw);
-  if (payload == null || payload.isEmpty) return null;
-  return parseBetterDocument(payload);
+final _lyricsPlusLeadingSpace = RegExp(r'^\s');
+
+/// Parse a KPoe LyricsPlus payload (`data['lyrics']` list) into word-timed
+/// lines, or null when the envelope carries no usable lyrics.
+List<LyricLine>? parseLyricsPlusDocument(String raw, {int? durationSeconds}) {
+  dynamic data;
+  try {
+    data = jsonDecode(raw);
+  } catch (_) {
+    return null;
+  }
+  return _parseLyricsPlusData(data, durationSeconds: durationSeconds);
+}
+
+List<LyricLine>? _parseLyricsPlusData(dynamic data, {int? durationSeconds}) {
+  final items = data is Map ? data['lyrics'] : null;
+  if (items is! List || items.isEmpty) return null;
+  final lines = <LyricLine>[];
+  for (final item in items) {
+    if (item is! Map) continue;
+    final timeMs = (item['time'] as num?)?.toInt() ?? 0;
+    final durationMs = (item['duration'] as num?)?.toInt() ?? 0;
+    final transliteration =
+        (item['romanizedText'] ?? item['transliteration'])?.toString() ?? '';
+    final element = item['element'];
+    final songPart = element is Map ? element['songPart'] : item['songPart'];
+    final agent =
+        (item['oppositeTurn'] == true ||
+            songPart == 'v2' ||
+            item['singer'] == 'v2')
+        ? 'v2'
+        : null;
+    final syllables = _lyricsPlusSyllables(item['syllabus']);
+    final text = syllables.isEmpty
+        ? (item['text']?.toString() ?? '').trim()
+        : syllables.map((s) => s.text).join(' ').trim();
+    if (text.isEmpty) continue;
+    lines.add(
+      LyricLine(
+        timeMs: timeMs,
+        durationMs: durationMs,
+        text: text,
+        syllables: syllables,
+        transliteration: transliteration,
+        agent: agent,
+      ),
+    );
+  }
+  if (lines.isEmpty) return null;
+  lines.sort((a, b) => a.timeMs.compareTo(b.timeMs));
+  if (!lyricsPlausibleDuration(lines, durationSeconds)) return null;
+  return lines;
+}
+
+/// Merge KPoe `syllabus` fragments into word syllables. A fragment that
+/// begins with whitespace starts a new word; non-whitespace-prefixed
+/// fragments are joined onto the current word.
+List<LyricSyllable> _lyricsPlusSyllables(dynamic syllabus) {
+  if (syllabus is! List || syllabus.isEmpty) return const [];
+  final words = <LyricSyllable>[];
+  final buf = StringBuffer();
+  var startMs = 0;
+  var endMs = 0;
+  void flush() {
+    final text = buf.toString().trim();
+    if (text.isNotEmpty) {
+      words.add(
+        LyricSyllable(
+          timeMs: startMs,
+          durationMs: (endMs - startMs).clamp(0, 1 << 31),
+          text: text,
+        ),
+      );
+    }
+    buf.clear();
+  }
+
+  for (final entry in syllabus) {
+    if (entry is! Map) continue;
+    final raw = entry['text']?.toString() ?? '';
+    final time = (entry['time'] as num?)?.toInt() ?? 0;
+    final duration = (entry['duration'] as num?)?.toInt() ?? 0;
+    if (_lyricsPlusLeadingSpace.hasMatch(raw)) flush();
+    final piece = raw.trim();
+    if (piece.isEmpty) continue;
+    if (buf.isEmpty) {
+      startMs = time;
+      endMs = time + duration;
+    } else if (time + duration > endMs) {
+      endMs = time + duration;
+    }
+    buf.write(piece);
+  }
+  flush();
+  return words;
 }
 
 Future<LyricsResult?> fetchLyricsPlus({
@@ -1102,59 +1197,107 @@ Future<LyricsResult?> fetchLyricsPlus({
   if (cleaned.$1 != title || cleaned.$2 != artist) attempts.add(cleaned);
   for (final attempt in attempts) {
     if (attempt.$1.trim().isEmpty || attempt.$2.trim().isEmpty) continue;
-    try {
-      final data = await lyricsHttpGetJson(
-        _lyricsPlusBase,
-        query: {
-          's': attempt.$1.trim(),
-          'a': attempt.$2.trim(),
-          if (durationSeconds != null && durationSeconds > 0)
-            'd': '$durationSeconds',
-          if (album != null && album.trim().isNotEmpty) 'al': album.trim(),
-        },
-      );
-      if (data == null) continue;
-      final raw = jsonEncode(data);
-      final lines = parseLyricsPlusDocument(raw);
-      if (lines == null || lines.isEmpty) continue;
-      if (!lyricsPlausibleDuration(lines, durationSeconds)) continue;
-      final wordSynced = _betterHasWordTiming(raw);
-      return LyricsResult(
-        lines: lines,
-        isSynced: true,
-        isWordSynced: wordSynced,
-        plainLyrics: lines.map((l) => l.text).join('\n'),
-        source: wordSynced
-            ? 'LyricsPlus (Word-Sync)'
-            : 'LyricsPlus (Line-Sync)',
-      );
-    } catch (_) {}
+    for (final host in _lyricsPlusMirrors) {
+      try {
+        final data = await lyricsHttpGetJson(
+          '$host/v2/lyrics/get',
+          query: {
+            'title': attempt.$1.trim(),
+            'artist': attempt.$2.trim(),
+            if (durationSeconds != null && durationSeconds > 0)
+              'duration': '$durationSeconds',
+            if (album != null && album.trim().isNotEmpty) 'album': album.trim(),
+          },
+        );
+        if (data == null) continue;
+        final lines = _parseLyricsPlusData(
+          data,
+          durationSeconds: durationSeconds,
+        );
+        if (lines == null || lines.isEmpty) continue;
+        final wordSynced = lines.any((l) => l.hasSyllables);
+        return LyricsResult(
+          lines: lines,
+          isSynced: true,
+          isWordSynced: wordSynced,
+          plainLyrics: lines.map((l) => l.text).join('\n'),
+          source: wordSynced
+              ? 'LyricsPlus (Word-Sync)'
+              : 'LyricsPlus (Line-Sync)',
+        );
+      } catch (_) {}
+    }
   }
   return null;
 }
 
 // -- Unison (unison.boidu.dev) -----------------------------------------------
-// Best-effort sibling of BetterLyrics on a separate host. Same tolerant
-// document parser and duration gate.
+// Sibling word-sync source. `GET /lyrics` returns a
+// `{ success, data: { trackName, artistName, lyrics, format, syncType } }`
+// envelope; the candidate identity is validated before parsing.
 
-const _unisonBase = 'https://unison.boidu.dev/getLyrics';
+const _unisonBase = 'https://unison.boidu.dev/lyrics';
 
-/// Parse a Unison document: TTML word spans → QQ karaoke → enhanced LRC →
-/// plain LRC.
-List<LyricLine>? parseUnisonDocument(String raw) {
-  final payload = _unwrapBetterPayload(raw);
-  if (payload == null || payload.isEmpty) return null;
-  final lower = payload.toLowerCase();
-  if (lower.contains('<tt') || lower.contains('http://www.w3.org/ns/ttml')) {
-    final ttml = parseTtml(payload);
-    if (ttml.isNotEmpty) return ttml;
+/// Parse a Unison envelope, validating the candidate title/artist against
+/// the request. Returns the parsed lines, or null on any identity mismatch,
+/// a `plain` sync type, or empty text.
+List<LyricLine>? parseUnisonDocument(
+  String raw, {
+  required String title,
+  required String artist,
+  int? durationSeconds,
+}) {
+  dynamic data;
+  try {
+    data = jsonDecode(raw);
+  } catch (_) {
+    return null;
   }
-  final karaoke = parseBetterKaraoke(payload);
-  if (karaoke.isNotEmpty) return karaoke;
-  final enhanced = parseEnhancedLrc(payload);
-  if (enhanced.isNotEmpty) return enhanced;
-  final lrc = parseLrc(payload);
-  return lrc.isEmpty ? null : lrc;
+  return _parseUnisonData(
+    data,
+    title: title,
+    artist: artist,
+    durationSeconds: durationSeconds,
+  );
+}
+
+List<LyricLine>? _parseUnisonData(
+  dynamic data, {
+  required String title,
+  required String artist,
+  int? durationSeconds,
+}) {
+  if (data is! Map || data['success'] != true || data['data'] is! Map) {
+    return null;
+  }
+  final entry = data['data'] as Map;
+  final metaTitle = (entry['trackName'] ?? entry['title'])?.toString() ?? '';
+  if (!lyricsSameVersion(title, metaTitle)) return null;
+  final metaSearch = lyricsForSearchTitle(metaTitle);
+  final reqSearch = lyricsForSearchTitle(title);
+  final foldMatch =
+      lyricsExactFoldTitle(metaSearch) == lyricsExactFoldTitle(reqSearch);
+  if (!foldMatch && !lyricsTitlesMatchStrict(metaSearch, reqSearch)) {
+    return null;
+  }
+  final metaArtist = (entry['artistName'] ?? entry['artist'])?.toString() ?? '';
+  if (!lyricsArtistsMatchStrict(metaArtist, artist)) return null;
+
+  final lyricsText = entry['lyrics']?.toString() ?? '';
+  final format = (entry['format'] ?? '').toString().toLowerCase();
+  final syncType = (entry['syncType'] ?? '').toString().toLowerCase();
+  if (lyricsText.trim().isEmpty || syncType == 'plain') return null;
+
+  final List<LyricLine> lines;
+  if (format == 'ttml') {
+    lines = parseTtml(lyricsText);
+  } else {
+    final enhanced = parseEnhancedLrc(lyricsText);
+    lines = enhanced.isNotEmpty ? enhanced : parseLrc(lyricsText);
+  }
+  if (lines.isEmpty) return null;
+  if (!lyricsPlausibleDuration(lines, durationSeconds)) return null;
+  return lines;
 }
 
 Future<LyricsResult?> fetchUnison({
@@ -1170,21 +1313,25 @@ Future<LyricsResult?> fetchUnison({
   for (final attempt in attempts) {
     if (attempt.$1.trim().isEmpty || attempt.$2.trim().isEmpty) continue;
     try {
-      final body = await lyricsHttpGet(
+      final data = await lyricsHttpGetJson(
         _unisonBase,
         query: {
-          's': attempt.$1.trim(),
-          'a': attempt.$2.trim(),
+          'song': attempt.$1.trim(),
+          'artist': attempt.$2.trim(),
+          if (album != null && album.trim().isNotEmpty) 'album': album.trim(),
           if (durationSeconds != null && durationSeconds > 0)
-            'd': '$durationSeconds',
-          if (album != null && album.trim().isNotEmpty) 'al': album.trim(),
+            'duration': '$durationSeconds',
         },
       );
-      if (body == null || body.isEmpty) continue;
-      final lines = parseUnisonDocument(body);
+      if (data == null) continue;
+      final lines = _parseUnisonData(
+        data,
+        title: attempt.$1,
+        artist: attempt.$2,
+        durationSeconds: durationSeconds,
+      );
       if (lines == null || lines.isEmpty) continue;
-      if (!lyricsPlausibleDuration(lines, durationSeconds)) continue;
-      final wordSynced = _betterHasWordTiming(body);
+      final wordSynced = lines.any((l) => l.hasSyllables);
       return LyricsResult(
         lines: lines,
         isSynced: true,

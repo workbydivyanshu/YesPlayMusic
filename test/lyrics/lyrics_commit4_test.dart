@@ -115,25 +115,94 @@ void main() {
     });
   });
 
-  group('LyricsPlus / Unison parsers (fixtures)', () {
-    test('parseLyricsPlusDocument parses enhanced LRC', () {
-      final raw =
-          File('test/lyrics/fixtures/lyricsplus_lrc.txt').readAsStringSync();
+  group('LyricsPlus KPoe parser (fixtures)', () {
+    test('parses syllabus syllables, transliteration and agent', () {
+      final raw = File(
+        'test/lyrics/fixtures/lyricsplus_kpoe.json',
+      ).readAsStringSync();
       final lines = parseLyricsPlusDocument(raw);
+      expect(lines, isNotNull);
+      expect(lines, hasLength(3));
+
+      final first = lines!.first;
+      expect(first.text, contains('Hello'));
+      expect(first.hasSyllables, isTrue);
+      expect(first.syllables, hasLength(2));
+      expect(first.transliteration, contains('Hello'));
+
+      // oppositeTurn marks the second line as the v2 vocalist.
+      expect(lines[1].agent, 'v2');
+      expect(lines[1].transliteration, 'deuxieme ligne');
+      expect(lines[1].hasSyllables, isFalse);
+
+      // element.songPart == 'v2' also marks the agent.
+      expect(lines[2].agent, 'v2');
+      expect(lines[2].syllables, hasLength(2));
+    });
+  });
+
+  group('Unison envelope parser (fixtures)', () {
+    test('parses a matching track/artist envelope', () {
+      final raw = File(
+        'test/lyrics/fixtures/unison_valid.json',
+      ).readAsStringSync();
+      final lines = parseUnisonDocument(
+        raw,
+        title: 'Hello Song',
+        artist: 'Hello Artist',
+      );
       expect(lines, isNotNull);
       expect(lines, hasLength(2));
       expect(lines!.first.text, contains('Hello'));
       expect(lines.first.hasSyllables, isTrue);
     });
 
-    test('parseUnisonDocument parses word-timed TTML', () {
-      final raw =
-          File('test/lyrics/fixtures/unison_ttml.txt').readAsStringSync();
-      final lines = parseUnisonDocument(raw);
-      expect(lines, isNotNull);
-      expect(lines, hasLength(2));
-      expect(lines!.first.text, contains('Hello'));
-      expect(lines.first.hasSyllables, isTrue);
+    test('rejects a mismatched track title', () {
+      final raw = File(
+        'test/lyrics/fixtures/unison_wrong_track.json',
+      ).readAsStringSync();
+      final lines = parseUnisonDocument(
+        raw,
+        title: 'Hello Song',
+        artist: 'Hello Artist',
+      );
+      expect(lines, isNull);
+    });
+
+    test('rejects a mismatched artist', () {
+      final raw = File(
+        'test/lyrics/fixtures/unison_wrong_artist.json',
+      ).readAsStringSync();
+      final lines = parseUnisonDocument(
+        raw,
+        title: 'Hello Song',
+        artist: 'Hello Artist',
+      );
+      expect(lines, isNull);
+    });
+
+    test('rejects syncType plain', () {
+      final raw = File(
+        'test/lyrics/fixtures/unison_plain.json',
+      ).readAsStringSync();
+      final lines = parseUnisonDocument(
+        raw,
+        title: 'Hello Song',
+        artist: 'Hello Artist',
+      );
+      expect(lines, isNull);
+    });
+
+    test('rejects success:false', () {
+      final raw = File(
+        'test/lyrics/fixtures/unison_success_false.json',
+      ).readAsStringSync();
+      final lines = parseUnisonDocument(
+        raw,
+        title: 'Hello Song',
+        artist: 'Hello Artist',
+      );
+      expect(lines, isNull);
     });
   });
 

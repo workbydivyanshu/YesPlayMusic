@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "data": {
+    "trackName": "Hello Song",
+    "artistName": "Hello Artist",
+    "format": "lrc",
+    "syncType": "plain",
+    "lyrics": "[00:00.00]Hello world\n[00:05.00]Second line"
+  }
+}
