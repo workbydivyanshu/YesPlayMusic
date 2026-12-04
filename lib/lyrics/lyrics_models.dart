@@ -780,14 +780,7 @@ const _versionKeywords = <String, String>{
 /// Version tags found in brackets or a trailing `- X` suffix.
 Set<String> _versionTags(String rawTitle) {
   final tags = <String>{};
-  final segments = <String>[];
-  for (final m in RegExp(r'[\(\[](.*?)[\)\]]').allMatches(rawTitle)) {
-    segments.add(m.group(1) ?? '');
-  }
-  final trailing = RegExp(r'\s*[-–—:]\s*([^-–—:\(\[]+)\s*$')
-      .firstMatch(rawTitle);
-  if (trailing != null) segments.add(trailing.group(1) ?? '');
-  for (final segment in segments) {
+  for (final segment in _titleSegments(rawTitle)) {
     final lower = ' ${segment.toLowerCase()} ';
     _versionKeywords.forEach((keyword, tag) {
       if (lower.contains(keyword)) tags.add(tag);
@@ -796,12 +789,27 @@ Set<String> _versionTags(String rawTitle) {
   return tags;
 }
 
-/// True only when both titles describe the same recording version —
-/// a live/remix/cover tag on one side but not the other rejects.
-bool lyricsSameVersion(String requestTitle, String candidateTitle) {
+/// True only when both titles describe the same recording version — a
+/// live/remix/cover tag on one side but not the other rejects, and an
+/// explicit language tag that differs rejects unless [allowCrossLanguage].
+///
+/// Backward compatible: titles with no version/language tags still match.
+bool lyricsSameVersion(
+  String requestTitle,
+  String candidateTitle, {
+  bool allowCrossLanguage = false,
+}) {
   final a = _versionTags(requestTitle);
   final b = _versionTags(candidateTitle);
-  return a.length == b.length && a.containsAll(b);
+  if (a.length != b.length || !a.containsAll(b)) return false;
+  if (!allowCrossLanguage) {
+    final la = _languageTags(requestTitle);
+    final lb = _languageTags(candidateTitle);
+    if (la.isNotEmpty || lb.isNotEmpty) {
+      if (la.length != lb.length || !la.containsAll(lb)) return false;
+    }
+  }
+  return true;
 }
 
 /// Removes a leading `Artist - ` / `Artist – ` / `Artist: ` segment.
@@ -819,6 +827,154 @@ String _normalizeLyricsSymbol(String s) {
   v = v.replaceAll(RegExp(r'\$(?=\d)'), '');
   v = v.replaceAll(r'$', 's');
   return v;
+}
+
+/// Latin diacritic → ASCII base folding. Dart's standard library has no
+/// Unicode NFD normalization, so this is an explicit fold table covering
+/// Latin-1 Supplement and Latin Extended-A (the accents seen in Western
+/// release metadata). Characters outside the table pass through unchanged,
+/// so CJK/Cyrillic/Indic titles are never mangled.
+const _latinDiacriticFold = <String, String>{
+  'À': 'A', 'Á': 'A', 'Â': 'A', 'Ã': 'A', 'Ä': 'A', 'Å': 'A',
+  'Ā': 'A', 'Ă': 'A', 'Ą': 'A',
+  'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a',
+  'ā': 'a', 'ă': 'a', 'ą': 'a',
+  'Ç': 'C', 'Ć': 'C', 'Č': 'C', 'Ĉ': 'C', 'Ċ': 'C',
+  'ç': 'c', 'ć': 'c', 'č': 'c', 'ĉ': 'c', 'ċ': 'c',
+  'Ð': 'D', 'Ď': 'D', 'Đ': 'D',
+  'ð': 'd', 'ď': 'd', 'đ': 'd',
+  'È': 'E', 'É': 'E', 'Ê': 'E', 'Ë': 'E',
+  'Ē': 'E', 'Ė': 'E', 'Ę': 'E', 'Ě': 'E',
+  'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e',
+  'ē': 'e', 'ė': 'e', 'ę': 'e', 'ě': 'e',
+  'Ĝ': 'G', 'Ğ': 'G', 'Ģ': 'G',
+  'ĝ': 'g', 'ğ': 'g', 'ģ': 'g',
+  'Ĥ': 'H', 'Ħ': 'H',
+  'ĥ': 'h', 'ħ': 'h',
+  'Ì': 'I', 'Í': 'I', 'Î': 'I', 'Ï': 'I',
+  'Ī': 'I', 'Į': 'I', 'İ': 'I',
+  'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i',
+  'ī': 'i', 'į': 'i', 'ı': 'i',
+  'Ĵ': 'J', 'ĵ': 'j',
+  'Ķ': 'K', 'ķ': 'k',
+  'Ĺ': 'L', 'Ļ': 'L', 'Ľ': 'L', 'Ł': 'L',
+  'ĺ': 'l', 'ļ': 'l', 'ľ': 'l', 'ł': 'l',
+  'Ñ': 'N', 'Ń': 'N', 'Ņ': 'N', 'Ň': 'N',
+  'ñ': 'n', 'ń': 'n', 'ņ': 'n', 'ň': 'n',
+  'Ò': 'O', 'Ó': 'O', 'Ô': 'O', 'Õ': 'O', 'Ö': 'O', 'Ø': 'O',
+  'Ō': 'O', 'Ő': 'O',
+  'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ø': 'o',
+  'ō': 'o', 'ő': 'o',
+  'Ŕ': 'R', 'Ř': 'R',
+  'ŕ': 'r', 'ř': 'r',
+  'Ś': 'S', 'Š': 'S', 'Ş': 'S',
+  'ś': 's', 'š': 's', 'ş': 's',
+  'Ť': 'T', 'Ţ': 'T',
+  'ť': 't', 'ţ': 't',
+  'Ù': 'U', 'Ú': 'U', 'Û': 'U', 'Ü': 'U',
+  'Ū': 'U', 'Ů': 'U', 'Ű': 'U', 'Ų': 'U',
+  'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u',
+  'ū': 'u', 'ů': 'u', 'ű': 'u', 'ų': 'u',
+  'Ŵ': 'W', 'ŵ': 'w',
+  'Ý': 'Y', 'Ÿ': 'Y', 'Ŷ': 'Y',
+  'ý': 'y', 'ÿ': 'y', 'ŷ': 'y',
+  'Ź': 'Z', 'Ž': 'Z', 'Ż': 'Z',
+  'ź': 'z', 'ž': 'z', 'ż': 'z',
+  'Æ': 'AE', 'æ': 'ae', 'Œ': 'OE', 'œ': 'oe',
+  'ß': 'ss', 'Þ': 'TH', 'þ': 'th',
+};
+
+/// Fold Latin diacritics to their ASCII base letters (NFD-style combining
+/// mark stripping via an explicit table). Non-Latin characters are untouched.
+String foldLatinDiacritics(String input) {
+  if (!input.contains(RegExp(r'[^\x00-\x7F]'))) return input;
+  final buf = StringBuffer();
+  for (final rune in input.runes) {
+    final ch = String.fromCharCode(rune);
+    buf.write(_latinDiacriticFold[ch] ?? ch);
+  }
+  return buf.toString();
+}
+
+final _lyricsPunctuationFold = RegExp(r'[^\p{L}\p{N}\p{M}\s]', unicode: true);
+final _lyricsWhitespace = RegExp(r'\s+');
+
+/// Replace punctuation/symbols with spaces and collapse whitespace, keeping
+/// letters (any script), digits, and combining marks.
+String foldLyricsPunctuation(String input) => input
+    .replaceAll(_lyricsPunctuationFold, ' ')
+    .replaceAll(_lyricsWhitespace, ' ')
+    .trim();
+
+/// Exact-fold key for title comparison: lowercase, fold Latin diacritics,
+/// then fold punctuation/whitespace. "Café: Live!" and "cafe live" match.
+String lyricsExactFoldTitle(String input) =>
+    foldLyricsPunctuation(foldLatinDiacritics(input).toLowerCase());
+
+/// Explicit language / script tags that distinguish alternate-language cuts
+/// of one song. Only an explicit tag matters — the same recording sung in
+/// another language must not cross-match.
+const _languageKeywords = <String, String>{
+  'english': 'en',
+  'mandarin': 'zh',
+  'chinese': 'zh',
+  'cantonese': 'yue',
+  'japanese': 'ja',
+  'korean': 'ko',
+  'spanish': 'es',
+  'french': 'fr',
+  'german': 'de',
+  'italian': 'it',
+  'portuguese': 'pt',
+  'russian': 'ru',
+  'hindi': 'hi',
+  'tamil': 'ta',
+  'telugu': 'te',
+  'punjabi': 'pa',
+  'bengali': 'bn',
+  'marathi': 'mr',
+  'gujarati': 'gu',
+  'kannada': 'kn',
+  'malayalam': 'ml',
+  'urdu': 'ur',
+  'arabic': 'ar',
+  'hebrew': 'he',
+  'thai': 'th',
+  'vietnamese': 'vi',
+  'indonesian': 'id',
+  'turkish': 'tr',
+  'polish': 'pl',
+  'dutch': 'nl',
+  'ukrainian': 'uk',
+  'greek': 'el',
+  'romaji': 'ja-romaji',
+  'pinyin': 'zh-pinyin',
+  'hangul': 'ko-hangul',
+  'romanized': 'romanized',
+  'romanised': 'romanized',
+};
+
+/// Bracketed segments plus a trailing `- X` suffix, reused by both the
+/// version and language tag scanners.
+Iterable<String> _titleSegments(String rawTitle) sync* {
+  for (final m in RegExp(r'[\(\[](.*?)[\)\]]').allMatches(rawTitle)) {
+    yield m.group(1) ?? '';
+  }
+  final trailing = RegExp(r'\s*[-–—:]\s*([^-–—:\(\[]+)\s*$')
+      .firstMatch(rawTitle);
+  if (trailing != null) yield trailing.group(1) ?? '';
+}
+
+/// Explicit language tags found in brackets or a trailing `- X` suffix.
+Set<String> _languageTags(String rawTitle) {
+  final tags = <String>{};
+  for (final segment in _titleSegments(rawTitle)) {
+    final lower = ' ${segment.toLowerCase()} ';
+    _languageKeywords.forEach((keyword, tag) {
+      if (lower.contains(' $keyword ')) tags.add(tag);
+    });
+  }
+  return tags;
 }
 
 bool _tokenOverlap(String a, String b, double floor) {

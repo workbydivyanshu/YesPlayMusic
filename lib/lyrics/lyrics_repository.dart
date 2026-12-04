@@ -18,16 +18,32 @@ import 'lyrics_providers.dart';
 /// - LRCLIB tiers: instrumental → synced LRC → plain → empty
 String cleanSongTitle(String title) {
   var t = title;
+  // Leading bracket/paren tag: "[Intro] Song", "(Chorus) Song".
+  t = t.replaceFirst(RegExp(r'^\s*[\[\(][^\)\]]*[\]\)]\s*'), '');
+  // Trailing "| ..." pipe tail: "Song | Live at Wembley".
+  t = t.replaceFirst(RegExp(r'\s*\|.*$'), '');
+  // Provenance '(from "Movie")' / "(from 'Movie')" tags.
   t = t.replaceAll(
     RegExp(
-      r'\s*\([^)]*(?:official|video|audio|remaster|feat|ft\.|live|version|edit|visualizer|lyrics?)[^)]*\)',
+      r'\s*\(\s*from\s+[\x22\u201c\u2018\x27].*?[\x22\u201d\u2019\x27]\s*\)',
       caseSensitive: false,
     ),
     '',
   );
   t = t.replaceAll(
     RegExp(
-      r'\s*\[[^\]]*(?:official|video|audio|remaster|feat|ft\.|live|version|edit|visualizer|lyrics?)[^\]]*\]',
+      r'\s*\([^)]*(?:official|video|audio|remaster|deluxe|bonus|expanded|'
+      r'anniversary|reissue|edition|compilation|feat|ft\.|live|version|edit|'
+      r'visualizer|lyrics?)[^)]*\)',
+      caseSensitive: false,
+    ),
+    '',
+  );
+  t = t.replaceAll(
+    RegExp(
+      r'\s*\[[^\]]*(?:official|video|audio|remaster|deluxe|bonus|expanded|'
+      r'anniversary|reissue|edition|compilation|feat|ft\.|live|version|edit|'
+      r'visualizer|lyrics?)[^\]]*\]',
       caseSensitive: false,
     ),
     '',
@@ -45,6 +61,9 @@ String cleanSongTitle(String title) {
 
 String cleanSongArtist(String artist) {
   var a = artist;
+  // Leading bracket/paren tag and a trailing "| ..." pipe tail.
+  a = a.replaceFirst(RegExp(r'^\s*[\[\(][^\)\]]*[\]\)]\s*'), '');
+  a = a.replaceFirst(RegExp(r'\s*\|.*$'), '');
   a = a.replaceAll(RegExp(r'\s*-\s*Topic$', caseSensitive: false), '');
   a = a.replaceAll(
     RegExp(r'\s*(?:feat\.|ft\.|featuring).*$', caseSensitive: false),
@@ -242,28 +261,51 @@ LyricsResult lyricsForDisplayMode(
   );
 }
 
+/// One cache entry with its own time-to-live, so word-synced and
+/// plain/line-synced lyrics can expire on different schedules.
+class _LyricsCacheEntry {
+  final LyricsResult value;
+  final DateTime storedAt;
+  final Duration ttl;
+  _LyricsCacheEntry(this.value, this.storedAt, this.ttl);
+
+  bool expired(DateTime now) => !now.isBefore(storedAt.add(ttl));
+}
+
 class LyricsRepository {
   /// Bounded LRU (insertion-ordered map): one entry per unique track
   /// incl. full karaoke syllable trees, so an unbounded map leaks
   /// across long sessions. 50 covers current + recent history;
   /// evicted tracks re-fetch on demand.
   static const _maxCacheEntries = 50;
-  final Map<String, LyricsResult> _cache = {};
+  final Map<String, _LyricsCacheEntry> _cache = {};
 
   /// Race tuning (constructor-injectable for tests; production uses the
   /// native-parity defaults: 4s preferred head start, 12s total race).
   final Duration preferredHeadStart;
   final Duration raceTotal;
 
-  LyricsRepository([
+  /// Cache lifetime policy. Word-synced entries (full karaoke syllable
+  /// trees) are expensive to refetch and stable, so they live long; plain
+  /// and line-synced entries are cheap to refetch and go stale, so they
+  /// expire quickly and revalidate instead of pinning all session.
+  final Duration wordSyncedTtl;
+  final Duration lineSyncedTtl;
+  final DateTime Function() _now;
+
+  LyricsRepository({
     this.preferredHeadStart = const Duration(seconds: 4),
     this.raceTotal = const Duration(seconds: 12),
-  ]);
+    this.wordSyncedTtl = const Duration(hours: 24),
+    this.lineSyncedTtl = const Duration(minutes: 30),
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
 
   void _store(String key, LyricsResult value) {
+    final ttl = value.isWordSynced ? wordSyncedTtl : lineSyncedTtl;
     _cache
       ..remove(key)
-      ..[key] = value;
+      ..[key] = _LyricsCacheEntry(value, _now(), ttl);
     while (_cache.length > _maxCacheEntries) {
       _cache.remove(_cache.keys.first);
     }
@@ -272,9 +314,14 @@ class LyricsRepository {
   LyricsResult? _lookup(String key) {
     final hit = _cache.remove(key);
     if (hit == null) return null;
-    // Refresh recency.
-    _cache[key] = hit;
-    return hit;
+    // Expired entries are dropped (revalidated by the caller) instead of
+    // replaying a stale plain/line cut for the whole session.
+    if (!hit.expired(_now())) {
+      // Refresh recency.
+      _cache[key] = hit;
+      return hit.value;
+    }
+    return null;
   }
 
   String _key(String title, String artist, [String album = '']) =>
@@ -517,6 +564,8 @@ class LyricsRepository {
           'apple_music',
           'better_lyrics',
           'kugou',
+          'lyrics_plus',
+          'unison',
           'simp_music',
           'lrclib',
         ])
@@ -691,6 +740,8 @@ class LyricsRepository {
         'apple_music',
         'better_lyrics',
         'kugou',
+        'lyrics_plus',
+        'unison',
         'simp_music',
         'lrclib',
         'musixmatch',
@@ -701,6 +752,9 @@ class LyricsRepository {
 
     LyricsResult? appleFinal;
     LyricsResult? best;
+    // Musixmatch is demoted but kept in the race: it settles only when
+    // no working provider produced a candidate.
+    LyricsResult? mxmBest;
 
     Future<void> runRace() async {
       await for (final e in Stream.fromFutures(pending)) {
@@ -718,8 +772,9 @@ class LyricsRepository {
           // Apple Music plain text must NOT abort the race; fall through so other
           // providers' synced candidates take precedence.
         }
+        final isDemoted = e.id == 'musixmatch';
+        final current = isDemoted ? mxmBest : best;
         bool displaces;
-        final current = best;
         if (current == null) {
           displaces = true;
         } else {
@@ -735,7 +790,11 @@ class LyricsRepository {
                   isBetterCandidate(result, current, queryTitle: title));
         }
         if (displaces) {
-          best = result;
+          if (isDemoted) {
+            mxmBest = result;
+          } else {
+            best = result;
+          }
           onPartialResult?.call(display(result));
         }
       }
@@ -756,10 +815,9 @@ class LyricsRepository {
 
     // Otherwise the best collected candidate finalizes — the tier
     // order already moved better candidates into [best] as they
-    // arrived. `musixmatch` is part of the raced candidate set now, so
-    // no post-race fallback attempt is needed (and none must exist, to
-    // keep every candidate under one tier ranking).
-    final settled = best;
+    // arrived. Demoted `musixmatch` is only used when nothing else
+    // matched, so it never displaces a working provider.
+    final settled = best ?? mxmBest;
     if (settled != null) {
       _store(key, settled);
       return display(settled);
@@ -810,6 +868,20 @@ class LyricsRepository {
           );
         case 'better_lyrics':
           return await fetchBetterLyrics(
+            title: title,
+            artist: artist,
+            album: album,
+            durationSeconds: durationSeconds,
+          );
+        case 'lyrics_plus':
+          return await fetchLyricsPlus(
+            title: title,
+            artist: artist,
+            album: album,
+            durationSeconds: durationSeconds,
+          );
+        case 'unison':
+          return await fetchUnison(
             title: title,
             artist: artist,
             album: album,

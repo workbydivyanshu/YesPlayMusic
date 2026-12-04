@@ -65,6 +65,8 @@ enum LyricsProviderId {
   ),
   betterLyrics('better_lyrics', 'BetterLyrics', 'Word-synced lyrics first'),
   kugou('kugou', 'Kugou', 'KRC word-synced lyrics first'),
+  lyricsPlus('lyrics_plus', 'LyricsPlus', 'Community word-sync lyrics first'),
+  unison('unison', 'Unison', 'Backup word-sync lyrics first'),
   simpMusic('simp_music', 'Video-Match', 'Matched on the playing video first'),
   musixmatch('musixmatch', 'Catalog', 'Largest catalogue line-sync first'),
   lrclib('lrclib', 'LRCLIB', 'Line-synced community lyrics first');
@@ -91,6 +93,8 @@ String? lyricsSourceToProviderId(String source) {
   if (s.contains('apple')) return LyricsProviderId.appleMusic.id;
   if (s.startsWith('betterlyrics')) return LyricsProviderId.betterLyrics.id;
   if (s.startsWith('kugou')) return LyricsProviderId.kugou.id;
+  if (s.startsWith('lyricsplus')) return LyricsProviderId.lyricsPlus.id;
+  if (s.startsWith('unison')) return LyricsProviderId.unison.id;
   if (s.startsWith('video-match')) return LyricsProviderId.simpMusic.id;
   if (s.startsWith('catalog')) return LyricsProviderId.musixmatch.id;
   if (s.contains('lrclib')) return LyricsProviderId.lrclib.id;
@@ -408,7 +412,7 @@ int scoreLrcRedHit(
   var score = 0;
   final candTitle = lyricsForSearchTitle(hit.trackName ?? '');
   final reqTitle = lyricsForSearchTitle(title);
-  if (candTitle.toLowerCase() == reqTitle.toLowerCase()) {
+  if (lyricsExactFoldTitle(candTitle) == lyricsExactFoldTitle(reqTitle)) {
     score += 3;
   } else if (lyricsTitlesMatchStrict(candTitle, reqTitle)) {
     score += 1;
@@ -1068,6 +1072,129 @@ Future<LyricsResult?> fetchMusixmatch({
   } catch (_) {
     return null;
   }
+}
+
+// -- LyricsPlus (community word-sync) ----------------------------------------
+// Best-effort community endpoint. Responses carry no candidate identity we
+// trust, so only the duration-plausibility gate applies (same exposure as
+// BetterLyrics). Schema-tolerant: JSON envelope → TTML / QQ karaoke /
+// enhanced LRC / plain LRC.
+
+const _lyricsPlusBase = 'https://lyrics.plus/api/v1';
+
+/// Parse a LyricsPlus document. Tolerant of a JSON envelope and of every
+/// lyric syntax the engine already understands.
+List<LyricLine>? parseLyricsPlusDocument(String raw) {
+  final payload = _unwrapBetterPayload(raw);
+  if (payload == null || payload.isEmpty) return null;
+  return parseBetterDocument(payload);
+}
+
+Future<LyricsResult?> fetchLyricsPlus({
+  required String title,
+  required String artist,
+  String? album,
+  int? durationSeconds,
+}) async {
+  if (title.trim().isEmpty || artist.trim().isEmpty) return null;
+  final attempts = [(title, artist)];
+  final cleaned = (lyricsForSearchTitle(title), lyricsForSearchArtist(artist));
+  if (cleaned.$1 != title || cleaned.$2 != artist) attempts.add(cleaned);
+  for (final attempt in attempts) {
+    if (attempt.$1.trim().isEmpty || attempt.$2.trim().isEmpty) continue;
+    try {
+      final data = await lyricsHttpGetJson(
+        _lyricsPlusBase,
+        query: {
+          's': attempt.$1.trim(),
+          'a': attempt.$2.trim(),
+          if (durationSeconds != null && durationSeconds > 0)
+            'd': '$durationSeconds',
+          if (album != null && album.trim().isNotEmpty) 'al': album.trim(),
+        },
+      );
+      if (data == null) continue;
+      final raw = jsonEncode(data);
+      final lines = parseLyricsPlusDocument(raw);
+      if (lines == null || lines.isEmpty) continue;
+      if (!lyricsPlausibleDuration(lines, durationSeconds)) continue;
+      final wordSynced = _betterHasWordTiming(raw);
+      return LyricsResult(
+        lines: lines,
+        isSynced: true,
+        isWordSynced: wordSynced,
+        plainLyrics: lines.map((l) => l.text).join('\n'),
+        source: wordSynced
+            ? 'LyricsPlus (Word-Sync)'
+            : 'LyricsPlus (Line-Sync)',
+      );
+    } catch (_) {}
+  }
+  return null;
+}
+
+// -- Unison (unison.boidu.dev) -----------------------------------------------
+// Best-effort sibling of BetterLyrics on a separate host. Same tolerant
+// document parser and duration gate.
+
+const _unisonBase = 'https://unison.boidu.dev/getLyrics';
+
+/// Parse a Unison document: TTML word spans → QQ karaoke → enhanced LRC →
+/// plain LRC.
+List<LyricLine>? parseUnisonDocument(String raw) {
+  final payload = _unwrapBetterPayload(raw);
+  if (payload == null || payload.isEmpty) return null;
+  final lower = payload.toLowerCase();
+  if (lower.contains('<tt') || lower.contains('http://www.w3.org/ns/ttml')) {
+    final ttml = parseTtml(payload);
+    if (ttml.isNotEmpty) return ttml;
+  }
+  final karaoke = parseBetterKaraoke(payload);
+  if (karaoke.isNotEmpty) return karaoke;
+  final enhanced = parseEnhancedLrc(payload);
+  if (enhanced.isNotEmpty) return enhanced;
+  final lrc = parseLrc(payload);
+  return lrc.isEmpty ? null : lrc;
+}
+
+Future<LyricsResult?> fetchUnison({
+  required String title,
+  required String artist,
+  String? album,
+  int? durationSeconds,
+}) async {
+  if (title.trim().isEmpty || artist.trim().isEmpty) return null;
+  final attempts = [(title, artist)];
+  final cleaned = (lyricsForSearchTitle(title), lyricsForSearchArtist(artist));
+  if (cleaned.$1 != title || cleaned.$2 != artist) attempts.add(cleaned);
+  for (final attempt in attempts) {
+    if (attempt.$1.trim().isEmpty || attempt.$2.trim().isEmpty) continue;
+    try {
+      final body = await lyricsHttpGet(
+        _unisonBase,
+        query: {
+          's': attempt.$1.trim(),
+          'a': attempt.$2.trim(),
+          if (durationSeconds != null && durationSeconds > 0)
+            'd': '$durationSeconds',
+          if (album != null && album.trim().isNotEmpty) 'al': album.trim(),
+        },
+      );
+      if (body == null || body.isEmpty) continue;
+      final lines = parseUnisonDocument(body);
+      if (lines == null || lines.isEmpty) continue;
+      if (!lyricsPlausibleDuration(lines, durationSeconds)) continue;
+      final wordSynced = _betterHasWordTiming(body);
+      return LyricsResult(
+        lines: lines,
+        isSynced: true,
+        isWordSynced: wordSynced,
+        plainLyrics: lines.map((l) => l.text).join('\n'),
+        source: wordSynced ? 'Unison (Word-Sync)' : 'Unison (Line-Sync)',
+      );
+    } catch (_) {}
+  }
+  return null;
 }
 
 // -- SimpMusic (api-lyrics.simpmusic.org) --------------------------------------

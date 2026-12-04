@@ -49,7 +49,7 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
   - Headless unit tests (`test/`) that assert specific legacy strings use `lookupAppLocalizations(const Locale('zh'))` as an explicit test seam.
 * **Aubade Multi-Source Lyrics Engine**:
   - Preserve `lib/lyrics/lyrics_models.dart`, `lyrics_providers.dart`, and `lyrics_repository.dart`.
-  - All 6 online providers (Apple Music, Lrc.Red, BetterLyrics, Kugou, LRCLIB, Musixmatch) + local sidecar fallback must remain functional with 4s preferred word-sync race.
+  - All online providers (Apple Music, Lrc.Red, BetterLyrics, Kugou, LyricsPlus, Unison, LRCLIB, Musixmatch) + local sidecar fallback must remain functional with 4s preferred word-sync race. Musixmatch is demoted to a last-resort line-sync fallback behind the working providers (kept in the race, never displacing them).
   - Per-track persistent timing offsets (`lyricsOffsets` in `prefs.json`) and Now Playing lyrics control popover must be maintained.
 * **Linux Platform Native Citizenship**:
   - Runner CMake: `--no-as-needed,-lgcc_s` linker options must precede `flutter_linux_gtk` in `linux/runner/CMakeLists.txt` to prevent LuaJIT/libmpv SIGSEGV.
