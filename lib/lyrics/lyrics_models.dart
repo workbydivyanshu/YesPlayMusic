@@ -537,6 +537,43 @@ bool isJoinedScript(String text) {
   return false;
 }
 
+/// Apple-style karaoke sweep tuning (Tryliner parity).
+///
+/// The wipe leads each word by [kSwipeLeadRatio] of its duration and
+/// stretches over [kSwipeDurationRatio] of its duration, so the bright edge
+/// glides from one word into the next instead of snapping at each boundary.
+const double kSwipeLeadRatio = 0.1;
+const double kSwipeDurationRatio = 1.6;
+
+/// Progress in `[0, 1]` of the karaoke wipe across one word at [positionMs].
+///
+/// A non-positive duration (an un-timed final word) is treated as fully sung
+/// once the position reaches its end. The result is clamped, so a position
+/// before the word yields `0` and one after it yields `1`.
+double lyricWordSweep({
+  required int positionMs,
+  required int wordStartMs,
+  required int wordEndMs,
+}) {
+  final dur = wordEndMs - wordStartMs;
+  if (dur <= 0) return positionMs >= wordEndMs ? 1 : 0;
+  final start = wordStartMs - dur * kSwipeLeadRatio;
+  final span = dur * kSwipeDurationRatio;
+  return ((positionMs - start) / span).clamp(0.0, 1.0);
+}
+
+/// Intensity in `[0, 1]` of the ~500ms exit fade that runs after a line ends.
+///
+/// Holds `1` at [elapsedMs] `<= 0` and eases (smoothstep) down to `0` at
+/// [durationMs]. Used to fade a line's active glow/lift instead of hard
+/// snapping it off when the next line (or an interlude) starts.
+double lyricExitIntensity(int elapsedMs, {int durationMs = 500}) {
+  if (durationMs <= 0) return elapsedMs > 0 ? 0 : 1;
+  final t = (elapsedMs / durationMs).clamp(0.0, 1.0);
+  final s = t * t * (3 - 2 * t);
+  return 1 - s;
+}
+
 /// Parse standard LRC into [LyricLine]s with line durations and
 /// word-by-word syllable interpolation.
 ///

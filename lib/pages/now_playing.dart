@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
@@ -9,7 +11,9 @@ import 'package:flutter/widgets.dart' hide RepeatMode;
 import '../cover_color.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
+import '../lyrics/lyrics_models.dart' as lm;
 import '../menus.dart';
+import '../music/models.dart' as m;
 import '../shell.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -871,11 +875,16 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   // 逐字歌词用的 60 Hz 平滑墙钟位置（毫秒）。逐行 / 空闲歌词仍走原来的
   // Text fontSize==40 路径，从不订阅时钟。
   final ValueNotifier<int> _liveMs = ValueNotifier(0);
+
+  /// 当前唱/刚唱完那行的「活跃强度」：1 = 全亮，0 = 已淡出。逐字行的
+  /// 抬升 / 缩放 / 辉光都乘这个值；退场时在 500ms 内从 1 平滑降到 0。
+  final ValueNotifier<double> _activeGlow = ValueNotifier(1);
   late final LyricsWallClock _wall = LyricsWallClock(
     audioMs: () => ((_posApp?.position ?? 0) * 1000).round(),
     anchor: _anchorNow,
     onSample: (v) {
       if (_liveMs.value != v) _liveMs.value = v;
+      _tickExit(v);
     },
   );
   bool _clockActive = false;
@@ -898,14 +907,32 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
     return false;
   }
 
-  /// 退场淡出（Commit 3 接入）；当前没有退场动画在跑。
-  bool get _exitFade => false;
+  // ── 退场淡出（Commit 3）──
+  // 一行唱完（clearAt 间奏，或下一行开始）时，不硬切活跃强度，而是让
+  // [_activeGlow] 在 ~500ms 内平滑降到 0；200ms 内同一行又被唱到（回退）
+  // 则直接复位，避免闪烁。
+  bool _exitActive = false;
+  int _exitRow = -1;
+  int _exitStartWall = 0;
+  static const _rewindHysteresisMs = 200;
+
+  /// 当前正在唱的那行是否带逐字时间（逐字行的扫光需要时钟）。
+  bool get _activeHasWords {
+    final i = _posPlaying;
+    if (i == null || i < 0) return false;
+    final ls = _posLines;
+    if (ls == null || i >= ls.length) return false;
+    return ls[i].words.isNotEmpty;
+  }
 
   bool get _wantClock {
     final app = _posApp;
     if (app == null || !mounted || _scrolling) return false;
-    if (!app.playing || _untimed) return false;
-    return app.lyricsWordSynced || _exitFade;
+    if (_untimed) return false;
+    // 退场淡出期间即使暂停也要跑时钟，让辉光平滑熄灭。
+    if (_exitActive) return true;
+    if (!app.playing) return false;
+    return app.lyricsWordSynced || _activeHasWords;
   }
 
   void _syncClock() {
@@ -913,6 +940,42 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
     if (want == _clockActive) return;
     _clockActive = want;
     _wall.setActive(want);
+  }
+
+  /// 每帧推进退场淡出：把 [_activeGlow] 从 1 平滑降到 0，降完就收掉退场态。
+  void _tickExit(int wallMs) {
+    if (!_exitActive) return;
+    // 时钟可能刚启动（之前没跑），第一帧用当前墙钟做基准。
+    if (_exitStartWall < 0) _exitStartWall = wallMs;
+    final intensity = lm.lyricExitIntensity(wallMs - _exitStartWall);
+    if (_activeGlow.value != intensity) _activeGlow.value = intensity;
+    if (intensity <= 0) {
+      _exitActive = false;
+      _exitRow = -1;
+      _syncClock();
+    }
+  }
+
+  /// 行切换时维护退场态。prev 是上一条正在唱的行；playing 是现在正在唱的
+  /// 行（-1 表示进入间奏 / 结束）。
+  void _handleExit(int? prev, int playing) {
+    if (prev == null || prev < 0 || playing == prev) return;
+    // 200ms 内又唱回刚退场的那行：复位，不闪。
+    if (_exitActive && _exitRow == playing) {
+      final rewind = _liveMs.value - _exitStartWall;
+      if (rewind <= _rewindHysteresisMs) {
+        _exitActive = false;
+        _exitRow = -1;
+        _activeGlow.value = 1;
+        return;
+      }
+    }
+    if (!_exitActive) {
+      _exitRow = prev;
+      _exitStartWall = -1;
+      _exitActive = true;
+      _activeGlow.value = 1;
+    }
   }
 
   @override
@@ -931,8 +994,10 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
     final playing = app.lyricIndex;
     final lines = app.lyricLines;
     if (playing == _posPlaying && identical(lines, _posLines)) return;
+    final prev = _posPlaying;
     _posPlaying = playing;
     _posLines = lines;
+    _handleExit(prev, playing);
     setState(() {});
   }
 
@@ -941,6 +1006,7 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
     _posApp?.pos.removeListener(_onPosition);
     _wall.setActive(false);
     _liveMs.dispose();
+    _activeGlow.dispose();
     _back?.cancel();
     _fling.dispose();
     super.dispose();
@@ -1024,6 +1090,7 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
     return LayoutBuilder(
       builder: (context, box) {
         const maxW = 760.0;
+        final reduceMotion = MediaQuery.disableAnimationsOf(context);
         final spec = LyricsGeometrySpec(
           lines: ls,
           mode: mode,
@@ -1122,6 +1189,22 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
                         small: spec.small,
                         subSmall: spec.subSmall,
                         mainHeight: geometry.mainHeight(i),
+                        // 逐字扫光只给「正在唱、非浏览、显示原文」的那一行；
+                        // 其余行（含逐行 / 空闲 / 非逐字）保持 Text 路径。
+                        words: (i == playing &&
+                                !_scrolling &&
+                                mode != LyricMode.trans &&
+                                ls[i].words.isNotEmpty)
+                            ? ls[i].words
+                            : const <m.LyricWord>[],
+                        liveMs: _liveMs,
+                        intensity: (_exitActive && _exitRow == i)
+                            ? _activeGlow
+                            : null,
+                        exiting: _exitActive && _exitRow == i,
+                        reduceMotion: reduceMotion,
+                        textScaler: spec.textScaler,
+                        locale: spec.locale,
                         onTap: () {
                           _resume();
                           app.seekLyric(i);
@@ -1150,6 +1233,13 @@ class _LyricRow extends StatelessWidget {
     required this.small,
     required this.subSmall,
     required this.mainHeight,
+    required this.words,
+    required this.liveMs,
+    required this.intensity,
+    required this.exiting,
+    required this.reduceMotion,
+    required this.textScaler,
+    required this.locale,
     required this.onTap,
   });
 
@@ -1166,6 +1256,20 @@ class _LyricRow extends StatelessWidget {
 
   /// 歌词按 [size] 排版时的高度，用来把翻译放在缩小后的歌词正下方。
   final double mainHeight;
+
+  /// 非空表示这一行要显示逐字扫光（仅当前行、非浏览、显示原文时）。
+  final List<m.LyricWord> words;
+  final ValueListenable<int> liveMs;
+
+  /// 退场行的活跃强度（1→0）；null 表示满强度。
+  final ValueListenable<double>? intensity;
+
+  /// 这一行刚唱完、正在 500ms 淡出（只影响 AnimatedOpacity 时长）。
+  final bool exiting;
+
+  final bool reduceMotion;
+  final TextScaler textScaler;
+  final Locale? locale;
   final VoidCallback onTap;
 
   @override
@@ -1178,10 +1282,22 @@ class _LyricRow extends StatelessWidget {
             2 => 0.3,
             _ => 0.18,
           };
+    final rtl = lm.isRtlText(main);
+    final joined = lm.isJoinedScript(main);
+    final letterSpacing = joined ? 0.0 : null;
+    final style = ts(
+      size,
+      w: w900,
+      f: F.wide,
+      c: white,
+      h: 1.1,
+      ls: letterSpacing,
+    );
     return Tap(
       onTap: onTap,
       builder: (_, h, _) => AnimatedOpacity(
-        duration: const Duration(milliseconds: 260),
+        // 退场行用 500ms 淡出，其余（含 hover）保持 260ms。
+        duration: Duration(milliseconds: exiting ? 500 : 260),
         opacity: h && distance != 0 ? math.max(base, 0.75) : base,
         child: TweenAnimationBuilder<double>(
           // 0 = 其他行，1 = 当前行
@@ -1192,13 +1308,30 @@ class _LyricRow extends StatelessWidget {
             // 只缩放绘制，不改排版：断行永远和当前行一样
             final km = small + (1 - small) * k;
             final ks = subSmall + (1 - subSmall) * k;
-            final lyric = Transform.scale(
+            final Widget lyric = Transform.scale(
               scale: km,
               alignment: Alignment.topLeft,
-              child: Text(
-                main,
-                style: ts(size, w: w900, f: F.wide, c: white, h: 1.1),
-              ),
+              child: (current && words.isNotEmpty)
+                  ? _WordSweep(
+                      text: main,
+                      words: words,
+                      liveMs: liveMs,
+                      intensity: intensity,
+                      size: size,
+                      maxWidth: 760,
+                      mainHeight: mainHeight,
+                      letterSpacing: letterSpacing,
+                      rtl: rtl,
+                      reduceMotion: reduceMotion,
+                      textScaler: textScaler,
+                      locale: locale,
+                    )
+                  : Text(
+                      main,
+                      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                      textAlign: rtl ? TextAlign.right : TextAlign.left,
+                      style: style,
+                    ),
             );
             final s = sub;
             if (s == null) return lyric;
@@ -1226,6 +1359,302 @@ class _LyricRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// CJK fallback stack, kept in sync with `theme.dart`'s `_fallback` (private
+/// there) so the pre-laid-out karaoke paragraph measures like the `Text` path.
+const _lyricFontFallback = <String>[
+  'PingFang SC',
+  'PingFang TC',
+  'Hiragino Sans GB',
+  'Hiragino Sans',
+  'Apple SD Gothic Neo',
+  'Heiti SC',
+  'Microsoft YaHei',
+  'Noto Sans CJK SC',
+];
+
+/// One word's character span inside [text] plus its sung time window.
+class _CharRange {
+  const _CharRange(this.charStart, this.charEnd, this.startMs, this.endMs);
+  final int charStart, charEnd, startMs, endMs;
+}
+
+/// Pre-laid-out karaoke wipe for the active word-synced line.
+///
+/// The line is laid out once into two `ui.Paragraph`s (a dim base and a bright
+/// overlay). Each interpolated millisecond tick only recomputes the wipe edge
+/// from the word boxes (`getBoxesForRange`) and repaints a clipped overlay —
+/// no per-word `ShaderMask`/`saveLayer`. The whole thing sits inside a
+/// [RepaintBoundary] so 60 Hz ticks never repaint sibling rows.
+class _WordSweep extends StatefulWidget {
+  const _WordSweep({
+    required this.text,
+    required this.words,
+    required this.liveMs,
+    required this.intensity,
+    required this.size,
+    required this.maxWidth,
+    required this.mainHeight,
+    required this.letterSpacing,
+    required this.rtl,
+    required this.reduceMotion,
+    required this.textScaler,
+    required this.locale,
+  });
+
+  final String text;
+  final List<m.LyricWord> words;
+  final ValueListenable<int> liveMs;
+  final ValueListenable<double>? intensity;
+  final double size, maxWidth, mainHeight;
+  final double? letterSpacing;
+  final bool rtl, reduceMotion;
+  final TextScaler textScaler;
+  final Locale? locale;
+
+  @override
+  State<_WordSweep> createState() => _WordSweepState();
+}
+
+class _WordSweepState extends State<_WordSweep> {
+  ui.Paragraph? _lit;
+  ui.Paragraph? _dim;
+  List<_CharRange> _ranges = const [];
+  double _paraHeight = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _layout();
+  }
+
+  @override
+  void didUpdateWidget(_WordSweep old) {
+    super.didUpdateWidget(old);
+    if (old.text != widget.text ||
+        old.size != widget.size ||
+        old.letterSpacing != widget.letterSpacing ||
+        old.rtl != widget.rtl ||
+        old.textScaler != widget.textScaler ||
+        old.locale != widget.locale) {
+      _layout();
+    }
+  }
+
+  void _layout() {
+    final scale = widget.textScaler;
+    ui.TextStyle textStyle(Color color) => ui.TextStyle(
+      fontFamily: 'ArchivoWide',
+      fontFamilyFallback: _lyricFontFallback,
+      fontSize: scale.scale(widget.size),
+      fontWeight: FontWeight.w900,
+      letterSpacing: widget.letterSpacing ?? 0,
+      height: 1.1,
+      color: color,
+      locale: widget.locale,
+    );
+    ui.ParagraphStyle paragraphStyle() => ui.ParagraphStyle(
+      textDirection: widget.rtl ? TextDirection.rtl : TextDirection.ltr,
+      textAlign: widget.rtl ? TextAlign.right : TextAlign.left,
+      height: 1.1,
+    );
+    ui.Paragraph build(Color color) {
+      final pb = ui.ParagraphBuilder(paragraphStyle())
+        ..pushStyle(textStyle(color))
+        ..addText(widget.text);
+      return pb.build()..layout(ui.ParagraphConstraints(width: widget.maxWidth));
+    }
+
+    final lit = build(white);
+    final dim = build(white.withValues(alpha: 0.55));
+    _ranges = _charRanges(widget.text, widget.words);
+    _paraHeight = lit.height;
+    _lit?.dispose();
+    _dim?.dispose();
+    _lit = lit;
+    _dim = dim;
+  }
+
+  @override
+  void dispose() {
+    _lit?.dispose();
+    _dim?.dispose();
+    super.dispose();
+  }
+
+  Widget _content(int ms, double glow) {
+    Widget painted = CustomPaint(
+      size: Size(widget.maxWidth, _paraHeight > 0 ? _paraHeight : widget.mainHeight),
+      painter: _SweepPainter(
+        lit: _lit!,
+        dim: _dim!,
+        ranges: _ranges,
+        textLength: widget.text.length,
+        ms: ms,
+        width: widget.maxWidth,
+        rtl: widget.rtl,
+        glow: glow,
+        reduceMotion: widget.reduceMotion,
+      ),
+    );
+    if (!widget.reduceMotion && glow > 0.001) {
+      painted = Transform.translate(
+        offset: Offset(0, -2.0 * glow),
+        child: Transform.scale(
+          scale: 1 + 0.02 * glow,
+          alignment: Alignment.topLeft,
+          child: painted,
+        ),
+      );
+    }
+    return painted;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final intensity = widget.intensity;
+    final Widget child = intensity == null
+        ? ValueListenableBuilder<int>(
+            valueListenable: widget.liveMs,
+            builder: (_, ms, _) => _content(ms, 1),
+          )
+        : ValueListenableBuilder<double>(
+            valueListenable: intensity,
+            builder: (_, glow, _) => ValueListenableBuilder<int>(
+              valueListenable: widget.liveMs,
+              builder: (_, ms, _) => _content(ms, glow),
+            ),
+          );
+    return RepaintBoundary(child: child);
+  }
+}
+
+/// Maps each word's text to a character span in [text] (sequential `indexOf`,
+/// falling back to the running cursor) so the wipe edge tracks real glyphs.
+List<_CharRange> _charRanges(String text, List<m.LyricWord> words) {
+  final out = <_CharRange>[];
+  var cursor = 0;
+  for (final w in words) {
+    final wt = w.text.trim();
+    if (wt.isEmpty) {
+      out.add(_CharRange(cursor, cursor, w.start, w.end));
+      continue;
+    }
+    final idx = text.indexOf(wt, cursor);
+    final cs = idx >= 0 ? idx : cursor;
+    final ce = math.min(text.length, cs + wt.length);
+    out.add(_CharRange(cs, ce, w.start, w.end));
+    cursor = ce;
+  }
+  return out;
+}
+
+/// Paints the dim line, then the bright line clipped to the sung prefix, with
+/// a soft leading-edge glow. The edge is derived from the pre-laid-out
+/// paragraph boxes, never a per-word shader.
+class _SweepPainter extends CustomPainter {
+  _SweepPainter({
+    required this.lit,
+    required this.dim,
+    required this.ranges,
+    required this.textLength,
+    required this.ms,
+    required this.width,
+    required this.rtl,
+    required this.glow,
+    required this.reduceMotion,
+  }) : _sweepX = _computeSweepX(lit, ranges, textLength, ms, width, rtl);
+
+  final ui.Paragraph lit, dim;
+  final List<_CharRange> ranges;
+  final int textLength;
+  final int ms;
+  final double width;
+  final bool rtl;
+  final double glow;
+  final bool reduceMotion;
+  final double _sweepX;
+
+  static double _computeSweepX(
+    ui.Paragraph p,
+    List<_CharRange> ranges,
+    int textLength,
+    int ms,
+    double width,
+    bool rtl,
+  ) {
+    var charPos = 0;
+    var started = false;
+    for (final r in ranges) {
+      if (ms < r.startMs) break;
+      started = true;
+      final endMs = r.endMs > r.startMs ? r.endMs : r.startMs + 800;
+      if (ms >= endMs) {
+        charPos = r.charEnd;
+      } else {
+        final t = lm.lyricWordSweep(
+          positionMs: ms,
+          wordStartMs: r.startMs,
+          wordEndMs: endMs,
+        );
+        charPos = (r.charStart + (r.charEnd - r.charStart) * t).round();
+        break;
+      }
+    }
+    if (!started) return rtl ? width : 0.0;
+    final end = charPos.clamp(0, textLength);
+    final boxes = p.getBoxesForRange(0, end);
+    if (boxes.isEmpty) return rtl ? width : 0.0;
+    if (rtl) {
+      var left = double.infinity;
+      for (final b in boxes) {
+        if (b.left < left) left = b.left;
+      }
+      return left;
+    }
+    var right = 0.0;
+    for (final b in boxes) {
+      if (b.right > right) right = b.right;
+    }
+    return right;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawParagraph(dim, Offset.zero);
+    canvas.save();
+    if (rtl) {
+      canvas.clipRect(Rect.fromLTRB(_sweepX, 0, size.width, size.height));
+    } else {
+      canvas.clipRect(Rect.fromLTRB(0, 0, _sweepX, size.height));
+    }
+    canvas.drawParagraph(lit, Offset.zero);
+    canvas.restore();
+
+    if (!reduceMotion && glow > 0.01 && _sweepX > 0 && _sweepX < size.width) {
+      const band = 18.0;
+      final rect = Rect.fromLTRB(_sweepX - band, 0, _sweepX + band, size.height);
+      final shader = ui.Gradient.linear(
+        Offset(_sweepX - band, 0),
+        Offset(_sweepX + band, 0),
+        [
+          white.withValues(alpha: 0),
+          white.withValues(alpha: 0.45 * glow),
+          white.withValues(alpha: 0),
+        ],
+        const [0, 0.5, 1],
+      );
+      canvas.drawRect(rect, Paint()..shader = shader..blendMode = BlendMode.plus);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SweepPainter old) =>
+      old._sweepX != _sweepX ||
+      old.glow != glow ||
+      old.lit != lit ||
+      old.reduceMotion != reduceMotion;
 }
 
 // ───────────── 播放队列 / 相似歌曲 ─────────────
@@ -1792,6 +2221,11 @@ class _LyricsControlDialogState extends State<_LyricsControlDialog> {
         final syncLabel = app.lyricsWordSynced
             ? l.lyricsWordSynced
             : (app.hasLyrics ? l.lyricsLineSynced : l.lyricsPlainText);
+        // 音译 / 罗马音：有就贴在模式标签下面（不新增 ARB key，也不参与
+        // LyricsGeometry 排版，空时完全不影响）。
+        final translit = app.lyricLines
+            .map((line) => line.transliteration)
+            .firstWhere((s) => s.isNotEmpty, orElse: () => '');
         final isLocal = app.track.ref?.source == 'local';
         return ScrollEdgeFade(
           child: SingleChildScrollView(
@@ -1800,6 +2234,10 @@ class _LyricsControlDialogState extends State<_LyricsControlDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(syncLabel, style: ts(14, c: P.muted)),
+                if (translit.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(translit, style: ts(13, c: wa(0.55), h: 1.3)),
+                ],
                 const SizedBox(height: 20),
                 Btn(
                   label: l.lyricsTryAnotherSource,
