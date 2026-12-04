@@ -698,6 +698,140 @@ class _SourceBadge extends StatelessWidget {
 
 // ───────────── 歌词 ─────────────
 
+/// Identity of a hard-reanchor for the smooth lyric clock. A change in any
+/// field (track, seek, play/pause, per-track offset) drops interpolation and
+/// restarts from the reported audio position on the next frame.
+class LyricsClockAnchor {
+  const LyricsClockAnchor({
+    required this.trackKey,
+    required this.seekRevision,
+    required this.playing,
+    required this.offsetMs,
+  });
+
+  final String trackKey;
+  final int seekRevision;
+  final bool playing;
+  final int offsetMs;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LyricsClockAnchor &&
+      other.trackKey == trackKey &&
+      other.seekRevision == seekRevision &&
+      other.playing == playing &&
+      other.offsetMs == offsetMs;
+
+  @override
+  int get hashCode => Object.hash(trackKey, seekRevision, playing, offsetMs);
+}
+
+/// Smooth 60 Hz wall-clock interpolation of the audio position (milliseconds).
+///
+/// The engine reports position at ~10 Hz; this clock interpolates between
+/// reports at the [FrameClock] rate so word-synced lyrics move smoothly. It
+/// ignores small jitter (within [driftToleranceMs]) and never steps backward
+/// across a line boundary for a small backward report (within
+/// [backwardHysteresisMs]). A large jump, or any [LyricsClockAnchor] change,
+/// hard-reanchors to the reported position.
+class LyricsWallClock {
+  LyricsWallClock({
+    required this.audioMs,
+    required this.anchor,
+    required this.onSample,
+    this.driftToleranceMs = 160,
+    this.backwardHysteresisMs = 350,
+    FrameClock? clock,
+  }) : _clock = clock ?? FrameClock.instance;
+
+  /// Latest audio position in milliseconds (read once per frame).
+  final int Function() audioMs;
+
+  /// Current anchor identity; a change forces a hard reanchor.
+  final LyricsClockAnchor Function() anchor;
+
+  /// Receives the interpolated position in milliseconds each frame.
+  final ValueChanged<int> onSample;
+
+  /// Reports farther than this (ms) from the interpolation cause a reanchor.
+  final int driftToleranceMs;
+
+  /// Backward reports within this (ms) of the last sample are ignored.
+  final int backwardHysteresisMs;
+
+  final FrameClock _clock;
+
+  LyricsClockAnchor? _id;
+  int _anchorAudioMs = 0;
+  int _anchorWallMs = 0;
+  int _prevLive = 0;
+  bool _hasPrev = false;
+  bool _active = false;
+
+  /// Whether the clock is currently subscribed to the [FrameClock].
+  bool get active => _active;
+
+  /// Whether a sample has been produced (anchored).
+  bool get anchored => _hasPrev;
+
+  /// Subscribes or unsubscribes the frame tick. (Re)subscribing forces the
+  /// next frame to hard-reanchor.
+  void setActive(bool value) {
+    if (value == _active) return;
+    _active = value;
+    _hasPrev = false;
+    if (value) {
+      _clock.add(_tick);
+    } else {
+      _clock.remove(_tick);
+    }
+  }
+
+  void _tick(Duration now, double _) => sample(now.inMilliseconds);
+
+  /// Interpolates the position at [wallMs] from the current [audioMs] report.
+  /// Public so tests can drive it without a real clock.
+  int sample(int wallMs) {
+    final audio = audioMs();
+    final id = anchor();
+    if (!_hasPrev || id != _id) {
+      _id = id;
+      _anchorAudioMs = audio;
+      _anchorWallMs = wallMs;
+      _prevLive = audio;
+      _hasPrev = true;
+      onSample(audio);
+      return audio;
+    }
+    final live = _anchorAudioMs + (wallMs - _anchorWallMs);
+    // Backward report: ignore a small step back across a line boundary.
+    if (audio < _prevLive && _prevLive - audio <= backwardHysteresisMs) {
+      final out = live < _prevLive ? _prevLive : live;
+      _prevLive = out;
+      onSample(out);
+      return out;
+    }
+    // Drift beyond tolerance (either direction): reanchor to the report.
+    if ((audio - live).abs() > driftToleranceMs) {
+      _anchorAudioMs = audio;
+      _anchorWallMs = wallMs;
+      _prevLive = audio;
+      onSample(audio);
+      return audio;
+    }
+    // Within tolerance: keep interpolating, ignore the jitter.
+    _prevLive = live;
+    onSample(live);
+    return live;
+  }
+
+  /// Drops the anchor; the next sample hard-reanchors.
+  void reset() {
+    _hasPrev = false;
+    _id = null;
+  }
+}
+
 /// 当前行最大，上下渐淡；换行时整列平滑上移，字号也跟着变。
 class _Lyrics extends StatefulWidget {
   const _Lyrics();
@@ -734,6 +868,53 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   int? _posPlaying;
   List<LyricLine>? _posLines;
 
+  // 逐字歌词用的 60 Hz 平滑墙钟位置（毫秒）。逐行 / 空闲歌词仍走原来的
+  // Text fontSize==40 路径，从不订阅时钟。
+  final ValueNotifier<int> _liveMs = ValueNotifier(0);
+  late final LyricsWallClock _wall = LyricsWallClock(
+    audioMs: () => ((_posApp?.position ?? 0) * 1000).round(),
+    anchor: _anchorNow,
+    onSample: (v) {
+      if (_liveMs.value != v) _liveMs.value = v;
+    },
+  );
+  bool _clockActive = false;
+
+  LyricsClockAnchor _anchorNow() {
+    final app = _posApp;
+    return LyricsClockAnchor(
+      trackKey: app?.track.key ?? '',
+      seekRevision: app?.seekRevision ?? 0,
+      playing: app?.playing ?? false,
+      offsetMs: app?.currentLyricsOffset ?? 0,
+    );
+  }
+
+  /// 没有可用逐行时间（空歌词，或所有 cue 同一毫秒）的歌词不参与插值。
+  bool get _untimed {
+    final ls = _posApp?.lyricLines ?? const [];
+    if (ls.isEmpty) return true;
+    if (ls.length >= 2 && ls.every((l) => l.start == ls.first.start)) return true;
+    return false;
+  }
+
+  /// 退场淡出（Commit 3 接入）；当前没有退场动画在跑。
+  bool get _exitFade => false;
+
+  bool get _wantClock {
+    final app = _posApp;
+    if (app == null || !mounted || _scrolling) return false;
+    if (!app.playing || _untimed) return false;
+    return app.lyricsWordSynced || _exitFade;
+  }
+
+  void _syncClock() {
+    final want = _wantClock;
+    if (want == _clockActive) return;
+    _clockActive = want;
+    _wall.setActive(want);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -758,6 +939,8 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _posApp?.pos.removeListener(_onPosition);
+    _wall.setActive(false);
+    _liveMs.dispose();
     _back?.cancel();
     _fling.dispose();
     super.dispose();
@@ -831,6 +1014,7 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    _syncClock();
     final mode = app.lyricMode;
     final ls = app.lyricLines;
     if (ls.isEmpty) return const SizedBox.shrink();

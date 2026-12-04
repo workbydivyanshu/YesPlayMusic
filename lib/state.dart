@@ -2612,6 +2612,8 @@ class AppState extends ChangeNotifier {
 
   /// 播放进度（秒）。单独做成 ValueNotifier，只让进度相关的组件每帧重建。
   final ValueNotifier<double> pos = ValueNotifier(0);
+  /// 每次跳转、切歌、播放/暂停都加一；歌词平滑时钟用它判断是否要硬重锚。
+  int seekRevision = 0;
   double get position => pos.value;
   set position(double v) => pos.value = v;
 
@@ -3475,6 +3477,7 @@ class AppState extends ChangeNotifier {
       return;
     }
     _loadedKey = t.key;
+    seekRevision++;
     _scrubbing = false;
     _armedSig = null;
     // 切歌时清掉上一首的歌词状态，避免手动标题/艺人、排除来源、来源标签、
@@ -3592,12 +3595,14 @@ class AppState extends ChangeNotifier {
 
   void togglePlay() {
     playing = !playing;
+    seekRevision++;
     notifyListeners();
     _sync();
   }
 
   void play() {
     playing = true;
+    seekRevision++;
     notifyListeners();
     _sync();
   }
@@ -3605,6 +3610,7 @@ class AppState extends ChangeNotifier {
   void pause() {
     if (!playing) return;
     playing = false;
+    seekRevision++;
     notifyListeners();
     _sync();
   }
@@ -3633,6 +3639,7 @@ class AppState extends ChangeNotifier {
     _scrubbing = false;
     final total = playbackDuration;
     if (total <= 0) return;
+    seekRevision++;
     position = seconds.clamp(0.0, total);
     _playbackSoon(force: true);
     if (_engineOnTrack) {
