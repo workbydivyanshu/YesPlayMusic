@@ -136,7 +136,16 @@ String fmtTime(double sec) {
 }
 
 class LyricLine {
-  const LyricLine(this.text, this.trans, [this.start = -1, this.clearAt]);
+  const LyricLine(
+    this.text,
+    this.trans, [
+    this.start = -1,
+    this.clearAt,
+    this.durationMs = 0,
+    this.words = const [],
+    this.transliteration = '',
+    this.agent,
+  ]);
   final String text;
   final String trans;
 
@@ -145,6 +154,21 @@ class LyricLine {
 
   /// 紧随其后的空时间标签（毫秒），用于间奏时熄灭高亮。
   final int? clearAt;
+
+  /// 行持续时间（毫秒）；0 表示来源未给出。
+  final int durationMs;
+
+  /// 逐字/逐音节时间（毫秒）；空表示没有逐字信息。
+  final List<m.LyricWord> words;
+
+  /// 音译/罗马音（如拼音）；空表示没有。
+  final String transliteration;
+
+  /// 演唱者标记（TTML `ttm:agent` 等）；null 表示来源不区分。
+  final String? agent;
+
+  /// 行结束时间（毫秒）；[durationMs] 未知（<=0）时为 null。
+  int? get endMs => durationMs > 0 ? start + durationMs : null;
 }
 
 // ───────────── 专辑（唱片架） ─────────────

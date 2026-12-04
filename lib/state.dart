@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart'
-    show kDebugMode, kProfileMode, listEquals;
+    show kDebugMode, kProfileMode, listEquals, visibleForTesting;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
@@ -3477,6 +3477,14 @@ class AppState extends ChangeNotifier {
     _loadedKey = t.key;
     _scrubbing = false;
     _armedSig = null;
+    // 切歌时清掉上一首的歌词状态，避免手动标题/艺人、排除来源、来源标签、
+    // 逐字标记和纯文本歌词泄漏到新歌（新歌随后会重新填充）。
+    _lyricsManualTitle = '';
+    _lyricsManualArtist = '';
+    _lyricsExcludes.clear();
+    _lyricsSourceLabel = '';
+    _lyricsWordSynced = false;
+    _plainLyrics = '';
     // 歌词已在缓存里（比如预载好了）就同步填上，切歌首帧不闪无歌词界面
     if (_applyCachedLyrics(t)) notifyListeners();
     // 先停掉旧歌：取新歌地址期间旧歌不再出声，也不再上报进度
@@ -4684,13 +4692,51 @@ class AppState extends ChangeNotifier {
   };
 
   /// 当前歌曲的歌词来源标签（无歌词时为空）。
-  String get lyricsSourceLabel => _lyricsSourceLabel;
+  String get lyricsSourceLabel =>
+      _lyricsKey == track.key ? _lyricsSourceLabel : '';
 
   /// 当前歌词是否逐字同步。
-  bool get lyricsWordSynced => _lyricsWordSynced;
+  bool get lyricsWordSynced => _lyricsKey == track.key && _lyricsWordSynced;
 
   /// 纯文本歌词（没有逐行时间戳时）。
-  String get plainLyrics => _plainLyrics;
+  String get plainLyrics => _lyricsKey == track.key ? _plainLyrics : '';
+
+  /// 仅测试用：绕过 key 门控，读取原始歌词状态字段。
+  @visibleForTesting
+  ({String sourceLabel, bool wordSynced, String plain, String manualTitle,
+      String manualArtist, Set<String> excludes}) get debugLyricsState => (
+    sourceLabel: _lyricsSourceLabel,
+    wordSynced: _lyricsWordSynced,
+    plain: _plainLyrics,
+    manualTitle: _lyricsManualTitle,
+    manualArtist: _lyricsManualArtist,
+    excludes: Set.of(_lyricsExcludes),
+  );
+
+  /// 仅测试用：直接运行 [lm.LyricsResult] → [LyricLine] 的转换，验证元数据保留。
+  @visibleForTesting
+  List<LyricLine> debugConvertLyricsResult(lm.LyricsResult r) =>
+      _convertLyricsResult(r);
+
+  /// 仅测试用：在切歌前注入“上一首”的歌词状态，验证会被重置。
+  @visibleForTesting
+  void debugSeedLyricsState({
+    String sourceLabel = '',
+    bool wordSynced = false,
+    String plain = '',
+    String manualTitle = '',
+    String manualArtist = '',
+    Set<String> excludes = const {},
+  }) {
+    _lyricsSourceLabel = sourceLabel;
+    _lyricsWordSynced = wordSynced;
+    _plainLyrics = plain;
+    _lyricsManualTitle = manualTitle;
+    _lyricsManualArtist = manualArtist;
+    _lyricsExcludes
+      ..clear()
+      ..addAll(excludes);
+  }
 
   /// 当前歌曲的歌词偏移（毫秒）。
   int get currentLyricsOffset => lyricsOffsets[track.key] ?? 0;
@@ -4722,6 +4768,10 @@ class AppState extends ChangeNotifier {
             i + 1 < lines.length && lines[i + 1].text.isEmpty
                 ? lines[i + 1].start
                 : null,
+            lines[i].end > lines[i].start ? lines[i].end - lines[i].start : 0,
+            lines[i].words,
+            '',
+            null,
           ),
     ];
   }
@@ -4737,6 +4787,11 @@ class AppState extends ChangeNotifier {
     _lyricsRaw = cached;
     _lyrics = _parseLyrics(cached);
     _lyricsKey = t.key;
+    // 缓存命中：按缓存的来源恢复元数据（本地 sidecar 有标签，其余留空），
+    // 逐字标记与纯文本歌词缓存里没有就清空，避免沿用上一首的值。
+    _lyricsSourceLabel = ref.source == 'local' ? 'Local (.lrc)' : '';
+    _lyricsWordSynced = false;
+    _plainLyrics = '';
     _broadcastLyricsChanged();
     return true;
   }
@@ -4757,8 +4812,20 @@ class AppState extends ChangeNotifier {
   int get lyricAnchorIndex {
     final ls = lyricLines;
     if (ls.isEmpty) return -1;
+    // 完全没有逐行时间（所有 cue 同一毫秒）：没有可定位的行。
+    if (ls.length >= 2 && ls.every((l) => l.start == ls.first.start)) return -1;
     final ms = (position * 1000).round() - currentLyricsOffset;
     if (ms < ls.first.start) return -1;
+    // 开头重复时间戳（如两行都在 [00:00.00]）：在第一个不同的后续时间戳之前
+    // 停在第 0 行，避免二分跳到最后一行重复项。
+    if (ls.length > 1 && ls[0].start == ls[1].start) {
+      for (var i = 2; i < ls.length; i++) {
+        if (ls[i].start > ls[0].start) {
+          if (ms < ls[i].start) return 0;
+          break;
+        }
+      }
+    }
     var lo = 0, hi = ls.length - 1, ans = -1;
     while (lo <= hi) {
       final mid = (lo + hi) >> 1;
@@ -4776,7 +4843,9 @@ class AppState extends ChangeNotifier {
   void seekLyric(int i) {
     final ls = lyricLines;
     if (i < 0 || i >= ls.length) return;
-    seekTo(ls[i].start / 1000);
+    final max = playbackDuration > 0 ? playbackDuration : double.infinity;
+    final target = ((ls[i].start + currentLyricsOffset) / 1000).clamp(0.0, max);
+    seekTo(target);
   }
 
   /// 设置某首歌的歌词偏移（毫秒）。
@@ -4854,6 +4923,17 @@ class AppState extends ChangeNotifier {
             i + 1 < r.lines.length && r.lines[i + 1].text.trim().isEmpty
                 ? r.lines[i + 1].timeMs
                 : null,
+            r.lines[i].durationMs,
+            [
+              for (final s in r.lines[i].syllables)
+                m.LyricWord(
+                  start: s.timeMs,
+                  end: s.timeMs + s.durationMs,
+                  text: s.text,
+                ),
+            ],
+            r.lines[i].transliteration,
+            r.lines[i].agent,
           ),
     ];
   }
@@ -4882,10 +4962,12 @@ class AppState extends ChangeNotifier {
         sourceLyrics = l;
         final parsed = _parseLyrics(l);
         if (parsed.isNotEmpty) {
-          _lyricsSourceLabel = ref.source == 'local' ? 'Local (.lrc)' : '';
-          _lyricsWordSynced = false;
-          _plainLyrics = '';
-          _settleLyrics(t, l, parsed: parsed);
+          _settleLyrics(
+            t,
+            l,
+            parsed: parsed,
+            sourceLabel: ref.source == 'local' ? 'Local (.lrc)' : '',
+          );
           return;
         }
       } catch (_) {
@@ -4913,7 +4995,8 @@ class AppState extends ChangeNotifier {
               album: t.album,
               durationSeconds: t.seconds,
               filePath: ref.source == 'local' ? ref.id : null,
-              preferredProviderId: _lyricsExcludes.isEmpty ? 'auto' : 'auto',
+              videoId: t.ref?.videoId,
+              preferredProviderId: 'auto',
               excludeProviderIds: _lyricsExcludes,
               onPartialResult: (partial) {
                 if (!currentRequest()) return;
@@ -4932,7 +5015,14 @@ class AppState extends ChangeNotifier {
             );
         if (!currentRequest()) return;
         final converted = _convertLyricsResult(result);
-        _settleLyrics(t, null, parsed: converted);
+        _settleLyrics(
+          t,
+          null,
+          parsed: converted,
+          sourceLabel: result.source,
+          wordSynced: result.isWordSynced,
+          plain: result.plainLyrics,
+        );
       } catch (_) {
         if (currentRequest()) _settleLyrics(t, sourceLyrics);
       }
@@ -4944,10 +5034,20 @@ class AppState extends ChangeNotifier {
   }
 
   /// 标记当前歌曲歌词请求已完成，并向获准的桥接插件发送一次 `lyricsChanged` 快照。
-  void _settleLyrics(Track t, m.Lyrics? lyrics, {List<LyricLine>? parsed}) {
+  void _settleLyrics(
+    Track t,
+    m.Lyrics? lyrics, {
+    List<LyricLine>? parsed,
+    String sourceLabel = '',
+    bool wordSynced = false,
+    String plain = '',
+  }) {
     _lyricsRaw = lyrics;
     _lyrics = parsed ?? (lyrics == null ? const [] : _parseLyrics(lyrics));
     _lyricsKey = t.key;
+    _lyricsSourceLabel = sourceLabel;
+    _lyricsWordSynced = wordSynced;
+    _plainLyrics = plain;
     _broadcastLyricsChanged();
     notifyListeners();
   }

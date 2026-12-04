@@ -133,6 +133,7 @@ class Track {
     this.description = '',
     this.published = '',
     this.added = '',
+    this.videoId = '',
   });
 
   final String id, name;
@@ -155,6 +156,9 @@ class Track {
   /// 加进音乐库的时间，ISO 8601。不知道就是空。
   final String added;
 
+  /// 来源处的视频/歌曲 id（如网易云 videoId），用于逐字歌词匹配；不知道为空。
+  final String videoId;
+
   /// 全局唯一键：同一个 id 在不同源里是不同的歌。
   String get key => '$source:$id';
   String get artistNames => artists.map((a) => a.name).join(', ');
@@ -175,6 +179,7 @@ class Track {
           description: description,
           published: published,
           added: added,
+          videoId: videoId,
         );
 
   factory Track.fromJson(Json j) => Track(
@@ -192,6 +197,7 @@ class Track {
     description: _s(j['description']),
     published: _s(j['published']),
     added: _s(j['added']),
+    videoId: _s(j['videoId']),
   );
 
   Json toJson() => _compact({
@@ -207,6 +213,7 @@ class Track {
     'description': description,
     'published': published,
     'added': added,
+    'videoId': videoId,
   });
 }
 

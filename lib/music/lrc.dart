@@ -150,6 +150,23 @@ String _near(Map<int, String> trans, int start) {
 /// 某一时刻正在唱的那一行，没有则 -1。
 @visibleForTesting
 int lineAt(List<LyricLine> lines, int ms) {
+  if (lines.isEmpty) return -1;
+  // 完全没有逐行时间（所有 cue 同一毫秒）：没有可定位的行。
+  if (lines.length >= 2 &&
+      lines.every((l) => l.start == lines.first.start)) {
+    return -1;
+  }
+  if (ms < lines.first.start) return -1;
+  // 开头重复时间戳（如两行都在 [00:00.00]）：在第一个不同的后续时间戳之前
+  // 停在第 0 行，避免二分直接跳到最后一行重复项。
+  if (lines.length > 1 && lines[0].start == lines[1].start) {
+    for (var i = 2; i < lines.length; i++) {
+      if (lines[i].start > lines[0].start) {
+        if (ms < lines[i].start) return 0;
+        break;
+      }
+    }
+  }
   var lo = 0, hi = lines.length - 1, ans = -1;
   while (lo <= hi) {
     final mid = (lo + hi) >> 1;

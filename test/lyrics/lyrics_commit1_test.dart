@@ -1,0 +1,305 @@
+// Commit 1 (synced-lyrics fixes): state isolation, seek offset, anchor guards,
+// and model metadata preservation.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yesplaymusic/data.dart';
+import 'package:yesplaymusic/lyrics/lyrics_models.dart' as lm;
+import 'package:yesplaymusic/music/eq.dart';
+import 'package:yesplaymusic/music/lrc.dart' show lineAt;
+import 'package:yesplaymusic/music/models.dart' as m;
+import 'package:yesplaymusic/music/player.dart';
+import 'package:yesplaymusic/music/source.dart';
+import 'package:yesplaymusic/state.dart';
+
+import '../pages/pages_smoke_test.dart' show prepareEnv;
+
+/// Fake source serving per-id lyrics (LRC text or plugin lines).
+class _FakeSource extends Source {
+  _FakeSource(this._lyrics);
+
+  final Map<String, m.Lyrics> _lyrics;
+
+  @override
+  final m.SourceInfo info = const m.SourceInfo(id: 'fake', name: 'fake');
+  @override
+  final Set<String> ops = {Op.stream, Op.lyrics};
+
+  @override
+  Future<m.AudioStream> stream(String id, {String quality = 'high'}) async =>
+      m.AudioStream(url: 'file:///song.flac', type: 'flac');
+
+  @override
+  Future<m.Lyrics> lyrics(String id) async =>
+      _lyrics[id] ?? const m.Lyrics();
+}
+
+/// Fake engine: never touches mpv.
+class _FakeEngine implements PlaybackEngine {
+  String? current;
+  @override
+  String? queuedKey;
+  @override
+  Duration duration = Duration.zero;
+  @override
+  void Function(Duration)? onPosition, onDuration;
+  @override
+  void Function(bool)? onPlaying;
+  @override
+  void Function()? onCompleted;
+  @override
+  void Function(String)? onError;
+  @override
+  void Function(String)? onAdvanced;
+
+  @override
+  Future<Duration> readDuration() async => duration;
+  @override
+  Future<void> open(
+    m.AudioStream s, {
+    required String key,
+    bool play = true,
+    Duration? start,
+    String rg = 'no',
+    double gainDb = 0,
+  }) async {
+    current = key;
+    queuedKey = null;
+  }
+
+  @override
+  Future<void> queueNext(
+    m.AudioStream s, {
+    required String key,
+    String rg = 'no',
+    double gainDb = 0,
+  }) async {}
+  @override
+  Future<void> dropQueued() async {}
+  @override
+  Future<void> setReplayGain(String rg, double gainDb) async {}
+  @override
+  Future<void> setEq(EqSettings s) async {}
+  @override
+  Future<void> play() async {}
+  @override
+  Future<void> pause() async {}
+  @override
+  Future<void> seek(Duration d) async {}
+  @override
+  Future<void> setVolume(double v) async {}
+  @override
+  Future<void> setFade(double f) async {}
+  @override
+  Future<void> stop() async {}
+  @override
+  Future<void> dispose() async {}
+}
+
+Track _track(String id, {int seconds = 200}) => Track.of(
+  m.Track(id: id, name: 'Song $id', source: 'fake', duration: seconds * 1000),
+);
+
+Future<void> _settle() =>
+    Future<void>.delayed(const Duration(milliseconds: 800));
+
+void main() {
+  late AppState app;
+
+  setUpAll(prepareEnv);
+
+  setUp(() {
+    AppState.engineFactory = _FakeEngine.new;
+    app = AppState();
+    app.clearQueue();
+  });
+  tearDown(() {
+    app.dispose();
+    AppState.engineFactory = AudioEngine.new;
+  });
+
+  test('lyric state resets across track switch (no bleed)', () async {
+    app.sources.add(
+      _FakeSource({
+        'a': const m.Lyrics(lrc: '[00:01.00]A one\n[00:02.00]A two'),
+        'b': const m.Lyrics(lrc: '[00:01.00]B one\n[00:02.00]B two'),
+      }),
+    );
+    app.playList([_track('a')]);
+    await _settle();
+    expect(app.lyricLines.map((l) => l.text).toList(), ['A one', 'A two']);
+
+    // Seed stale "previous track" state, then switch.
+    app.debugSeedLyricsState(
+      sourceLabel: 'Apple Music',
+      wordSynced: true,
+      plain: 'stale plain',
+      manualTitle: 'Manual Title',
+      manualArtist: 'Manual Artist',
+      excludes: {'kugou'},
+    );
+    app.playList([_track('b')]);
+
+    // The reset runs synchronously inside _sync before its first await.
+    final st = app.debugLyricsState;
+    expect(st.sourceLabel, '');
+    expect(st.wordSynced, isFalse);
+    expect(st.plain, '');
+    expect(st.manualTitle, '');
+    expect(st.manualArtist, '');
+    expect(st.excludes, isEmpty);
+
+    await _settle();
+    expect(app.lyricLines.map((l) => l.text).toList(), ['B one', 'B two']);
+    expect(app.lyricsSourceLabel, '');
+    expect(app.lyricsWordSynced, isFalse);
+    expect(app.plainLyrics, '');
+  });
+
+  test('seekLyric applies currentLyricsOffset and clamps to duration', () async {
+    app.sources.add(
+      _FakeSource({
+        's': const m.Lyrics(lrc: '[00:05.00]five\n[00:10.00]ten'),
+      }),
+    );
+    app.playList([_track('s', seconds: 200)]);
+    await _settle();
+    expect(app.lyricLines.length, 2);
+
+    app.setLyricsOffset(app.track.key, 1500);
+    app.seekLyric(1); // (10000 + 1500) / 1000 = 11.5
+    expect(app.position, closeTo(11.5, 0.001));
+
+    app.setLyricsOffset(app.track.key, -20000);
+    app.seekLyric(0); // (5000 - 20000) / 1000 = -15 -> clamp 0
+    expect(app.position, closeTo(0.0, 0.001));
+
+    app.setLyricsOffset(app.track.key, 300000);
+    app.seekLyric(1); // (10000 + 300000) / 1000 = 310 -> clamp 200
+    expect(app.position, closeTo(200.0, 0.001));
+  });
+
+  test('untimed lyrics (all 0ms) never anchor to a line', () async {
+    app.sources.add(
+      _FakeSource({
+        'u': const m.Lyrics(
+          lines: [
+            m.LyricLine(start: 0, text: 'u1'),
+            m.LyricLine(start: 0, text: 'u2'),
+          ],
+        ),
+      }),
+    );
+    app.playList([_track('u')]);
+    await _settle();
+    expect(app.lyricLines.length, 2);
+
+    app.position = 0.5;
+    expect(app.lyricAnchorIndex, -1);
+    app.position = 100;
+    expect(app.lyricAnchorIndex, -1);
+  });
+
+  test('duplicate opening cue stays on first line until a later stamp', () async {
+    app.sources.add(
+      _FakeSource({
+        'd': const m.Lyrics(
+          lines: [
+            m.LyricLine(start: 0, text: 'd0a'),
+            m.LyricLine(start: 0, text: 'd0b'),
+            m.LyricLine(start: 5000, text: 'd5'),
+          ],
+        ),
+      }),
+    );
+    app.playList([_track('d')]);
+    await _settle();
+    expect(app.lyricLines.length, 3);
+
+    app.position = 0.5; // 500ms
+    expect(app.lyricAnchorIndex, 0);
+    app.position = 4.999;
+    expect(app.lyricAnchorIndex, 0);
+    app.position = 6;
+    expect(app.lyricAnchorIndex, 2);
+  });
+
+  test('lineAt mirrors untimed and duplicate-opening guards', () {
+    final untimed = [
+      const m.LyricLine(start: 0, text: 'a'),
+      const m.LyricLine(start: 0, text: 'b'),
+    ];
+    expect(lineAt(untimed, 0), -1);
+    expect(lineAt(untimed, 1000), -1);
+
+    final dup = [
+      const m.LyricLine(start: 0, text: 'a'),
+      const m.LyricLine(start: 0, text: 'b'),
+      const m.LyricLine(start: 5000, text: 'c'),
+    ];
+    expect(lineAt(dup, 0), 0);
+    expect(lineAt(dup, 4999), 0);
+    expect(lineAt(dup, 5000), 2);
+    expect(lineAt(dup, 99999), 2);
+  });
+
+  test('_convertLyricsResult carries duration/words/transliteration/agent', () {
+    final r = lm.LyricsResult(
+      source: 'Apple Music',
+      isWordSynced: true,
+      plainLyrics: 'plain text',
+      lines: const [
+        lm.LyricLine(
+          timeMs: 1000,
+          durationMs: 2000,
+          text: 'hello',
+          syllables: [
+            lm.LyricSyllable(timeMs: 1000, durationMs: 500, text: 'he'),
+            lm.LyricSyllable(timeMs: 1500, durationMs: 500, text: 'llo'),
+          ],
+          transliteration: 'helo',
+          agent: 'v1',
+        ),
+      ],
+    );
+    final line = app.debugConvertLyricsResult(r).single;
+    expect(line.durationMs, 2000);
+    expect(line.endMs, 3000);
+    expect(line.transliteration, 'helo');
+    expect(line.agent, 'v1');
+    expect(line.words.map((w) => w.text).toList(), ['he', 'llo']);
+    expect(line.words.first.start, 1000);
+    expect(line.words.first.end, 1500);
+
+    final st = app.debugLyricsState;
+    expect(st.sourceLabel, 'Apple Music');
+    expect(st.wordSynced, isTrue);
+    expect(st.plain, 'plain text');
+  });
+
+  test('_parseLyrics carries duration/words from plugin lines', () async {
+    app.sources.add(
+      _FakeSource({
+        'p': const m.Lyrics(
+          lines: [
+            m.LyricLine(
+              start: 1000,
+              end: 3000,
+              text: 'hi',
+              words: [
+                m.LyricWord(start: 1000, end: 2000, text: 'h'),
+                m.LyricWord(start: 2000, end: 3000, text: 'i'),
+              ],
+            ),
+          ],
+        ),
+      }),
+    );
+    app.playList([_track('p')]);
+    await _settle();
+
+    final line = app.lyricLines.single;
+    expect(line.durationMs, 2000);
+    expect(line.endMs, 3000);
+    expect(line.words.map((w) => w.text).toList(), ['h', 'i']);
+    expect(line.words.last.end, 3000);
+  });
+}
