@@ -83,6 +83,7 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 | **Wave 17** | `13169862`, `ba7f98dd`, `c4eaadaf`, `c5e318c1`, `b11c68f8`, `00843454`, `ae0e2bdb`, `cd9ece04`, `94a6152e` | Linux MPRIS D-Bus media session, macOS Dock playing-cover silhouette, queue lookahead prefetch, Now Playing lyrics virtualization & repaint isolation, shelf/row geometry caching, lazy single-category search, bounded cover-color preload — analyze 0 issues |
 | **Wave 18** | `3dd68cd6`, `2813f001` | 8 new app locales (id, it, nl, pl, pt, th, tr, vi) for 17 total, macOS xcode-27 dual-arch (arm64 + x64) build with SDK gate — analyze 0 issues |
 | **Wave 19** | `9dc87c0a`, `72983e5f`, `f03bc8da`, `4af42b03`, `b6f920da`, `872bfe07`, `c271cc79`, `0b5e7b8d`, `db7e4d3f`, `30154798`, `0ca592ef` | MPRIS node-info unref fix + `YesPlayMusic` bus name, debug/profile app-data isolation (`YesPlayMusic-dev`), Windows single instance, search hover-highlight clipping fix, skip-unavailable-tracks + library queue filtering, artist cloud→lazy list, year tick/spine layout caching, Linux status-notifier tray, plugin UI host test stabilization, UI E2E integration tests — analyze 0 issues |
+| **Wave 20** | `cc2d320c`, `223e90aa`, `54349891`, `1a6d7c5f`, `ed73e725`, `da6eeb33`, `eedf4ca3` | Synced-lyrics per-track state isolation, offset-aware line seek, untimed/duplicate-cue guards, `_sync()` dispose race fix; karaoke 60 Hz `LyricsWallClock` drift/backward hysteresis, GPU per-visual-line word sweep + 500 ms exit fade, joined/RTL, KPoe `LyricsPlus` + `Unison` providers, diacritic/language matching, word-sync cache TTL — analyze 0 issues |
 
 ---
 
@@ -92,16 +93,16 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 # 1. Static analysis (must be 0 issues)
 flutter analyze --no-fatal-infos
 
-# 2. Automated test suite (all 863+ tests must pass)
+# 2. Automated test suite (all 912+ tests must pass)
 flutter test --exclude-tags=live
 
 # 3. Release build verification
-flutter build linux --release --build-name 3.1.1 --build-number 30101
+flutter build linux --release --build-name 3.1.2 --build-number 30102
 
 # 4. AppImage packaging & local installation
-VERSION=3.1.1 ./linux/packaging/build_appimage.sh
-cp dist/YesPlayMusic-3.1.1-x86_64.AppImage ~/Applications/YesPlayMusic-3.1.1-x86_64.AppImage.new
-chmod +x ~/Applications/YesPlayMusic-3.1.1-x86_64.AppImage.new
-mv -f ~/Applications/YesPlayMusic-3.1.1-x86_64.AppImage.new ~/Applications/YesPlayMusic-3.1.1-x86_64.AppImage
-ln -sfn /home/whocares/Applications/YesPlayMusic-3.1.1-x86_64.AppImage /home/whocares/Applications/YesPlayMusic.AppImage
+VERSION=3.1.2 ./linux/packaging/build_appimage.sh
+cp dist/YesPlayMusic-3.1.2-x86_64.AppImage ~/Applications/YesPlayMusic-3.1.2-x86_64.AppImage.new
+chmod +x ~/Applications/YesPlayMusic-3.1.2-x86_64.AppImage.new
+mv -f ~/Applications/YesPlayMusic-3.1.2-x86_64.AppImage.new ~/Applications/YesPlayMusic-3.1.2-x86_64.AppImage
+ln -sfn /home/whocares/Applications/YesPlayMusic-3.1.2-x86_64.AppImage /home/whocares/Applications/YesPlayMusic.AppImage
 ```
