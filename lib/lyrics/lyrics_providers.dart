@@ -1084,8 +1084,6 @@ const _lyricsPlusMirrors = <String>[
   'https://lyricsplus.atomix.one',
   'https://lyricsplus.binimum.org',
   'https://lyricsplus.prjktla.workers.dev',
-  'https://lyricsplus-seven.vercel.app',
-  'https://lyrics-plus-backend.vercel.app',
 ];
 
 final _lyricsPlusLeadingSpace = RegExp(r'^\s');
