@@ -3514,19 +3514,19 @@ class AppState extends ChangeNotifier {
     m.AudioStream? cached;
     if (audioKey != null) {
       cached = await audioCache.get(audioKey);
-      if (_loadedKey != t.key) return;
+      if (_disposed || _loadedKey != t.key) return;
     }
     final preloaded = cached == null ? _takePreloadedStream(t.key) : null;
     // 连续切歌时，只给停下来的那首向插件要地址和歌词；已预载的直接开播。
     if (ref.source != 'local' && cached == null && preloaded == null) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
-      if (_loadedKey != t.key) return;
+      if (_disposed || _loadedKey != t.key) return;
     }
     _loadLyrics(t);
     final streamGen = _streamGen(ref.source);
     try {
       final s = cached ?? preloaded ?? await sources.stream(ref);
-      if (_loadedKey != t.key) return; // 取地址期间已经切到别的歌
+      if (_disposed || _loadedKey != t.key) return; // 取地址期间已经切到别的歌
       final at = position;
       final rg = _rg;
       _engineSeconds = 0;
@@ -3565,7 +3565,7 @@ class AppState extends ChangeNotifier {
         if (playing) _schedulePrefetch();
       }
     } on SourceError catch (e) {
-      if (_loadedKey != t.key) return;
+      if (_disposed || _loadedKey != t.key) return;
       _loadedKey = null;
       // The direct-selection suppression covers one load only: it is consumed
       // when that load settles, so natural playback after it skips again.
@@ -3585,7 +3585,7 @@ class AppState extends ChangeNotifier {
       // 引擎打开失败等意外错误：同样放下这首。否则 _loadedKey 停在这首上，
       // 之后点播放只会对空引擎 play，这首再也放不出来；错误还会变成未捕获异常。
       debugPrint('play: $e');
-      if (_loadedKey != t.key) return;
+      if (_disposed || _loadedKey != t.key) return;
       _loadedKey = null;
       playing = false;
       showToast(L.toastCannotPlayTrack(t.title));
@@ -4958,7 +4958,8 @@ class AppState extends ChangeNotifier {
         (ref.source != 'local' || identical(sources[ref.source], src));
     final request = ++_lyricsRequestSerial;
     _lyricsRequests[t.key] = request;
-    bool currentRequest() => current() && _lyricsRequests[t.key] == request;
+    bool currentRequest() =>
+        current() && !_disposed && _lyricsRequests[t.key] == request;
     m.Lyrics? sourceLyrics;
     try {
       try {
@@ -5470,6 +5471,7 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _loadedKey = null;
     _scanGen++;
     _scanSrc?.cancelScan();
     _pluginGen++; // 正在自动重启的插件不再放回来

@@ -1,5 +1,7 @@
 // Commit 2: smooth wall-clock lyric interpolation, drift tolerance, backward
 // boundary hysteresis, hard reanchor, seekRevision, and timer hygiene.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
 import 'package:yesplaymusic/music/eq.dart';
@@ -152,6 +154,24 @@ void main() {
     final afterPause = app.seekRevision;
     app.play();
     expect(app.seekRevision, afterPause + 1);
+  });
+
+  test('dispose right after playList does not notify after dispose', () async {
+    // _sync debounces ~300ms before touching the engine/lyrics; that pending
+    // continuation resumes after dispose() and must hit the _disposed /
+    // _loadedKey guards before any notifyListeners/toast. Capture any uncaught
+    // async error so a post-dispose "used after being disposed" fails here
+    // instead of leaking into a later test. Own instance so the shared
+    // tearDown dispose does not double-dispose.
+    final errors = <Object>[];
+    await runZonedGuarded(() async {
+      final a = AppState();
+      a.sources.add(_FakeSource());
+      a.playList([_refTrack('race')]);
+      a.dispose();
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    }, (e, st) => errors.add(e));
+    expect(errors, isEmpty);
   });
 
   test('ignores 10 Hz drift within 160ms and reanchors beyond it', () {

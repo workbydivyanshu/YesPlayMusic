@@ -139,6 +139,29 @@ void main() {
       expect(lines[2].agent, 'v2');
       expect(lines[2].syllables, hasLength(2));
     });
+
+    test('trailing-space token keeps words separate', () {
+      const raw = '''
+{
+  "lyrics": [
+    {
+      "time": 1000,
+      "duration": 1000,
+      "text": "lo world",
+      "syllabus": [
+        { "time": 1000, "duration": 500, "text": "lo " },
+        { "time": 1500, "duration": 500, "text": "world" }
+      ]
+    }
+  ]
+}
+''';
+      final lines = parseLyricsPlusDocument(raw);
+      expect(lines, isNotNull);
+      expect(lines, hasLength(1));
+      expect(lines!.first.syllables.map((s) => s.text).toList(),
+          ['lo', 'world']);
+    });
   });
 
   group('Unison envelope parser (fixtures)', () {

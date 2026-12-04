@@ -1180,6 +1180,7 @@ List<LyricSyllable> _lyricsPlusSyllables(dynamic syllabus) {
       endMs = time + duration;
     }
     buf.write(piece);
+    if (raw.endsWith(' ') || raw.endsWith('\t')) flush();
   }
   flush();
   return words;
