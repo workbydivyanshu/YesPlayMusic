@@ -6,7 +6,7 @@
 //     "description": "一句介绍", "author": "作者", "icon": "icon.png",
 //     "playback": "stream",
 //     "permissions": {"network": ["api.example.com", "*.example.net"]},
-//     "settings": [...], "navigation": [...]
+//     "settings": [...]
 //   }
 //
 // permissions.network 是 fetch 能访问的主机：精确主机名、*.example.com（只匹配

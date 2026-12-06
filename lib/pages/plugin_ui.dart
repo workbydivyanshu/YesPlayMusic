@@ -185,13 +185,6 @@ List<String> capabilityLabels(Set<String> ops, [AppLocalizations? l10n]) {
 String pluginTr(String dir, String text) =>
     pluginTranslate(dir, bcp47Of(currentLocale), text);
 
-/// 插件在侧边栏加的自己的页面（内置页面已经由功能表示）。
-List<String> navTitles(PluginManifest mf, {String? dir}) => [
-  for (final n in mf.info.navigation)
-    if (n.builtin.isEmpty && n.title.isNotEmpty)
-      dir == null ? n.title : pluginTr(dir, n.title),
-];
-
 /// permissions.network 换成给人看的一句话；[short] 时最多列两个。
 String hostsText(
   PluginManifest mf, {

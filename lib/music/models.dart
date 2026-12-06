@@ -4,6 +4,10 @@
 // 这样插件返回的对象可以直接 fromJson，已有的 mygo 插件也更容易移植。
 // 时间一律是毫秒。ID 只在各自的源内有意义。
 
+import 'images.dart';
+
+export 'images.dart' show ImageSet;
+
 typedef Json = Map<String, dynamic>;
 
 String _s(Object? v) => v == null ? '' : '$v';
@@ -38,23 +42,32 @@ class Artist {
     required this.id,
     required this.name,
     this.imageUrl = '',
+    this.images = ImageSet.empty,
     this.following = false,
   });
 
   final String id, name, imageUrl;
+
+  /// [imageUrl] 的可选尺寸变体。
+  final ImageSet images;
   final bool following;
 
-  factory Artist.fromJson(Json j) => Artist(
-    id: _s(j['id']),
-    name: _s(j['name']),
-    imageUrl: _s(j['imageUrl']),
-    following: _b(j['following']),
-  );
+  factory Artist.fromJson(Json j) {
+    final img = parseImage(j);
+    return Artist(
+      id: _s(j['id']),
+      name: _s(j['name']),
+      imageUrl: img.url,
+      images: img.images,
+      following: _b(j['following']),
+    );
+  }
 
   Json toJson() => _compact({
     'id': id,
     'name': name,
     'imageUrl': imageUrl,
+    'images': images.toJson(),
     'following': following,
   });
 }
@@ -64,6 +77,7 @@ class Album {
     required this.id,
     required this.name,
     this.imageUrl = '',
+    this.images = ImageSet.empty,
     this.artists = const [],
     this.released = '',
     this.saved = false,
@@ -74,6 +88,9 @@ class Album {
   });
 
   final String id, name, imageUrl;
+
+  /// [imageUrl] 的可选尺寸变体。
+  final ImageSet images;
   final List<Artist> artists;
 
   /// 版权行，原样显示在专辑页底部，例如 ℗ 2022 XX Records。不知道为空。
@@ -92,23 +109,28 @@ class Album {
 
   int? get year => int.tryParse(released.split('-').first);
 
-  factory Album.fromJson(Json j) => Album(
-    id: _s(j['id']),
-    name: _s(j['name']),
-    imageUrl: _s(j['imageUrl']),
-    artists: _list(j['artists'], Artist.fromJson),
-    released: _s(j['released']),
-    saved: _b(j['saved']),
-    added: _s(j['added']),
-    kind: _s(j['kind']),
-    trackCount: _i(j['trackCount']),
-    copyright: _s(j['copyright']),
-  );
+  factory Album.fromJson(Json j) {
+    final img = parseImage(j);
+    return Album(
+      id: _s(j['id']),
+      name: _s(j['name']),
+      imageUrl: img.url,
+      images: img.images,
+      artists: _list(j['artists'], Artist.fromJson),
+      released: _s(j['released']),
+      saved: _b(j['saved']),
+      added: _s(j['added']),
+      kind: _s(j['kind']),
+      trackCount: _i(j['trackCount']),
+      copyright: _s(j['copyright']),
+    );
+  }
 
   Json toJson() => _compact({
     'id': id,
     'name': name,
     'imageUrl': imageUrl,
+    'images': images.toJson(),
     'artists': [for (final a in artists) a.toJson()],
     'released': released,
     'saved': saved,
@@ -222,6 +244,7 @@ class Playlist {
     required this.id,
     required this.name,
     this.imageUrl = '',
+    this.images = ImageSet.empty,
     this.description = '',
     this.owner = '',
     this.subtitle = '',
@@ -234,6 +257,9 @@ class Playlist {
   });
 
   final String id, name, imageUrl, description, owner;
+
+  /// [imageUrl] 的可选尺寸变体。
+  final ImageSet images;
 
   /// 播放次数；0 表示不知道，卡片上就不显示。
   final int plays;
@@ -252,25 +278,30 @@ class Playlist {
   final bool fixed;
   final List<Track> tracks;
 
-  factory Playlist.fromJson(Json j) => Playlist(
-    id: _s(j['id']),
-    name: _s(j['name']),
-    imageUrl: _s(j['imageUrl']),
-    description: _s(j['description']),
-    owner: _s(j['owner']),
-    subtitle: _s(j['subtitle']),
-    trackCount: _i(j['trackCount']),
-    mine: _b(j['mine']),
-    saved: _b(j['saved']),
-    fixed: _b(j['fixed']),
-    tracks: _list(j['tracks'], Track.fromJson),
-    plays: _i(j['plays']),
-  );
+  factory Playlist.fromJson(Json j) {
+    final img = parseImage(j);
+    return Playlist(
+      id: _s(j['id']),
+      name: _s(j['name']),
+      imageUrl: img.url,
+      images: img.images,
+      description: _s(j['description']),
+      owner: _s(j['owner']),
+      subtitle: _s(j['subtitle']),
+      trackCount: _i(j['trackCount']),
+      mine: _b(j['mine']),
+      saved: _b(j['saved']),
+      fixed: _b(j['fixed']),
+      tracks: _list(j['tracks'], Track.fromJson),
+      plays: _i(j['plays']),
+    );
+  }
 
   Playlist copyWith({String? name, List<Track>? tracks}) => Playlist(
     id: id,
     name: name ?? this.name,
     imageUrl: imageUrl,
+    images: images,
     description: description,
     owner: owner,
     subtitle: subtitle,
@@ -321,19 +352,22 @@ class Account {
     required this.id,
     required this.name,
     this.imageUrl = '',
-    this.page = '',
+    this.images = ImageSet.empty,
   });
   final String id, name, imageUrl;
 
-  /// 用户自己的 browse 页（"我的主页"）。
-  final String page;
+  /// [imageUrl] 的可选尺寸变体。
+  final ImageSet images;
 
-  factory Account.fromJson(Json j) => Account(
-    id: _s(j['id']),
-    name: _s(j['name']),
-    imageUrl: _s(j['imageUrl']),
-    page: _s(j['page']),
-  );
+  factory Account.fromJson(Json j) {
+    final img = parseImage(j);
+    return Account(
+      id: _s(j['id']),
+      name: _s(j['name']),
+      imageUrl: img.url,
+      images: img.images,
+    );
+  }
 }
 
 /// 个人主页（profile 操作）：账号资料、统计、听得最多的艺人和歌、自己的歌单。
@@ -341,6 +375,7 @@ class Profile {
   const Profile({
     required this.name,
     this.imageUrl = '',
+    this.images = ImageSet.empty,
     this.signature = '',
     this.badges = const [],
     this.facts = const [],
@@ -351,6 +386,9 @@ class Profile {
     this.playlists = const [],
   });
   final String name, imageUrl, signature;
+
+  /// [imageUrl] 的可选尺寸变体。
+  final ImageSet images;
 
   /// 名字下面的小标签，比如「Lv.9」「黑胶 VIP」。
   final List<String> badges;
@@ -373,9 +411,11 @@ class Profile {
     final top = j['topTracks'] is Map
         ? (j['topTracks'] as Map).cast<String, dynamic>()
         : const <String, dynamic>{};
+    final img = parseImage(j);
     return Profile(
       name: _s(j['name']),
-      imageUrl: _s(j['imageUrl']),
+      imageUrl: img.url,
+      images: img.images,
       signature: _s(j['signature']),
       badges: [
         for (final b in j['badges'] is List ? j['badges'] as List : const [])
@@ -511,7 +551,7 @@ class Comment {
       text: _s(j['text']),
       userId: _s(u['id']),
       userName: _s(u['name']),
-      userImageUrl: _s(u['imageUrl']),
+      userImageUrl: parseImage(u).url,
       time: _i(j['time']),
       likes: _i(j['likes']),
       liked: _b(j['liked']),
@@ -554,18 +594,13 @@ class CommentPage {
   );
 }
 
-/// 源自己组织的页面：首页，以及从链接、导航打开的页面。
+/// 源自己组织的页面：首页，以及从 tab、筛选打开的页面。
 class Browse {
   const Browse({
-    this.title = '',
-    this.subtitle = '',
-    this.imageUrl = '',
-    this.description = '',
     this.sections = const [],
     this.tabs = const [],
     this.filters = const [],
   });
-  final String title, subtitle, imageUrl, description;
   final List<Section> sections;
 
   /// 页面顶部的一排 tab（比如 精选、歌单广场、排行榜…）。点了用它的 page 再取一次。
@@ -575,10 +610,6 @@ class Browse {
   final List<List<Choice>> filters;
 
   factory Browse.fromJson(Json j) => Browse(
-    title: _s(j['title']),
-    subtitle: _s(j['subtitle']),
-    imageUrl: _s(j['imageUrl']),
-    description: _s(j['description']),
     sections: _list(j['sections'], Section.fromJson),
     tabs: _list(j['tabs'], Choice.fromJson),
     filters: [
@@ -636,10 +667,6 @@ class Section {
     this.albums = const [],
     this.artists = const [],
     this.playlists = const [],
-    this.links = const [],
-    this.morePage = '',
-    this.empty = '',
-    this.pageTitle = '',
     this.subtitle = '',
     this.style = '',
     this.modes = const [],
@@ -659,8 +686,9 @@ class Section {
   final List<Album> albums;
   final List<Artist> artists;
   final List<Playlist> playlists;
-  final List<Link> links;
-  final String morePage, empty, pageTitle, subtitle;
+
+  /// 标题下面的一行小字（样式化首页组件里显示）。
+  final String subtitle;
 
   factory Section.fromJson(Json j) => Section(
     title: _s(j['title']),
@@ -668,10 +696,6 @@ class Section {
     albums: _list(j['albums'], Album.fromJson),
     artists: _list(j['artists'], Artist.fromJson),
     playlists: _list(j['playlists'], Playlist.fromJson),
-    links: _list(j['links'], Link.fromJson),
-    morePage: _s(j['morePage']),
-    empty: _s(j['empty']),
-    pageTitle: _s(j['pageTitle']),
     subtitle: _s(j['subtitle']),
     style: _s(j['style']),
     modes: _list(j['modes'], Mode.fromJson),
@@ -685,6 +709,7 @@ class Mode {
     this.subtitle = '',
     this.note = '',
     this.imageUrl = '',
+    this.images = ImageSet.empty,
     this.tracks = const [],
     this.playlist = '',
     this.station = '',
@@ -694,6 +719,9 @@ class Mode {
   /// 标题上面的小字，比如「每天 6:00 更新」。
   final String note;
   final String imageUrl;
+
+  /// [imageUrl] 的可选尺寸变体。
+  final ImageSet images;
   final List<Track> tracks;
 
   /// 歌单 id：点开是歌单页，播放按钮放整个歌单。
@@ -702,32 +730,19 @@ class Mode {
   /// 电台 id：交给 [Source.station] 一批一批地取歌。
   final String station;
 
-  factory Mode.fromJson(Json j) => Mode(
-    title: _s(j['title']),
-    subtitle: _s(j['subtitle']),
-    note: _s(j['note']),
-    imageUrl: _s(j['imageUrl']),
-    tracks: _list(j['tracks'], Track.fromJson),
-    playlist: _s(j['playlist']),
-    station: _s(j['station']),
-  );
-}
-
-class Link {
-  const Link({
-    required this.title,
-    required this.page,
-    this.subtitle = '',
-    this.imageUrl = '',
-  });
-  final String title, page, subtitle, imageUrl;
-
-  factory Link.fromJson(Json j) => Link(
-    title: _s(j['title']),
-    page: _s(j['page']),
-    subtitle: _s(j['subtitle']),
-    imageUrl: _s(j['imageUrl']),
-  );
+  factory Mode.fromJson(Json j) {
+    final img = parseImage(j);
+    return Mode(
+      title: _s(j['title']),
+      subtitle: _s(j['subtitle']),
+      note: _s(j['note']),
+      imageUrl: img.url,
+      images: img.images,
+      tracks: _list(j['tracks'], Track.fromJson),
+      playlist: _s(j['playlist']),
+      station: _s(j['station']),
+    );
+  }
 }
 
 /// 交给播放器播放的音频。
@@ -873,25 +888,6 @@ class SettingOption {
   final String value, label;
 }
 
-/// 侧边栏条目：源自己的 browse 页（[page]），或应用内置页（[builtin]：
-/// home、liked、savedAlbums、stations、shows）。
-class NavItem {
-  const NavItem({
-    this.title = '',
-    this.page = '',
-    this.builtin = '',
-    this.icon = '',
-  });
-  final String title, page, builtin, icon;
-
-  factory NavItem.fromJson(Json j) => NavItem(
-    title: _s(j['title']),
-    page: _s(j['page']),
-    builtin: _s(j['builtin']),
-    icon: _s(j['icon']),
-  );
-}
-
 List<SearchKind> _searchKinds(Object? v) {
   if (v is! List) return const [];
   final seen = <SearchKind>{};
@@ -911,13 +907,11 @@ class SourceInfo {
     this.version = '',
     this.playback = Playback.stream,
     this.settings = const [],
-    this.navigation = const [],
     this.searchKinds = const [],
   });
   final String id, name, version;
   final Playback playback;
   final List<Setting> settings;
-  final List<NavItem> navigation;
 
   /// Search categories this source supports (optional). When empty, [Source.searchKinds] infers them from [Source.ops].
   final List<SearchKind> searchKinds;
@@ -928,7 +922,6 @@ class SourceInfo {
     version: _s(j['version']),
     playback: j['playback'] == 'remote' ? Playback.remote : Playback.stream,
     settings: _list(j['settings'], Setting.fromJson),
-    navigation: _list(j['navigation'], NavItem.fromJson),
     searchKinds: _searchKinds(j['searchKinds']),
   );
 }

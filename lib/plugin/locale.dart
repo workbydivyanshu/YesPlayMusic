@@ -98,7 +98,7 @@ Map<String, String>? _readJsonMap(String path) {
 
 final Map<(String, String), Map<String, String>> _cache = {};
 
-/// 在主 isolate（UI）里翻译插件静态文案（plugin.json 里的名称、介绍、设置项、导航等）。
+/// 在主 isolate（UI）里翻译插件静态文案（plugin.json 里的名称、介绍、设置项等）。
 String pluginTranslate(String dir, String language, String text) {
   if (text.isEmpty || dir.isEmpty) return text;
   final map = _cache.putIfAbsent((
