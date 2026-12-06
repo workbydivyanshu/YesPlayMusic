@@ -3172,6 +3172,7 @@ class AppState extends ChangeNotifier {
     // until the next file starts producing positions.
     _gaplessDurationPending = true;
     _topUpStation();
+    _resetPerTrackLyricsState();
     if (!_applyCachedLyrics(t)) _loadLyrics(t);
     _playerStructureChanged();
     notifyListeners();
@@ -3482,12 +3483,7 @@ class AppState extends ChangeNotifier {
     _armedSig = null;
     // 切歌时清掉上一首的歌词状态，避免手动标题/艺人、排除来源、来源标签、
     // 逐字标记和纯文本歌词泄漏到新歌（新歌随后会重新填充）。
-    _lyricsManualTitle = '';
-    _lyricsManualArtist = '';
-    _lyricsExcludes.clear();
-    _lyricsSourceLabel = '';
-    _lyricsWordSynced = false;
-    _plainLyrics = '';
+    _resetPerTrackLyricsState();
     // 歌词已在缓存里（比如预载好了）就同步填上，切歌首帧不闪无歌词界面
     if (_applyCachedLyrics(t)) notifyListeners();
     // 先停掉旧歌：取新歌地址期间旧歌不再出声，也不再上报进度
@@ -4673,8 +4669,13 @@ class AppState extends ChangeNotifier {
   final Map<String, int> _lyricsRequests = {};
   int _lyricsRequestSerial = 0;
 
+  /// Creates the multi-source lyrics repository; tests swap in a stub.
+  @visibleForTesting
+  static lr.LyricsRepository Function() lyricsRepoFactory =
+      lr.LyricsRepository.new;
+
   /// 多来源歌词引擎（Apple Music / Lrc.Red / BetterLyrics / Kugou / LRCLIB / Musixmatch）。
-  final lr.LyricsRepository _lyricsRepo = lr.LyricsRepository();
+  late final lr.LyricsRepository _lyricsRepo = lyricsRepoFactory();
 
   /// 当前歌词的来源标签（如「Apple Music」「LRCLIB」「Local (.lrc)」），空表示没有。
   String _lyricsSourceLabel = '';
@@ -4783,6 +4784,15 @@ class AppState extends ChangeNotifier {
     ];
   }
 
+  void _resetPerTrackLyricsState() {
+    _lyricsManualTitle = '';
+    _lyricsManualArtist = '';
+    _lyricsExcludes.clear();
+    _lyricsSourceLabel = '';
+    _lyricsWordSynced = false;
+    _plainLyrics = '';
+  }
+
   bool _applyCachedLyrics(Track t) {
     if (_lyricsKey == t.key) return false;
     final ref = t.ref;
@@ -4791,8 +4801,13 @@ class AppState extends ChangeNotifier {
     if (src == null || !src.can(Op.lyrics)) return false;
     final cached = peekData(DataReq.lyrics(ref.source, ref.id));
     if (cached == null) return false;
+    final parsed = _parseLyrics(cached);
+    // An empty cached source entry (e.g. a prefetched local track without a
+    // .lrc sidecar) means the source has no lyrics; leave _lyricsKey unset so
+    // _loadLyrics still falls through to the multi-source online engine.
+    if (parsed.isEmpty) return false;
     _lyricsRaw = cached;
-    _lyrics = _parseLyrics(cached);
+    _lyrics = parsed;
     _lyricsKey = t.key;
     // 缓存命中：按缓存的来源恢复元数据（本地 sidecar 有标签，其余留空），
     // 逐字标记与纯文本歌词缓存里没有就清空，避免沿用上一首的值。
@@ -4984,8 +4999,9 @@ class AppState extends ChangeNotifier {
         // 源取歌词失败：继续走多来源引擎
       }
       // 源没有歌词：走多来源在线引擎（本地曲目也会匹配在线歌词）。
-      // 测试环境下跳过网络，避免拖慢/卡住测试。
-      if (Platform.environment['FLUTTER_TEST'] == 'true') {
+      // 测试环境下跳过真实网络，避免拖慢/卡住测试（注入了桩仓库时除外）。
+      if (Platform.environment['FLUTTER_TEST'] == 'true' &&
+          identical(lyricsRepoFactory, lr.LyricsRepository.new)) {
         if (currentRequest()) _settleLyrics(t, sourceLyrics);
         return;
       }

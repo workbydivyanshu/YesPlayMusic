@@ -1,8 +1,10 @@
 // Commit 1 (synced-lyrics fixes): state isolation, seek offset, anchor guards,
 // and model metadata preservation.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yesplaymusic/cache/requests.dart';
 import 'package:yesplaymusic/data.dart';
 import 'package:yesplaymusic/lyrics/lyrics_models.dart' as lm;
+import 'package:yesplaymusic/lyrics/lyrics_repository.dart' as lr;
 import 'package:yesplaymusic/music/eq.dart';
 import 'package:yesplaymusic/music/lrc.dart' show lineAt;
 import 'package:yesplaymusic/music/models.dart' as m;
@@ -32,8 +34,38 @@ class _FakeSource extends Source {
       _lyrics[id] ?? const m.Lyrics();
 }
 
+/// Fake multi-source lyrics repo that serves canned results without network I/O.
+class _StubLyricsRepo extends lr.LyricsRepository {
+  _StubLyricsRepo(this._results)
+    : super(
+        preferredHeadStart: const Duration(milliseconds: 50),
+        raceTotal: const Duration(milliseconds: 200),
+      );
+
+  final Map<String, lm.LyricsResult> _results;
+  final calls = <String>[];
+
+  @override
+  Future<lm.LyricsResult?> fetchFromProvider(
+    String providerId, {
+    required String title,
+    required String artist,
+    String album = '',
+    int? durationSeconds,
+    String? videoId,
+  }) async {
+    if (providerId != 'apple_music') return null;
+    calls.add(title);
+    return _results[title];
+  }
+}
+
 /// Fake engine: never touches mpv.
 class _FakeEngine implements PlaybackEngine {
+  static _FakeEngine? last;
+  _FakeEngine() {
+    last = this;
+  }
   String? current;
   @override
   String? queuedKey;
@@ -302,4 +334,102 @@ void main() {
     expect(line.words.map((w) => w.text).toList(), ['h', 'i']);
     expect(line.words.last.end, 3000);
   });
+
+  test(
+    'tapping next loads online lyrics when prefetched queue source has none',
+    () async {
+      final prevDelay = AppState.prefetchDelay;
+      AppState.prefetchDelay = Duration.zero;
+      addTearDown(() => AppState.prefetchDelay = prevDelay);
+
+      final stubRepo = _StubLyricsRepo({
+        'Song b': const lm.LyricsResult(
+          source: 'Apple Music',
+          isSynced: true,
+          lines: [
+            lm.LyricLine(timeMs: 1000, durationMs: 2000, text: 'Online first'),
+            lm.LyricLine(timeMs: 4000, durationMs: 2000, text: 'Online second'),
+          ],
+        ),
+      });
+      AppState.lyricsRepoFactory = () => stubRepo;
+      app.dispose();
+      app = AppState()..clearQueue();
+      addTearDown(() => AppState.lyricsRepoFactory = lr.LyricsRepository.new);
+
+      app.sources.add(
+        _FakeSource({'a': const m.Lyrics(lrc: '[00:00.00]Local A')}),
+      );
+      final a = _track('a');
+      final b = _track('b');
+      app.playList([a, b]);
+      await _settle();
+
+      // Prefetch populated DataReq.lyrics for queued track `b` with an empty
+      // source result while track `a` was playing.
+      expect(app.peekData(DataReq.lyrics('fake', 'b')), isNotNull);
+
+      app.next();
+      await _settle();
+
+      expect(app.track.key, b.key);
+      expect(app.lyricsLoading, isFalse);
+      expect(app.hasLyrics, isTrue);
+      expect(app.lyricsSourceLabel, 'Apple Music');
+      expect(app.lyricLines.map((l) => l.text).toList(), [
+        'Online first',
+        'Online second',
+      ]);
+      expect(stubRepo.calls, contains('Song b'));
+    },
+  );
+
+  test(
+    'gapless advance loads online lyrics when cached source lyrics are empty',
+    () async {
+      final prevDelay = AppState.prefetchDelay;
+      AppState.prefetchDelay = Duration.zero;
+      addTearDown(() => AppState.prefetchDelay = prevDelay);
+
+      final stubRepo = _StubLyricsRepo({
+        'Song b': const lm.LyricsResult(
+          source: 'Apple Music',
+          isSynced: true,
+          lines: [
+            lm.LyricLine(timeMs: 1000, durationMs: 2000, text: 'Gapless online'),
+          ],
+        ),
+      });
+      AppState.lyricsRepoFactory = () => stubRepo;
+      app.dispose();
+      app = AppState()..clearQueue();
+      addTearDown(() => AppState.lyricsRepoFactory = lr.LyricsRepository.new);
+
+      app.sources.add(
+        _FakeSource({'a': const m.Lyrics(lrc: '[00:00.00]Local A')}),
+      );
+      final a = _track('a');
+      final b = _track('b');
+      app.playList([a, b]);
+      await _settle();
+
+      app.debugSeedLyricsState(
+        manualTitle: 'Old Manual',
+        manualArtist: 'Old Artist',
+        excludes: const {'lrclib'},
+      );
+      expect(app.peekData(DataReq.lyrics('fake', 'b')), isNotNull);
+
+      _FakeEngine.last!.onAdvanced!(b.key);
+      await _settle();
+
+      expect(app.track.key, b.key);
+      expect(app.lyricsLoading, isFalse);
+      expect(app.hasLyrics, isTrue);
+      expect(app.lyricLines.single.text, 'Gapless online');
+      expect(app.debugLyricsState.manualTitle, isEmpty);
+      expect(app.debugLyricsState.manualArtist, isEmpty);
+      expect(app.debugLyricsState.excludes, isEmpty);
+    },
+  );
 }
