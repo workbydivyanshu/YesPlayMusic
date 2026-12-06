@@ -297,7 +297,6 @@
   "pluginPermStorage": "Stockage de données",
   "pluginPermStorageDetail": "Enregistre les paramètres, la session et le cache",
   "pluginCapabilitiesProvided": "Fonctionnalités fournies",
-  "pluginNavIconHint": "Les éléments avec icône sont ajoutés à la barre latérale",
   "pluginTrustHint": "N'installez que des plugins provenant de sources fiables",
   "pluginInstalling": "Installation…",
   "pluginYourServer": "votre serveur configuré",
@@ -482,7 +481,6 @@
   "greetingEvening": "Bonsoir",
 
   "localRecentlyAdded": "Récemment ajoutés",
-  "localEmptyHint": "Aucun titre. Ajoutez un dossier musical dans les paramètres",
   "localArtistNotFound": "Artiste introuvable",
   "localFileMovedOrDeleted": "Le fichier a été déplacé ou supprimé",
 
@@ -662,10 +660,5 @@
   "pluginErrSyncIdMismatch": "Le dossier contient le plugin « {actual} » au lieu de « {expected} »",
   "pluginDiagnostics": "Diagnostic",
   "pluginDiagnosticsEmpty": "Aucun diagnostic pour le moment",
-  "pluginDiagnosticsEmptySub": "Les messages console, événements de cycle de vie et résultats d’appels de cette session apparaîtront ici",
-  "pluginDiagnosticsKindConsole": "Console",
-  "pluginDiagnosticsKindLifecycle": "Cycle de vie",
-  "pluginDiagnosticsKindCall": "Appel d’opération",
-  "pluginDiagnosticsOk": "Réussi",
-  "pluginDiagnosticsFailed": "Échec"
+  "pluginDiagnosticsEmptySub": "Les messages console, événements de cycle de vie et résultats d’appels de cette session apparaîtront ici"
 }

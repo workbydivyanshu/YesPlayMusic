@@ -953,9 +953,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pluginCapabilitiesProvided => 'Sağlanan Özellikler';
 
   @override
-  String get pluginNavIconHint => 'Simgeli öğeler kenar çubuğuna eklenir';
-
-  @override
   String get pluginTrustHint =>
       'Yalnızca güvendiğiniz kaynaklardan eklenti yükleyin';
 
@@ -1565,10 +1562,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get localRecentlyAdded => 'Son Eklenenler';
-
-  @override
-  String get localEmptyHint =>
-      'Henüz şarkı yok. Ayarlar\'dan müzik klasörü ekleyin';
 
   @override
   String get localArtistNotFound => 'Sanatçı bulunamadı';
@@ -2243,19 +2236,4 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Bu oturumdaki konsol çıktıları, yaşam döngüsü olayları ve çağrı sonuçları burada görünür';
-
-  @override
-  String get pluginDiagnosticsKindConsole => 'Konsol';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => 'Yaşam Döngüsü';
-
-  @override
-  String get pluginDiagnosticsKindCall => 'İşlem Çağrısı';
-
-  @override
-  String get pluginDiagnosticsOk => 'Başarılı';
-
-  @override
-  String get pluginDiagnosticsFailed => 'Başarısız';
 }

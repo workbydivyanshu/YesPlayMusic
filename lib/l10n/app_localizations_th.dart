@@ -947,9 +947,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get pluginCapabilitiesProvided => 'ความสามารถที่มีให้';
 
   @override
-  String get pluginNavIconHint => 'รายการที่มีไอคอนจะถูกเพิ่มในแถบด้านข้าง';
-
-  @override
   String get pluginTrustHint =>
       'โปรดติดตั้งปลั๊กอินจากแหล่งที่เชื่อถือได้เท่านั้น';
 
@@ -1552,9 +1549,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get localRecentlyAdded => 'เพิ่มล่าสุด';
-
-  @override
-  String get localEmptyHint => 'ยังไม่มีเพลง เพิ่มโฟลเดอร์เพลงได้ในการตั้งค่า';
 
   @override
   String get localArtistNotFound => 'ไม่พบศิลปินนี้';
@@ -2225,19 +2219,4 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'ข้อความคอนโซล เหตุการณ์วงจรชีวิต และผลลัพธ์การเรียกใช้งานในเซสชันนี้จะแสดงที่นี่';
-
-  @override
-  String get pluginDiagnosticsKindConsole => 'คอนโซล';
-
-  @override
-  String get pluginDiagnosticsKindLifecycle => 'วงจรชีวิต';
-
-  @override
-  String get pluginDiagnosticsKindCall => 'การเรียกใช้';
-
-  @override
-  String get pluginDiagnosticsOk => 'สำเร็จ';
-
-  @override
-  String get pluginDiagnosticsFailed => 'ล้มเหลว';
 }
