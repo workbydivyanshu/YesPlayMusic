@@ -11,8 +11,8 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 ## 1. Upstream Sync Protocol
 
 1. **Baseline Marker**:
-   - The current reviewed upstream baseline marker is **`f98eee11`** (all approved `upstream/main` commits through `42cb6b8` synced across Waves 12–18; Chinese Pinyin sort `a42293d` intentionally excluded).
-   - Start the next upstream sync review from `f98eee11`.
+   - The current reviewed upstream baseline marker is **`6de5d99b`** (all approved `upstream/main` commits through `42cb6b8` synced across Waves 12–18; Chinese Pinyin sort `a42293d` intentionally excluded).
+   - Start the next upstream sync review from `6de5d99b`.
 2. **Commit Triage Matrix**:
    - **SKIP (Unconditional)**:
      - Telemetry & analytics (e.g. `lib/analytics.dart`, GA4 tokens, external tracking endpoints).
