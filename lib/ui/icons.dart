@@ -1,5 +1,7 @@
 // 通用组件：图标、封面。
 
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -71,8 +73,11 @@ class Cover extends StatelessWidget {
     // 本地/网络封面可能有几千像素，按显示尺寸解码，避免列表里解出整张大图。
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
     final px = w == null ? null : (w! * scale * dpr).ceil();
+    // 按较大的一边选档位：BoxFit.cover 会裁掉另一边。
+    final side = w == null || h == null ? w ?? h : math.max(w!, h!);
+    final fetch = side == null ? null : (side * scale * dpr).ceil();
     Widget img = Image(
-      image: ResizeImage.resizeIfNeeded(px, null, coverImage(id)),
+      image: ResizeImage.resizeIfNeeded(px, null, coverImage(id, px: fetch)),
       width: w,
       height: h,
       fit: BoxFit.cover,

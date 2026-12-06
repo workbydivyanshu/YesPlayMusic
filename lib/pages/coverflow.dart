@@ -707,7 +707,11 @@ class _CoverflowPageState extends State<CoverflowPage>
     final cacheW = (((size * dpr) / 128).ceil() * 128).clamp(128, 4096);
     return Image(
       // 本地 / 网络封面可能很大，按显示尺寸解码；倒影用同一个缓存
-      image: ResizeImage.resizeIfNeeded(cacheW, null, coverImage(cover)),
+      image: ResizeImage.resizeIfNeeded(
+        cacheW,
+        null,
+        coverImage(cover, px: cacheW),
+      ),
       width: size,
       height: size,
       fit: BoxFit.cover,

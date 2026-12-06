@@ -18,6 +18,7 @@ The plugin protocol adopts the MyGo Music specification, allowing existing MyGo 
 - [Host API](#host-api)
 - [Exported Functions](#exported-functions)
 - [Data Structures](#data-structures)
+  - [Image sizes](#image-sizes)
 - [Error Handling](#error-handling)
 - [Caching](#caching)
 - [Resource Limits](#resource-limits)
@@ -131,8 +132,7 @@ Plugin data directory contents:
         { "value": "lossless", "label": "Lossless" }
       ]
     }
-  ],
-  "navigation": [{ "builtin": "home" }, { "builtin": "liked" }, { "title": "Charts", "page": "charts" }]
+  ]
 }
 ```
 
@@ -152,7 +152,6 @@ Plugin data directory contents:
 | `permissions.ipc` | No | Local channels `host.ipc.connect` may access (e.g., `"discord-ipc-*"`). |
 | `permissions.player` | No | Read-only player access. Supported values are `"state"` (current track, play/pause, and position) and `"lyrics"` (current lyrics and the `lyricsChanged` event). Unknown values make the manifest invalid. |
 | `settings` | No | Configurable parameters shown in plugin settings modal. Values are stored as strings. Supported types: `text` (default), `password`, `boolean`, `select`. |
-| `navigation` | No | Sidebar entries: `{ "builtin": "home" \| "liked" \| "savedAlbums" \| "stations" \| "shows" }` or `{ "title", "page", "icon" }` pointing to `browse(page)`. |
 | `searchKinds` | No | Search categories the plugin supports: any of `tracks`, `albums`, `artists`, `playlists`. When omitted, they are inferred from the exported functions (`tracks` always; `album` / `artist` / `playlist` add the matching category). Unsupported categories hide their tab on the search page. |
 
 ### Network Permissions
@@ -401,10 +400,12 @@ Plugins export functions via standard ES module `export`. Functions receive a pa
 ## Data Structures
 
 ```ts
-type Artist = { id: string; name: string; imageUrl?: string; following?: boolean };
+type Images = { small?: string; medium?: string; large?: string };  // See Image sizes below
+
+type Artist = { id: string; name: string; imageUrl?: string; images?: Images; following?: boolean };
 
 type Album = {
-  id: string; name: string; imageUrl?: string; artists?: Artist[];
+  id: string; name: string; imageUrl?: string; images?: Images; artists?: Artist[];
   released?: string;
   kind?: "album" | "single" | "ep" | "compilation";
   trackCount?: number; saved?: boolean;
@@ -421,7 +422,7 @@ type Track = {
 };
 
 type Playlist = {
-  id: string; name: string; imageUrl?: string; description?: string;
+  id: string; name: string; imageUrl?: string; images?: Images; description?: string;
   owner?: string; subtitle?: string; trackCount?: number; plays?: number;
   mine?: boolean;
   saved?: boolean;
@@ -429,7 +430,7 @@ type Playlist = {
   tracks?: Track[];
 };
 
-type Account = { id: string; name: string; imageUrl?: string };
+type Account = { id: string; name: string; imageUrl?: string; images?: Images };
 
 type SearchResult = {
   tracks?: Track[]; albums?: Album[]; artists?: Artist[]; playlists?: Playlist[];
@@ -458,7 +459,6 @@ type Lyrics = {
 };
 
 type Browse = {
-  title?: string; subtitle?: string; imageUrl?: string; description?: string;
   sections: Section[];
   tabs?: Choice[];
   filters?: Choice[][];
@@ -469,10 +469,36 @@ type Section = {
   style?: "modes" | "shelf" | "songs" | "charts" | "grid";
   tracks?: Track[]; albums?: Album[]; artists?: Artist[]; playlists?: Playlist[];
   modes?: Mode[];
-  morePage?: string;
-  empty?: string;
 };
 ```
+
+### Image sizes
+
+`Artist`, `Album`, `Playlist`, `Account`, `Mode`, `Profile` and `Comment.user` can carry an optional `images` object next to `imageUrl`, so the app downloads a small image for a list row and a large one for Now Playing. Every field is optional, and plugins that only send `imageUrl` work as before.
+
+| Tier | Recommended source size | Used when the image is drawn at |
+| --- | --- | --- |
+| `small` | 256 × 256 px | up to 256 device pixels wide |
+| `medium` | 512 × 512 px | 257–512 device pixels wide |
+| `large` | 1024 × 1024 px or larger | more than 512 device pixels wide |
+
+The drawn width is in device pixels: the on-screen size × the display's pixel ratio × any zoom (a 44 pt list row on a 2× display is 88 px, so it uses `small`). The app picks the tier for that width; if it's missing, it uses the next larger tier, then `imageUrl`, then the largest smaller tier. A large view is never forced onto `small` while a larger image exists. When the app doesn't know the drawn width (system media controls, cover colors), it uses `imageUrl`.
+
+Keep sending `imageUrl`: it's the full image, and it's what the app stores in queues and shows outside its own pages. If you leave it out, the largest tier you send takes its place. Each tier should be the same image at a different size; the app doesn't check that.
+
+```js
+album: {
+  id: "al1", name: "Example Album",
+  imageUrl: "https://example.com/cover.jpg",
+  images: {
+    small: "https://example.com/cover-256.jpg",
+    medium: "https://example.com/cover-512.jpg",
+    large: "https://example.com/cover-1024.jpg",
+  },
+}
+```
+
+`Choice.images` (the stacked covers on a group card) stays a plain list of URLs.
 
 ---
 
@@ -550,7 +576,7 @@ host.cache.invalidate(["home", "browse"]); // several paths at once
 - Inspect plugin stdout/stderr in your terminal by launching YesPlayMusic directly:
   - **macOS**: `/Applications/YesPlayMusic.app/Contents/MacOS/YesPlayMusic`
   - **Windows**: Run `YesPlayMusic.exe` from PowerShell
-- **Settings → Plugins → the plugin's menu → Diagnostics** shows a session-only log for that plugin. It records `console.*` output, lifecycle events (load, failure, automatic restart, stop reason), and host-to-plugin operation calls with the operation name, duration and success/failure. Expanding an error shows the plugin stack when available.
+- **Settings → Plugins → the plugin's menu → Diagnostics** shows a session-only log for that plugin. It records `console.*` output, lifecycle events (load, failure, automatic restart, stop reason), and host-to-plugin operation calls with the operation name, duration and success/failure. It reads as a plain-text log: each line carries the time, kind, level or event or operation, duration, ok/failed status and repeat count (`×N`), followed by the full message and, when available, the plugin stack. The text can be selected directly, and Copy copies the whole log.
 - Diagnostics are bounded (at most 300 entries or 256 KiB per plugin, with consecutive duplicates collapsed), kept only in memory, cleared when the app exits, and never sent to analytics. Operation arguments and return values are never recorded, so sign-in data, cookies, tokens, track payloads and comments do not appear in call traces. Console output is plugin-controlled and may still contain sensitive values; keep them out of plugin logs.
   - **Linux**: Run `yesplaymusic` from shell
 - Click **Reload** in Settings → Plugins to reload code changes instantly.

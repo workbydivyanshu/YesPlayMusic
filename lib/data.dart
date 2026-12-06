@@ -3,12 +3,17 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 
 import 'cache/image_cache.dart';
+import 'music/images.dart';
 import 'music/models.dart' as m;
 
 // 界面用的数据：Track.ref 指向来源里的歌曲。
 
 /// 封面可以是本地绝对路径、file:// 或 http(s) 地址。
-ImageProvider coverImage(String id) {
+///
+/// [px] 是图片绘制的宽度（设备像素，逻辑宽度 × 设备像素比 × 缩放）。
+/// 知道时，会加载插件为 [id] 提供的较小尺寸变体（见 [ImageVariants]）。
+ImageProvider coverImage(String id, {int? px}) {
+  id = ImageVariants.resolve(id, px);
   if (id.startsWith('http://') || id.startsWith('https://')) {
     return DiskCachedImage(id);
   }
