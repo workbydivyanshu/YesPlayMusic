@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.3] - 2026-12-06
+
+### Features & Enhancements
+
+- **Queued-Lyrics Prefetch Fallback**: Load online lyrics when a prefetched queue source has none (`533496b6`).
+- **Wave 21**: Linux close-to-tray signal order, mouse drag/double-click text selection, scene-aware plugin image variants, plain-text selectable diagnostics log, removal of unimplemented protocol fields, resilient UI-host dialog test polling.
+
 ## [3.1.2] - 2026-12-04
 
 ### Features & Enhancements
@@ -120,7 +127,8 @@ Initial release of YesPlayMusic rewritten in Flutter.
 - Local logging: diagnostic logs written to local storage, accessible in Settings → About.
 - Anonymous analytics: opt-out usage statistics in Settings → About.
 
-[Unreleased]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.6...HEAD
+[Unreleased]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.3...HEAD
+[3.1.3]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.2...v3.1.3
 [3.0.6]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.5...v3.0.6
 [3.0.5]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.4...v3.0.5
 [3.0.4]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.3...v3.0.4
