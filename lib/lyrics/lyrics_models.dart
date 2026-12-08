@@ -97,19 +97,28 @@ bool isBackgroundLyricLine(LyricLine line) {
 /// conservative text markers otherwise. Never guesses from content.
 VocalRole vocalRoleFor(LyricLine line) {
   if (isBackgroundLyricLine(line)) return VocalRole.backgroundSubline;
-  final agent = (line.agent ?? '').toLowerCase();
-  final text = line.text.trim();
-  if (agent == 'v2' ||
-      agent == 'singer2' ||
-      agent == 'vocalist2' ||
-      text.startsWith('Vocalist 2:') ||
-      text.startsWith('Singer 2:')) {
+  return vocalRoleForAgentText(line.agent, line.text);
+}
+
+/// Spatial role from a vocalist [agent] marker and raw [text] alone, so UI
+/// rows can classify a line without rebuilding a temporary [LyricLine].
+/// Background (parenthetical / all-background-syllable) detection needs the
+/// syllables, so it stays in [vocalRoleFor] only.
+VocalRole vocalRoleForAgentText(String? agent, String text) {
+  final normalizedAgent = (agent ?? '').toLowerCase();
+  final trimmed = text.trim();
+  if (normalizedAgent == 'v2' ||
+      normalizedAgent == 'singer2' ||
+      normalizedAgent == 'vocalist2' ||
+      normalizedAgent == 'oppositeturn' ||
+      trimmed.startsWith('Vocalist 2:') ||
+      trimmed.startsWith('Singer 2:')) {
     return VocalRole.duetRight;
   }
-  if (agent.contains('both') ||
-      agent == 'v1v2' ||
-      text.startsWith('Both:') ||
-      text.startsWith('Chorus:')) {
+  if (normalizedAgent.contains('both') ||
+      normalizedAgent == 'v1v2' ||
+      trimmed.startsWith('Both:') ||
+      trimmed.startsWith('Chorus:')) {
     return VocalRole.unisonCenter;
   }
   return VocalRole.leadLeft;

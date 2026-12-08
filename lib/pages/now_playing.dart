@@ -1145,6 +1145,12 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
     final playing = app.lyricIndex;
     _posPlaying = playing;
     _posLines = ls;
+    // Duet spatial staging only opts in when this track actually has a
+    // right-side vocalist line; solo tracks keep the plain left layout.
+    final hasDuetRight = ls.any(
+      (l) =>
+          lm.vocalRoleForAgentText(l.agent, l.text) == lm.VocalRole.duetRight,
+    );
     return LayoutBuilder(
       builder: (context, box) {
         const maxW = 760.0;
@@ -1267,6 +1273,12 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
                         reduceMotion: reduceMotion,
                         textScaler: spec.textScaler,
                         locale: spec.locale,
+                        align: lyricRowAlign(
+                          agent: ls[i].agent,
+                          text: ls[i].text,
+                          mainRtl: lm.isRtlText(geometry.mainText(i)),
+                          hasDuetRight: hasDuetRight,
+                        ),
                         onTap: () {
                           _resume();
                           app.seekLyric(i);
@@ -1302,6 +1314,7 @@ class _LyricRow extends StatelessWidget {
     required this.reduceMotion,
     required this.textScaler,
     required this.locale,
+    required this.align,
     required this.onTap,
   });
 
@@ -1332,6 +1345,10 @@ class _LyricRow extends StatelessWidget {
   final bool reduceMotion;
   final TextScaler textScaler;
   final Locale? locale;
+
+  /// Spatial alignment of this row (duet staging); RTL text overrides to
+  /// right in [build].
+  final TextAlign align;
   final VoidCallback onTap;
 
   @override
@@ -1345,6 +1362,12 @@ class _LyricRow extends StatelessWidget {
             _ => 0.18,
           };
     final rtl = lm.isRtlText(main);
+    final effectiveAlign = rtl ? TextAlign.right : align;
+    final scaleAlignment = switch (effectiveAlign) {
+      TextAlign.center => Alignment.topCenter,
+      TextAlign.right => Alignment.topRight,
+      _ => Alignment.topLeft,
+    };
     final joined = lm.isJoinedScript(main);
     final letterSpacing = joined ? 0.0 : null;
     final style = ts(
@@ -1372,7 +1395,7 @@ class _LyricRow extends StatelessWidget {
             final ks = subSmall + (1 - subSmall) * k;
             final Widget lyric = Transform.scale(
               scale: km,
-              alignment: Alignment.topLeft,
+              alignment: scaleAlignment,
               child: words.isNotEmpty
                   ? _WordSweep(
                       text: main,
@@ -1384,6 +1407,7 @@ class _LyricRow extends StatelessWidget {
                       mainHeight: mainHeight,
                       letterSpacing: letterSpacing,
                       rtl: rtl,
+                      align: effectiveAlign,
                       reduceMotion: reduceMotion,
                       textScaler: textScaler,
                       locale: locale,
@@ -1391,7 +1415,7 @@ class _LyricRow extends StatelessWidget {
                   : Text(
                       main,
                       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-                      textAlign: rtl ? TextAlign.right : TextAlign.left,
+                      textAlign: effectiveAlign,
                       style: style,
                     ),
             );
@@ -1407,9 +1431,13 @@ class _LyricRow extends StatelessWidget {
                   top: mainHeight * km + 8,
                   child: Transform.scale(
                     scale: ks,
-                    alignment: Alignment.topLeft,
+                    alignment: scaleAlignment,
                     child: Text(
                       s,
+                      textDirection: rtl
+                          ? TextDirection.rtl
+                          : TextDirection.ltr,
+                      textAlign: effectiveAlign,
                       style: ts(subSize, w: w700, c: wa(0.85), h: 1.3),
                     ),
                   ),
@@ -1461,6 +1489,7 @@ class _WordSweep extends StatefulWidget {
     required this.mainHeight,
     required this.letterSpacing,
     required this.rtl,
+    required this.align,
     required this.reduceMotion,
     required this.textScaler,
     required this.locale,
@@ -1473,6 +1502,11 @@ class _WordSweep extends StatefulWidget {
   final double size, maxWidth, mainHeight;
   final double? letterSpacing;
   final bool rtl, reduceMotion;
+
+  /// Spatial alignment of the swept paragraph. [rtl] still forces right
+  /// alignment and the RTL text direction; LTR text keeps sweeping
+  /// left-to-right even when right-aligned or centered.
+  final TextAlign align;
   final TextScaler textScaler;
   final Locale? locale;
 
@@ -1500,6 +1534,7 @@ class _WordSweepState extends State<_WordSweep> {
         old.maxWidth != widget.maxWidth ||
         old.letterSpacing != widget.letterSpacing ||
         old.rtl != widget.rtl ||
+        old.align != widget.align ||
         old.textScaler != widget.textScaler ||
         old.locale != widget.locale ||
         !listEquals(old.words, widget.words)) {
@@ -1521,7 +1556,7 @@ class _WordSweepState extends State<_WordSweep> {
     );
     ui.ParagraphStyle paragraphStyle() => ui.ParagraphStyle(
       textDirection: widget.rtl ? TextDirection.rtl : TextDirection.ltr,
-      textAlign: widget.rtl ? TextAlign.right : TextAlign.left,
+      textAlign: widget.rtl ? TextAlign.right : widget.align,
       height: 1.1,
     );
     ui.Paragraph build(Color color) {
@@ -1568,7 +1603,13 @@ class _WordSweepState extends State<_WordSweep> {
         offset: Offset(0, -2.0 * glow),
         child: Transform.scale(
           scale: 1 + 0.02 * glow,
-          alignment: Alignment.topLeft,
+          alignment: widget.rtl
+              ? Alignment.topRight
+              : switch (widget.align) {
+                  TextAlign.center => Alignment.topCenter,
+                  TextAlign.right => Alignment.topRight,
+                  _ => Alignment.topLeft,
+                },
           child: painted,
         ),
       );
@@ -1759,6 +1800,25 @@ bool lyricExitShouldRewind({
 }) {
   final d = nowWall - exitStartWall;
   return d >= 0 && d <= hysteresisMs;
+}
+
+/// Row alignment for spatial duet staging. Only a track that actually has a
+/// `duetRight` line opts in (solo tracks keep the plain left layout, even
+/// for parenthetical lines), and RTL text always stays right-aligned.
+@visibleForTesting
+TextAlign lyricRowAlign({
+  required String? agent,
+  required String text,
+  required bool mainRtl,
+  required bool hasDuetRight,
+}) {
+  if (mainRtl) return TextAlign.right;
+  if (!hasDuetRight) return TextAlign.left;
+  return switch (lm.vocalRoleForAgentText(agent, text)) {
+    lm.VocalRole.duetRight => TextAlign.right,
+    lm.VocalRole.unisonCenter => TextAlign.center,
+    _ => TextAlign.left,
+  };
 }
 
 /// Whether a row keeps the karaoke [_WordSweep] (active or exiting, non-browse,

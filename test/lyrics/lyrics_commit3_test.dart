@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
 import 'package:yesplaymusic/lyrics/lyrics_models.dart' as lm;
+import 'package:yesplaymusic/lyrics/lyrics_repository.dart' as lr;
 import 'package:yesplaymusic/music/eq.dart';
 import 'package:yesplaymusic/music/models.dart' as m;
 import 'package:yesplaymusic/music/player.dart';
@@ -34,6 +35,28 @@ class _Source extends Source {
   @override
   Future<m.Lyrics> lyrics(String id) async =>
       _lyrics[id] ?? const m.Lyrics();
+}
+
+/// Online repo serving one canned result (carries TTML agent markers that
+/// the plugin-source path cannot express).
+class _AgentRepo extends lr.LyricsRepository {
+  _AgentRepo(this._result);
+  final lm.LyricsResult _result;
+
+  @override
+  Future<lm.LyricsResult> getLyrics({
+    required String title,
+    required String artist,
+    String album = '',
+    int? durationSeconds,
+    bool forceRefresh = false,
+    bool wordByWord = true,
+    String? videoId,
+    String preferredProviderId = 'auto',
+    Set<String> excludeProviderIds = const {},
+    String? filePath,
+    void Function(lm.LyricsResult partial)? onPartialResult,
+  }) async => _result;
 }
 
 /// Fake engine: never touches mpv.
@@ -191,6 +214,81 @@ void main() {
     );
   });
 
+  test('vocalRoleForAgentText classifies agents without a LyricLine', () {
+    for (final agent in [
+      'v2',
+      'singer2',
+      'vocalist2',
+      'oppositeTurn',
+      'OppositeTurn',
+    ]) {
+      expect(
+        lm.vocalRoleForAgentText(agent, 'line'),
+        lm.VocalRole.duetRight,
+        reason: agent,
+      );
+    }
+    expect(
+      lm.vocalRoleForAgentText('both', 'line'),
+      lm.VocalRole.unisonCenter,
+    );
+    expect(
+      lm.vocalRoleForAgentText('v1v2', 'line'),
+      lm.VocalRole.unisonCenter,
+    );
+    expect(
+      lm.vocalRoleForAgentText(null, 'Chorus: sing'),
+      lm.VocalRole.unisonCenter,
+    );
+    expect(
+      lm.vocalRoleForAgentText('v1', 'Vocalist 2: reply'),
+      lm.VocalRole.duetRight,
+    );
+    expect(lm.vocalRoleForAgentText(null, '(echo)'), lm.VocalRole.leadLeft);
+    expect(lm.vocalRoleForAgentText(null, 'plain'), lm.VocalRole.leadLeft);
+  });
+
+  test('vocalRoleFor keeps background detection and delegates agents', () {
+    expect(
+      lm.vocalRoleFor(const lm.LyricLine(timeMs: 0, text: '(echo)')),
+      lm.VocalRole.backgroundSubline,
+    );
+    expect(
+      lm.vocalRoleFor(
+        const lm.LyricLine(timeMs: 0, text: 'reply', agent: 'oppositeTurn'),
+      ),
+      lm.VocalRole.duetRight,
+    );
+  });
+
+  test('lyricRowAlign gates duet staging on a duet track and non-RTL', () {
+    TextAlign align({
+      String? agent,
+      String text = 'line',
+      bool mainRtl = false,
+      bool hasDuetRight = true,
+    }) => lyricRowAlign(
+      agent: agent,
+      text: text,
+      mainRtl: mainRtl,
+      hasDuetRight: hasDuetRight,
+    );
+
+    expect(align(agent: 'v1'), TextAlign.left);
+    expect(align(agent: 'oppositeTurn'), TextAlign.right);
+    expect(align(agent: 'both'), TextAlign.center);
+    // Solo track: no duetRight anywhere, so every row stays left — even a
+    // parenthetical line, and even a hypothetical duet agent.
+    expect(align(text: '(echo)', hasDuetRight: false), TextAlign.left);
+    expect(align(agent: 'v2', hasDuetRight: false), TextAlign.left);
+    // RTL always stays right-aligned, duet track or not.
+    expect(align(agent: 'v1', mainRtl: true), TextAlign.right);
+    expect(
+      align(agent: 'v1', mainRtl: true, hasDuetRight: false),
+      TextAlign.right,
+    );
+  });
+
   test('joined-script and RTL detection', () {
     expect(lm.isJoinedScript('नमस्ते'), isTrue); // Devanagari
     expect(lm.isJoinedScript('สวัสดี'), isTrue); // Thai
@@ -320,11 +418,16 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
   // ── Fix 3: multi-line wrapped sweep ──
-  ui.Paragraph para(String text, {double width = 300, double size = 40}) {
+  ui.Paragraph para(
+    String text, {
+    double width = 300,
+    double size = 40,
+    TextAlign textAlign = TextAlign.left,
+  }) {
     final pb = ui.ParagraphBuilder(
       ui.ParagraphStyle(
         textDirection: TextDirection.ltr,
-        textAlign: TextAlign.left,
+        textAlign: textAlign,
         height: 1.1,
       ),
     )
@@ -597,6 +700,205 @@ void main() {
       lyricEffectiveMs(positionMs: (app.position * 1000).round(), offsetMs: 200),
       (app.position * 1000).round() - 200,
     );
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  // ── Wave 22 Commit 3: duet spatial alignment ──
+  testWidgets('right-aligned LTR sweep clips to the sung edge, not full width', (
+    t,
+  ) async {
+    const text = 'short duet line';
+    const width = 300.0;
+    final p = para(text, width: width, size: 20, textAlign: TextAlign.right);
+    expect(p.computeLineMetrics().length, 1);
+    // Right-aligned: the first glyph starts well inside the paragraph.
+    expect(p.getBoxesForRange(0, 1).first.left, greaterThan(0));
+    final fullRight = p.getBoxesForRange(0, text.length).last.right;
+    expect(fullRight, closeTo(width, 1.0));
+
+    final layout = computeLyricSweepLayout(
+      paragraph: p,
+      ranges: const [LyricCharRange(0, 15, 0, 4000)],
+      textLength: text.length,
+      ms: 2000,
+      width: width,
+      rtl: false,
+    );
+    expect(layout.litRects, hasLength(1));
+    // Half-sung: the lit rect ends at the sung edge, short of the line's
+    // right edge — the LTR sweep still advances left-to-right.
+    expect(layout.litRects.single.right, lessThan(fullRight - 5));
+    expect(layout.litRects.single.left, closeTo(0, 0.01));
+    await t.pump();
+  });
+
+  Future<void> useAgentRepo(
+    WidgetTester t,
+    lm.LyricsResult result,
+  ) async {
+    AppState.lyricsRepoFactory = () => _AgentRepo(result);
+    addTearDown(() => AppState.lyricsRepoFactory = lr.LyricsRepository.new);
+    app.dispose();
+    // AppState's constructor arms a real-timer trim; create the replacement
+    // in the real-async zone so the fake-async invariant stays clean.
+    await t.runAsync(() async {
+      app = AppState()..clearQueue();
+    });
+  }
+
+  testWidgets(
+    'duet track aligns lead left, unison center, duet right with anchored scale',
+    (t) async {
+      await useAgentRepo(
+        t,
+        const lm.LyricsResult(
+          source: 'TTML',
+          isSynced: true,
+          lines: [
+            lm.LyricLine(
+              timeMs: 0,
+              durationMs: 4000,
+              text: 'Lead line',
+              agent: 'v1',
+            ),
+            lm.LyricLine(
+              timeMs: 5000,
+              durationMs: 4000,
+              text: 'Other side',
+              agent: 'oppositeTurn',
+            ),
+            lm.LyricLine(
+              timeMs: 10000,
+              durationMs: 4000,
+              text: 'Both sing',
+              agent: 'both',
+            ),
+            lm.LyricLine(
+              timeMs: 15000,
+              durationMs: 4000,
+              text: '(echo)',
+              agent: 'v1',
+            ),
+          ],
+        ),
+      );
+      // Empty plugin-source lyrics so loading falls through to the repo.
+      app.sources.add(_Source(const {}));
+      app.playList([_track('d')]);
+      await openLyrics(t);
+      expect(app.lyricLines.map((l) => l.agent).toList(), [
+        'v1',
+        'oppositeTurn',
+        'both',
+        'v1',
+      ]);
+
+      TextAlign alignOf(String s) => t
+          .widget<Text>(
+            find.descendant(
+              of: find.byType(NowPlayingPage),
+              matching: find.text(s),
+            ),
+          )
+          .textAlign!;
+      AlignmentGeometry scaleOf(String s) => t
+          .widgetList<Transform>(
+            find.ancestor(of: find.text(s), matching: find.byType(Transform)),
+          )
+          .first
+          .alignment!;
+
+      expect(alignOf('Lead line'), TextAlign.left);
+      expect(alignOf('Other side'), TextAlign.right);
+      expect(alignOf('Both sing'), TextAlign.center);
+      expect(alignOf('(echo)'), TextAlign.left);
+      expect(scaleOf('Lead line'), Alignment.topLeft);
+      expect(scaleOf('Other side'), Alignment.topRight);
+      expect(scaleOf('Both sing'), Alignment.topCenter);
+      expect(t.takeException(), isNull);
+      await t.pump(const Duration(seconds: 3));
+    },
+  );
+
+  testWidgets('solo track with parenthetical text keeps left alignment', (
+    t,
+  ) async {
+    app.sources.add(
+      _Source({
+        's': const m.Lyrics(
+          lrc: '[00:00.00](just an echo)\n[00:05.00]plain line',
+        ),
+      }),
+    );
+    app.playList([_track('s')]);
+    await openLyrics(t);
+
+    final echo = find.descendant(
+      of: find.byType(NowPlayingPage),
+      matching: find.text('(just an echo)'),
+    );
+    expect(echo, findsOneWidget);
+    expect(t.widget<Text>(echo).textAlign, TextAlign.left);
+    final scale = t
+        .widgetList<Transform>(
+          find.ancestor(of: echo, matching: find.byType(Transform)),
+        )
+        .first;
+    expect(scale.alignment, Alignment.topLeft);
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('right-aligned duet line keeps the sweep anchored top-right', (
+    t,
+  ) async {
+    await useAgentRepo(
+      t,
+      const lm.LyricsResult(
+        source: 'TTML',
+        isSynced: true,
+        lines: [
+          lm.LyricLine(
+            timeMs: 0,
+            durationMs: 5000,
+            text: 'Lead line',
+            agent: 'v1',
+          ),
+          lm.LyricLine(
+            timeMs: 5000,
+            durationMs: 4000,
+            text: 'Other side',
+            agent: 'oppositeTurn',
+            syllables: [
+              lm.LyricSyllable(timeMs: 5000, durationMs: 1500, text: 'Other '),
+              lm.LyricSyllable(timeMs: 6500, durationMs: 1500, text: 'side'),
+            ],
+          ),
+        ],
+      ),
+    );
+    app.sources.add(_Source(const {}));
+    app.playList([_track('d')]);
+    await openLyrics(t);
+
+    app.seekTo(6);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(app.lyricIndex, 1);
+    // The active duet line paints through the sweep, not a Text row.
+    expect(find.text('Other side'), findsNothing);
+    final paint = find.descendant(
+      of: find.byType(NowPlayingPage),
+      matching: find.byType(CustomPaint),
+    );
+    expect(paint, findsWidgets);
+    final alignments = t
+        .widgetList<Transform>(
+          find.ancestor(of: paint.first, matching: find.byType(Transform)),
+        )
+        .map((w) => w.alignment)
+        .toSet();
+    expect(alignments, contains(Alignment.topRight));
+    expect(t.takeException(), isNull);
     await t.pump(const Duration(seconds: 3));
   });
 }
