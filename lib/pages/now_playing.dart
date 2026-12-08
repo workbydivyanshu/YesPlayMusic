@@ -967,6 +967,27 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
     return ls[i].words.isNotEmpty;
   }
 
+  /// Whether a prelude/interlude breathing-dot countdown is in its window
+  /// at the current effective position (see `lm.lyricInterludeState`).
+  bool get _interludeCountdownActive {
+    final app = _posApp;
+    if (app == null) return false;
+    final ls = app.lyricLines;
+    if (ls.isEmpty) return false;
+    return lm
+        .lyricInterludeState(
+          positionMs: lyricEffectiveMs(
+            positionMs: (app.position * 1000).round(),
+            offsetMs: app.currentLyricsOffset,
+          ),
+          lyricIndex: app.lyricIndex,
+          anchorRow: app.lyricAnchorIndex,
+          starts: [for (final l in ls) l.start],
+          clearAts: [for (final l in ls) l.clearAt],
+        )
+        .active;
+  }
+
   bool get _wantClock {
     final app = _posApp;
     if (app == null || !mounted || _scrolling) return false;
@@ -974,6 +995,9 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
     // 退场淡出期间即使暂停也要跑时钟，让辉光平滑熄灭。
     if (_exitActive) return true;
     if (!app.playing) return false;
+    // Breathing-dot countdowns tick the clock too (paused/scrolling above
+    // already returned false, so this never runs while paused).
+    if (_interludeCountdownActive) return true;
     return app.lyricsWordSynced || _activeHasWords;
   }
 
@@ -1049,6 +1073,10 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
     // Paused (or clock not subscribed): the sweep is not ticking, so push the
     // new position through immediately for a same-line paused seek.
     if (!app.playing || !_clockActive) _syncLiveMs();
+    // Re-evaluate the clock subscription on every position report so a
+    // countdown window entered mid-gap subscribes without waiting for the
+    // next line change; paused reports unsubscribe again.
+    _syncClock();
     final playing = app.lyricIndex;
     final lines = app.lyricLines;
     if (playing == _posPlaying && identical(lines, _posLines)) return;
@@ -1198,6 +1226,31 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
           overscan: overscan,
         );
 
+        // Breathing dots for a prelude/interlude gap. Presence is gated on
+        // the gap shape (so entering the countdown window needs no rebuild);
+        // the _liveMs builder decides visibility/progress per tick. The dots
+        // are a separate Stack child: rows, tops and line count untouched.
+        final starts = [for (final l in ls) l.start];
+        final clearAts = [for (final l in ls) l.clearAt];
+        final dotAnchor = app.lyricAnchorIndex;
+        final hasInterludeGap =
+            playing == -1 &&
+            ls.isNotEmpty &&
+            (dotAnchor < 0
+                ? ls.first.start >= 3500
+                : dotAnchor + 1 < ls.length &&
+                      ls[dotAnchor].clearAt != null &&
+                      ls[dotAnchor + 1].start - ls[dotAnchor].clearAt! >=
+                          4000);
+        final double? dotsTop = !hasInterludeGap
+            ? null
+            : dotAnchor < 0
+            ? geometry.top(0, activeRow: activeRow) - offset - 30
+            : geometry.top(dotAnchor, activeRow: activeRow) -
+                  offset +
+                  geometry.height(dotAnchor, activeRow: activeRow) +
+                  (spec.gap - 10) / 2;
+
         return Listener(
           onPointerSignal: (e) {
             // 鼠标滚轮一格的距离太小，放大一些；触控板走下面的 panZoom，跟手不放大
@@ -1289,12 +1342,76 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
                         },
                       ),
                     ),
+                  if (dotsTop != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: dotsTop,
+                      child: RepaintBoundary(
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _liveMs,
+                          builder: (_, ms, _) {
+                            final s = lm.lyricInterludeState(
+                              positionMs: ms,
+                              lyricIndex: playing,
+                              anchorRow: dotAnchor,
+                              starts: starts,
+                              clearAts: clearAts,
+                            );
+                            if (!s.active) return const SizedBox.shrink();
+                            return Center(
+                              child: _InterludeDots(
+                                key: const ValueKey('interlude-dots'),
+                                dotOpacities: s.dotOpacities,
+                                fade: s.fade,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// Breathing countdown dots for a prelude/interlude gap (see
+/// `lm.lyricInterludeState`). Painted in the anchor gap only; never a lyric
+/// row, so it cannot shift row positions or change the line count.
+class _InterludeDots extends StatelessWidget {
+  const _InterludeDots({
+    super.key,
+    required this.dotOpacities,
+    required this.fade,
+  });
+
+  final List<double> dotOpacities;
+  final double fade;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: fade,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final o in dotOpacities)
+            Container(
+              width: 7,
+              height: 7,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: white.withValues(alpha: o),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

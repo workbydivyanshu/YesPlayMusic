@@ -901,4 +901,114 @@ void main() {
     expect(t.takeException(), isNull);
     await t.pump(const Duration(seconds: 3));
   });
+
+  // ── Wave 22 Commit 5: prelude/interlude breathing dots ──
+  test('lyricInterludeState prelude window', () {
+    lm.LyricInterludeState at(int ms, {int first = 10000}) =>
+        lm.lyricInterludeState(
+          positionMs: ms,
+          lyricIndex: -1,
+          anchorRow: -1,
+          starts: [first, first + 5000],
+          clearAts: const [null, null],
+        );
+
+    expect(at(0).active, isFalse);
+    expect(at(5499).active, isFalse); // windowStart = 10000 - 4500
+    final start = at(5500);
+    expect(start.active, isTrue);
+    expect(start.anchorRow, -1);
+    expect(start.progress, 0);
+    expect(start.fade, 0);
+    final mid = at(7750);
+    expect(mid.active, isTrue);
+    expect(mid.progress, closeTo(0.5, 0.01));
+    expect(mid.fade, 1.0);
+    expect(mid.dotOpacities, hasLength(3));
+    expect(at(9999).active, isTrue);
+    expect(at(10000).active, isFalse); // first line reached
+    // Short prelude (< 3500ms) never counts down.
+    expect(at(2000, first: 3000).active, isFalse);
+    // Exactly 3500ms: the whole gap is the window (min(gap, 4500)).
+    expect(at(0, first: 3500).active, isTrue);
+    expect(at(3400, first: 3500).active, isTrue);
+    // Singing a line: no countdown.
+    expect(
+      lm
+          .lyricInterludeState(
+            positionMs: 12000,
+            lyricIndex: 1,
+            anchorRow: 1,
+            starts: const [10000, 15000],
+            clearAts: const [null, null],
+          )
+          .active,
+      isFalse,
+    );
+  });
+
+  test('lyricInterludeState interlude after a clearAt break', () {
+    lm.LyricInterludeState at(int ms, {int? clearAt = 10000}) =>
+        lm.lyricInterludeState(
+          positionMs: ms,
+          lyricIndex: -1,
+          anchorRow: 1,
+          starts: const [0, 5000, 15000, 20000],
+          clearAts: [null, clearAt, null, null],
+        );
+
+    // Break = 15000 - 10000 = 5000ms, so windowStart = 10500.
+    expect(at(9999).active, isFalse);
+    expect(at(10000).active, isFalse);
+    expect(at(10499).active, isFalse);
+    final start = at(10500);
+    expect(start.active, isTrue);
+    expect(start.anchorRow, 1);
+    expect(start.progress, 0);
+    final mid = at(12750);
+    expect(mid.progress, closeTo(0.5, 0.01));
+    expect(mid.fade, 1.0);
+    expect(at(14999).active, isTrue);
+    expect(at(15000).active, isFalse); // next line reached
+    // No clearAt break: no countdown.
+    expect(at(12000, clearAt: null).active, isFalse);
+    // Short break (3000ms < 4000ms): never counts down.
+    expect(at(13500, clearAt: 12000).active, isFalse);
+    expect(at(14999, clearAt: 12000).active, isFalse);
+  });
+
+  test('lyricInterludeState dots breathe with staggered opacities', () {
+    lm.LyricInterludeState atProgress(double p) => lm.lyricInterludeState(
+      positionMs: (5500 + p * 4500).round(),
+      lyricIndex: -1,
+      anchorRow: -1,
+      starts: const [10000, 15000],
+      clearAts: const [null, null],
+    );
+
+    for (final p in [0.1, 0.3, 0.5, 0.7, 0.95]) {
+      final s = atProgress(p);
+      expect(s.active, isTrue, reason: 'progress $p');
+      expect(s.dotOpacities, hasLength(3));
+      expect(
+        s.dotOpacities.every((o) => o >= 0 && o <= 1),
+        isTrue,
+        reason: 'opacities in range at $p',
+      );
+    }
+    // Staggered: the three dots are not lit uniformly mid-window, and the
+    // pattern moves as progress advances.
+    final a = atProgress(0.3).dotOpacities;
+    expect(a.toSet().length, greaterThan(1));
+    expect(atProgress(0.65).dotOpacities, isNot(a));
+    // Fade ramps in over the first fifth and out over the last tenth.
+    expect(atProgress(0.1).fade, closeTo(0.5, 0.01));
+    expect(atProgress(0.5).fade, 1.0);
+    expect(atProgress(0.95).fade, closeTo(0.5, 0.01));
+    // Progress is monotonic in position.
+    expect(
+      atProgress(0.7).progress,
+      greaterThan(atProgress(0.2).progress),
+    );
+  });
 }

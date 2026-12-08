@@ -670,4 +670,168 @@ void main() {
       await t.pump(const Duration(seconds: 3));
     },
   );
+
+  List<double> dotAlphas(WidgetTester t) => t
+      .widgetList<Container>(
+        find.descendant(
+          of: find.byKey(const ValueKey('interlude-dots')),
+          matching: find.byType(Container),
+        ),
+      )
+      .map((c) => (c.decoration as BoxDecoration).color!.a)
+      .toList();
+
+  testWidgets('prelude dots show inside the window without shifting rows', (
+    t,
+  ) async {
+    AppState.engineFactory = _FakeEngine.new;
+    addTearDown(() => AppState.engineFactory = AudioEngine.new);
+    app.sources.add(
+      _LyricsSource('[00:08.00]First line\n[00:13.00]Second line'),
+    );
+    app.playList(const [
+      Track(
+        title: 'Prelude',
+        artist: 'Artist',
+        album: 'Album',
+        cover: '',
+        seconds: 60,
+        ref: m.Track(
+          id: 'prelude-1',
+          name: 'Prelude',
+          source: 'fake',
+          duration: 60000,
+        ),
+      ),
+    ]);
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(appFor(app));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await t.pump(const Duration(milliseconds: 350));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    expect(app.lyricLines, hasLength(2));
+
+    app.openNowPlaying(NpTab.lyrics);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    // Position 0 is before the countdown window (starts at 3.5s).
+    expect(find.byKey(const ValueKey('interlude-dots')), findsNothing);
+    final rowTop = t.getTopLeft(find.text('First line')).dy;
+
+    // Paused seek into the window: dots appear, frozen while paused.
+    // (playList alone leaves playing=true, so pause explicitly.)
+    app.pause();
+    expect(app.playing, isFalse);
+    await t.pump();
+    app.seekTo(4);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey('interlude-dots')), findsOneWidget);
+    expect(app.lyricLines, hasLength(2));
+    final frozen = dotAlphas(t);
+    expect(frozen, hasLength(3));
+    expect(frozen.every((a) => a > 0 && a <= 1), isTrue);
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(dotAlphas(t), frozen); // zero clock ticks while paused
+    // Rows did not move when the dots appeared.
+    expect(t.getTopLeft(find.text('First line')).dy, closeTo(rowTop, 1.0));
+
+    // A paused seek advances the countdown progress.
+    app.seekTo(6.5);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(dotAlphas(t), isNot(frozen));
+
+    // Past the first cue the dots are gone and line 0 is singing.
+    app.seekTo(9);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey('interlude-dots')), findsNothing);
+    expect(app.lyricIndex, 0);
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('interlude dots fill the clearAt break without shifting rows', (
+    t,
+  ) async {
+    AppState.engineFactory = _FakeEngine.new;
+    addTearDown(() => AppState.engineFactory = AudioEngine.new);
+    app.sources.add(
+      _LyricsSource(
+        '[00:00.00]Opening line\n'
+        '[00:05.00]Last line before the break\n'
+        '[00:10.00]\n'
+        '[00:12.00]   \n'
+        '[00:15.00]First line after the break\n'
+        '[00:20.00]',
+      ),
+    );
+    app.playList(const [
+      Track(
+        title: 'Interlude Dots',
+        artist: 'Artist',
+        album: 'Album',
+        cover: '',
+        seconds: 60,
+        ref: m.Track(
+          id: 'interlude-dots-1',
+          name: 'Interlude Dots',
+          source: 'fake',
+          duration: 60000,
+        ),
+      ),
+    ]);
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(appFor(app));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await t.pump(const Duration(milliseconds: 350));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    expect(app.lyricLines, hasLength(3));
+
+    app.openNowPlaying(NpTab.lyrics);
+    app.seekTo(9.999);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    const before = 'Last line before the break';
+    final anchorTop = t.getTopLeft(find.text(before)).dy;
+    expect(find.byKey(const ValueKey('interlude-dots')), findsNothing);
+
+    // Break reached (10s) but the countdown window opens at 10.5s.
+    app.seekTo(10);
+    expect(app.lyricIndex, -1);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey('interlude-dots')), findsNothing);
+    expect(t.getTopLeft(find.text(before)).dy, closeTo(anchorTop, 1.0));
+
+    // Inside the window: dots in the gap, rows unmoved, count unchanged.
+    app.seekTo(13);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey('interlude-dots')), findsOneWidget);
+    expect(app.lyricLines, hasLength(3));
+    expect(dotAlphas(t), hasLength(3));
+    expect(t.getTopLeft(find.text(before)).dy, closeTo(anchorTop, 1.0));
+
+    // Next line reached: dots gone.
+    app.seekTo(15);
+    expect(app.lyricIndex, 2);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey('interlude-dots')), findsNothing);
+    await t.pump(const Duration(seconds: 3));
+  });
 }

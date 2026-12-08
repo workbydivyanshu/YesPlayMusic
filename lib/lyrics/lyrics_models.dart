@@ -124,6 +124,96 @@ VocalRole vocalRoleForAgentText(String? agent, String text) {
   return VocalRole.leadLeft;
 }
 
+/// Breathing-dot countdown state for a prelude/interlude gap; see
+/// [lyricInterludeState].
+typedef LyricInterludeState = ({
+  bool active,
+  int anchorRow,
+  double progress,
+  List<double> dotOpacities,
+  double fade,
+});
+
+/// Countdown state for the breathing dots shown while no line is singing.
+///
+/// Pure function of the effective lyric position: [positionMs] and
+/// [lyricIndex] use the same space as `AppState.lyricIndex` (audio position
+/// minus the per-track offset), [anchorRow] is `lyricAnchorIndex` (the last
+/// line reached, -1 before the first line), and [starts]/[clearAts] are the
+/// per-line cue times. The countdown window is the last `min(gap, 4500)` ms
+/// before the next line starts:
+///
+/// - Prelude: [anchorRow] is -1, the position is before `starts.first`, and
+///   `starts.first >= 3500` (the gap runs from 0).
+/// - Interlude: [lyricIndex] is -1 after a `clearAt` break between
+///   [anchorRow] and `anchorRow + 1`, with a break of at least 4000ms.
+LyricInterludeState lyricInterludeState({
+  required int positionMs,
+  required int lyricIndex,
+  required int anchorRow,
+  required List<int> starts,
+  required List<int?> clearAts,
+}) {
+  LyricInterludeState inactive() => (
+    active: false,
+    anchorRow: anchorRow,
+    progress: 0,
+    dotOpacities: const [],
+    fade: 0,
+  );
+  List<double> dots(double progress) => [
+    for (var i = 0; i < 3; i++)
+      math.min(
+        1.0,
+        math.max(
+          0.0,
+          0.3 +
+              0.7 *
+                  (0.5 +
+                      0.5 *
+                          math.sin(
+                            (progress * 2 - i * 0.25) * 2 * math.pi,
+                          )),
+        ),
+      ),
+  ];
+
+  if (starts.isEmpty) return inactive();
+  final int nextStart;
+  final int gap;
+  final int effectiveAnchor;
+  if (anchorRow < 0) {
+    // Prelude: countdown before the first line.
+    if (lyricIndex != -1 || positionMs >= starts.first) return inactive();
+    if (starts.first < 3500) return inactive();
+    nextStart = starts.first;
+    gap = starts.first;
+    effectiveAnchor = -1;
+  } else {
+    if (lyricIndex != -1 || anchorRow + 1 >= starts.length) {
+      return inactive();
+    }
+    final clearAt = anchorRow < clearAts.length ? clearAts[anchorRow] : null;
+    if (clearAt == null || positionMs < clearAt) return inactive();
+    nextStart = starts[anchorRow + 1];
+    gap = nextStart - clearAt;
+    if (gap < 4000) return inactive();
+    effectiveAnchor = anchorRow;
+  }
+  final window = math.min(gap, 4500);
+  final windowStart = nextStart - window;
+  if (positionMs < windowStart || positionMs >= nextStart) return inactive();
+  final progress = ((positionMs - windowStart) / window).clamp(0.0, 1.0);
+  final fade = math.min(progress / 0.2, (1 - progress) / 0.1).clamp(0.0, 1.0);
+  return (
+    active: true,
+    anchorRow: effectiveAnchor,
+    progress: progress,
+    dotOpacities: dots(progress),
+    fade: fade,
+  );
+}
+
 /// Group flat lyric lines into stanzas and nest accompaniment lines under
 /// the lead line they answer.
 List<LyricStanza> assembleStanzas(List<LyricLine> rawLines) {

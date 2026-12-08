@@ -2,6 +2,7 @@
 // boundary hysteresis, hard reanchor, seekRevision, and timer hygiene.
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
 import 'package:yesplaymusic/music/eq.dart';
@@ -12,7 +13,7 @@ import 'package:yesplaymusic/pages/now_playing.dart';
 import 'package:yesplaymusic/state.dart';
 import 'package:yesplaymusic/ui/frame_clock.dart';
 
-import 'pages_smoke_test.dart' show prepareEnv;
+import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
 /// Fake engine: never touches mpv.
 class _FakeEngine implements PlaybackEngine {
@@ -87,6 +88,28 @@ class _FakeSource extends Source {
       m.AudioStream(url: 'file:///song.flac', type: 'flac');
   @override
   Future<m.Lyrics> lyrics(String id) async => const m.Lyrics();
+}
+
+/// Source whose lines contain a clearAt interlude break (blank cues at
+/// 10s/12s between the 5s line and the 15s line).
+class _GapSource extends Source {
+  @override
+  final m.SourceInfo info = const m.SourceInfo(id: 'fake', name: 'fake');
+  @override
+  final Set<String> ops = {Op.stream, Op.lyrics};
+  @override
+  Future<m.AudioStream> stream(String id, {String quality = 'high'}) async =>
+      m.AudioStream(url: 'file:///song.flac', type: 'flac');
+  @override
+  Future<m.Lyrics> lyrics(String id) async => const m.Lyrics(
+    lrc:
+        '[00:00.00]Opening line\n'
+        '[00:05.00]Last line before the break\n'
+        '[00:10.00]\n'
+        '[00:12.00]   \n'
+        '[00:15.00]First line after the break\n'
+        '[00:20.00]',
+  );
 }
 
 Track _refTrack(String id, {int seconds = 200}) => Track.of(
@@ -249,5 +272,58 @@ void main() {
     // Reaching the end without a "Timer still pending" failure means the
     // periodic frame timer was cancelled.
     await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('interlude clock ticks only while playing', (t) async {
+    app.sources.add(_GapSource());
+    app.playList([_refTrack('g', seconds: 60)]);
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(appFor(app));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await t.pump(const Duration(milliseconds: 350));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    expect(app.lyricLines, hasLength(3));
+
+    app.openNowPlaying(NpTab.lyrics);
+    app.seekTo(13); // inside the interlude countdown window, paused
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+
+    List<double> alphas() => t
+        .widgetList<Container>(
+          find.descendant(
+            of: find.byKey(const ValueKey('interlude-dots')),
+            matching: find.byType(Container),
+          ),
+        )
+        .map((c) => (c.decoration as BoxDecoration).color!.a)
+        .toList();
+
+    expect(find.byKey(const ValueKey('interlude-dots')), findsOneWidget);
+    final frozen = alphas();
+    expect(frozen, hasLength(3));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(alphas(), frozen); // paused: zero clock ticks
+
+    app.play();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('interlude-dots')), findsOneWidget);
+    expect(alphas(), isNot(frozen)); // playing: the wall clock breathes
+
+    app.pause();
+    await t.pump();
+    final pausedAgain = alphas();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(alphas(), pausedAgain);
+    await t.pump(const Duration(seconds: 3));
   });
 }
