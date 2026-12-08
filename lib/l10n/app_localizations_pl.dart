@@ -1958,6 +1958,21 @@ class AppLocalizationsPl extends AppLocalizations {
   String get lyricsPlainText => 'Zwykły tekst';
 
   @override
+  String get lyricsModeTitle => 'Wyświetlanie';
+
+  @override
+  String get lyricsModeOriginal => 'Oryginał';
+
+  @override
+  String get lyricsModeBoth => 'Oba';
+
+  @override
+  String get lyricsModeTranslation => 'Tłumaczenie';
+
+  @override
+  String get lyricsRomanization => 'Romanizacja';
+
+  @override
   String get lyricsTryAnotherSource => 'Wypróbuj inne źródło';
 
   @override

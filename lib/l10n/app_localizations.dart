@@ -3409,6 +3409,36 @@ abstract class AppLocalizations {
   /// **'纯文本'**
   String get lyricsPlainText;
 
+  /// No description provided for @lyricsModeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌词显示'**
+  String get lyricsModeTitle;
+
+  /// No description provided for @lyricsModeOriginal.
+  ///
+  /// In zh, this message translates to:
+  /// **'原文'**
+  String get lyricsModeOriginal;
+
+  /// No description provided for @lyricsModeBoth.
+  ///
+  /// In zh, this message translates to:
+  /// **'双语'**
+  String get lyricsModeBoth;
+
+  /// No description provided for @lyricsModeTranslation.
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译'**
+  String get lyricsModeTranslation;
+
+  /// No description provided for @lyricsRomanization.
+  ///
+  /// In zh, this message translates to:
+  /// **'罗马音'**
+  String get lyricsRomanization;
+
   /// No description provided for @lyricsTryAnotherSource.
   ///
   /// In zh, this message translates to:

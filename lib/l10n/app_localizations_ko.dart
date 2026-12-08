@@ -1904,6 +1904,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lyricsPlainText => '일반 텍스트';
 
   @override
+  String get lyricsModeTitle => '표시';
+
+  @override
+  String get lyricsModeOriginal => '원문';
+
+  @override
+  String get lyricsModeBoth => '둘 다';
+
+  @override
+  String get lyricsModeTranslation => '번역';
+
+  @override
+  String get lyricsRomanization => '로마자 표기';
+
+  @override
   String get lyricsTryAnotherSource => '다른 소스 시도';
 
   @override

@@ -1938,6 +1938,21 @@ class AppLocalizationsVi extends AppLocalizations {
   String get lyricsPlainText => 'Văn bản thuần';
 
   @override
+  String get lyricsModeTitle => 'Hiển thị';
+
+  @override
+  String get lyricsModeOriginal => 'Gốc';
+
+  @override
+  String get lyricsModeBoth => 'Cả hai';
+
+  @override
+  String get lyricsModeTranslation => 'Bản dịch';
+
+  @override
+  String get lyricsRomanization => 'Phiên âm La Mã';
+
+  @override
   String get lyricsTryAnotherSource => 'Thử nguồn khác';
 
   @override

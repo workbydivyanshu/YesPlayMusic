@@ -1963,6 +1963,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get lyricsPlainText => 'Texte brut';
 
   @override
+  String get lyricsModeTitle => 'Affichage';
+
+  @override
+  String get lyricsModeOriginal => 'Original';
+
+  @override
+  String get lyricsModeBoth => 'Les deux';
+
+  @override
+  String get lyricsModeTranslation => 'Traduction';
+
+  @override
+  String get lyricsRomanization => 'Romanisation';
+
+  @override
   String get lyricsTryAnotherSource => 'Essayer une autre source';
 
   @override

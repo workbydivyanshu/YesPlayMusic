@@ -24,6 +24,7 @@ class LyricsGeometrySpec {
     this.subSmall = 0.8,
     this.gap = 34,
     this.subGap = 8,
+    this.showRomanization = false,
   });
 
   final List<LyricLine> lines;
@@ -40,6 +41,10 @@ class LyricsGeometrySpec {
   /// Vertical gap between rows and between the lyrics and translation inside a row.
   final double gap, subGap;
 
+  /// Whether inline romanization is measured/rendered between the main line
+  /// and its translation. Off by default; zero layout change when off.
+  final bool showRomanization;
+
   String mainText(int row) =>
       mode == LyricMode.trans && lines[row].trans.isNotEmpty
       ? lines[row].trans
@@ -49,6 +54,16 @@ class LyricsGeometrySpec {
       mode == LyricMode.both && lines[row].trans.isNotEmpty
       ? lines[row].trans
       : null;
+
+  /// Inline romanization for [row]: present only when enabled, the mode
+  /// shows the original line, and the transliteration adds information
+  /// (non-empty and different from the main text).
+  String? romanText(int row) {
+    if (!showRomanization || mode == LyricMode.trans) return null;
+    final roman = lines[row].transliteration.trim();
+    if (roman.isEmpty || roman == mainText(row).trim()) return null;
+    return roman;
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -63,7 +78,8 @@ class LyricsGeometrySpec {
       small == other.small &&
       subSmall == other.subSmall &&
       gap == other.gap &&
-      subGap == other.subGap;
+      subGap == other.subGap &&
+      showRomanization == other.showRomanization;
 
   @override
   int get hashCode => Object.hash(
@@ -78,6 +94,7 @@ class LyricsGeometrySpec {
     subSmall,
     gap,
     subGap,
+    showRomanization,
   );
 }
 
@@ -111,6 +128,7 @@ class LyricsGeometry {
     this.spec,
     this._tops,
     this._mainHeights,
+    this._romanHeights,
     this._browseHeights,
     this._activeHeights,
     this.maxActiveDelta,
@@ -138,6 +156,7 @@ class LyricsGeometry {
     final count = spec.lines.length;
     final tops = List<double>.filled(count, 0);
     final mainHeights = List<double>.filled(count, 0);
+    final romanHeights = List<double>.filled(count, 0);
     final browseHeights = List<double>.filled(count, 0);
     final activeHeights = List<double>.filled(count, 0);
     var y = 0.0;
@@ -151,10 +170,21 @@ class LyricsGeometry {
       final subHeight = sub == null
           ? 0.0
           : measure(sub, spec.subBig, w700, F.body, 1.3);
+      final roman = spec.romanText(i);
+      final romanHeight = roman == null
+          ? 0.0
+          : measure(roman, spec.subBig * 0.85, w600, F.body, 1.25);
+      romanHeights[i] = romanHeight;
       final browse =
           mainHeight * spec.small +
+          (roman == null
+              ? 0.0
+              : spec.subGap + romanHeight * spec.subSmall) +
           (sub == null ? 0.0 : spec.subGap + subHeight * spec.subSmall);
-      final active = mainHeight + (sub == null ? 0.0 : spec.subGap + subHeight);
+      final active =
+          mainHeight +
+          (roman == null ? 0.0 : spec.subGap + romanHeight) +
+          (sub == null ? 0.0 : spec.subGap + subHeight);
       browseHeights[i] = browse;
       activeHeights[i] = active;
       maxDelta = math.max(maxDelta, active - browse);
@@ -165,6 +195,7 @@ class LyricsGeometry {
       spec,
       tops,
       mainHeights,
+      romanHeights,
       browseHeights,
       activeHeights,
       maxDelta,
@@ -175,6 +206,7 @@ class LyricsGeometry {
   final LyricsGeometrySpec spec;
   final List<double> _tops;
   final List<double> _mainHeights;
+  final List<double> _romanHeights;
   final List<double> _browseHeights;
   final List<double> _activeHeights;
 
@@ -188,7 +220,20 @@ class LyricsGeometry {
 
   String mainText(int row) => spec.mainText(row);
   String? subText(int row) => spec.subText(row);
+  String? romanText(int row) => spec.romanText(row);
   double mainHeight(int row) => _mainHeights[row];
+  double romanHeight(int row) => _romanHeights[row];
+
+  /// Full-size offset of the romanization inside its row (below the main
+  /// line). Only meaningful when [romanText] is non-null.
+  double romanOffset(int row) => _mainHeights[row] + spec.subGap;
+
+  /// Full-size offset of the translation inside its row: below the
+  /// romanization when present, otherwise directly below the main line.
+  double subOffset(int row) =>
+      _mainHeights[row] +
+      (_romanHeights[row] > 0 ? spec.subGap + _romanHeights[row] : 0) +
+      spec.subGap;
 
   double _delta(int row) => _activeHeights[row] - _browseHeights[row];
 

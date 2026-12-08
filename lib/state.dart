@@ -310,7 +310,25 @@ class AppState extends ChangeNotifier {
     (t) => t.name == const String.fromEnvironment('NP'),
     orElse: () => NpTab.lyrics,
   );
-  LyricMode lyricMode = LyricMode.both;
+  LyricMode lyricMode = LyricMode.values.firstWhere(
+    (m) => m.name == _prefs()['lyricMode'],
+    orElse: () => LyricMode.both,
+  );
+
+  void setLyricMode(LyricMode mode) {
+    lyricMode = mode;
+    _savePrefs({'lyricMode': mode.name});
+    notifyListeners();
+  }
+
+  /// Inline romanization under the main lyric line (off by default).
+  bool showRomanization = _prefs()['showRomanization'] == true;
+
+  void setShowRomanization(bool v) {
+    showRomanization = v;
+    _savePrefs({'showRomanization': v});
+    notifyListeners();
+  }
 
   void openNowPlaying([NpTab? tab]) {
     if (tab != null) npTab = tab;

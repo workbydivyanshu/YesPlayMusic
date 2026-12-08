@@ -1939,6 +1939,21 @@ class AppLocalizationsId extends AppLocalizations {
   String get lyricsPlainText => 'Teks biasa';
 
   @override
+  String get lyricsModeTitle => 'Tampilan';
+
+  @override
+  String get lyricsModeOriginal => 'Asli';
+
+  @override
+  String get lyricsModeBoth => 'Keduanya';
+
+  @override
+  String get lyricsModeTranslation => 'Terjemahan';
+
+  @override
+  String get lyricsRomanization => 'Romanisasi';
+
+  @override
   String get lyricsTryAnotherSource => 'Coba sumber lain';
 
   @override

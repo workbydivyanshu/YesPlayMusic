@@ -1898,6 +1898,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsPlainText => '纯文本';
 
   @override
+  String get lyricsModeTitle => '歌词显示';
+
+  @override
+  String get lyricsModeOriginal => '原文';
+
+  @override
+  String get lyricsModeBoth => '双语';
+
+  @override
+  String get lyricsModeTranslation => '翻译';
+
+  @override
+  String get lyricsRomanization => '罗马音';
+
+  @override
   String get lyricsTryAnotherSource => '换一个来源';
 
   @override
@@ -4076,6 +4091,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get lyricsPlainText => '純文字';
+
+  @override
+  String get lyricsModeTitle => '歌詞顯示';
+
+  @override
+  String get lyricsModeOriginal => '原文';
+
+  @override
+  String get lyricsModeBoth => '雙語';
+
+  @override
+  String get lyricsModeTranslation => '翻譯';
+
+  @override
+  String get lyricsRomanization => '羅馬音';
 
   @override
   String get lyricsTryAnotherSource => '換一個來源';

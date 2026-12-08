@@ -1948,6 +1948,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get lyricsPlainText => 'Простой текст';
 
   @override
+  String get lyricsModeTitle => 'Отображение';
+
+  @override
+  String get lyricsModeOriginal => 'Оригинал';
+
+  @override
+  String get lyricsModeBoth => 'Оба';
+
+  @override
+  String get lyricsModeTranslation => 'Перевод';
+
+  @override
+  String get lyricsRomanization => 'Романизация';
+
+  @override
   String get lyricsTryAnotherSource => 'Выбрать другой источник';
 
   @override

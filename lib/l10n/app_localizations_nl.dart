@@ -1955,6 +1955,21 @@ class AppLocalizationsNl extends AppLocalizations {
   String get lyricsPlainText => 'Platte tekst';
 
   @override
+  String get lyricsModeTitle => 'Weergave';
+
+  @override
+  String get lyricsModeOriginal => 'Origineel';
+
+  @override
+  String get lyricsModeBoth => 'Beide';
+
+  @override
+  String get lyricsModeTranslation => 'Vertaling';
+
+  @override
+  String get lyricsRomanization => 'Romanisatie';
+
+  @override
   String get lyricsTryAnotherSource => 'Probeer een andere bron';
 
   @override

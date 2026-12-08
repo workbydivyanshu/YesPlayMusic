@@ -1951,6 +1951,21 @@ class AppLocalizationsPt extends AppLocalizations {
   String get lyricsPlainText => 'Texto simples';
 
   @override
+  String get lyricsModeTitle => 'Exibição';
+
+  @override
+  String get lyricsModeOriginal => 'Original';
+
+  @override
+  String get lyricsModeBoth => 'Ambos';
+
+  @override
+  String get lyricsModeTranslation => 'Tradução';
+
+  @override
+  String get lyricsRomanization => 'Romanização';
+
+  @override
   String get lyricsTryAnotherSource => 'Tentar outra fonte';
 
   @override

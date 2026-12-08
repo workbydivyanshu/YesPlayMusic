@@ -1953,6 +1953,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get lyricsPlainText => 'Texto sin formato';
 
   @override
+  String get lyricsModeTitle => 'Visualización';
+
+  @override
+  String get lyricsModeOriginal => 'Original';
+
+  @override
+  String get lyricsModeBoth => 'Ambos';
+
+  @override
+  String get lyricsModeTranslation => 'Traducción';
+
+  @override
+  String get lyricsRomanization => 'Romanización';
+
+  @override
   String get lyricsTryAnotherSource => 'Probar otra fuente';
 
   @override

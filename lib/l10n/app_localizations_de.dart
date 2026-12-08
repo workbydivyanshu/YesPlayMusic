@@ -1962,6 +1962,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get lyricsPlainText => 'Nur-Text';
 
   @override
+  String get lyricsModeTitle => 'Anzeige';
+
+  @override
+  String get lyricsModeOriginal => 'Original';
+
+  @override
+  String get lyricsModeBoth => 'Beides';
+
+  @override
+  String get lyricsModeTranslation => 'Übersetzung';
+
+  @override
+  String get lyricsRomanization => 'Romanisierung';
+
+  @override
   String get lyricsTryAnotherSource => 'Andere Quelle versuchen';
 
   @override

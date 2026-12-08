@@ -1161,6 +1161,7 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
           maxWidth: maxW,
           textScaler: MediaQuery.textScalerOf(context),
           locale: Localizations.maybeLocaleOf(context),
+          showRomanization: app.showRomanization,
         );
         final geometry = lyricsGeometryFor(spec);
         final activeRow = _scrolling ? -1 : playing;
@@ -1253,6 +1254,9 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
                         small: spec.small,
                         subSmall: spec.subSmall,
                         mainHeight: geometry.mainHeight(i),
+                        roman: geometry.romanText(i),
+                        romanOffset: geometry.romanOffset(i),
+                        subOffset: geometry.subOffset(i),
                         // 逐字扫光给「正在唱」以及刚唱完正在 500ms 退场的那一行
                         // （非浏览、显示原文、带逐字时间）；其余行保持 Text 路径。
                         // 退场行保留 _WordSweep，让 _activeGlow 把辉光/抬升平滑熄灭。
@@ -1307,6 +1311,9 @@ class _LyricRow extends StatelessWidget {
     required this.small,
     required this.subSmall,
     required this.mainHeight,
+    required this.roman,
+    required this.romanOffset,
+    required this.subOffset,
     required this.words,
     required this.liveMs,
     required this.intensity,
@@ -1331,6 +1338,11 @@ class _LyricRow extends StatelessWidget {
 
   /// 歌词按 [size] 排版时的高度，用来把翻译放在缩小后的歌词正下方。
   final double mainHeight;
+
+  /// Inline romanization below the main line (above translation when both
+  /// are present), with its full-size stacked offsets inside the row.
+  final String? roman;
+  final double romanOffset, subOffset;
 
   /// 非空表示这一行要显示逐字扫光（仅当前行、非浏览、显示原文时）。
   final List<m.LyricWord> words;
@@ -1420,28 +1432,56 @@ class _LyricRow extends StatelessWidget {
                     ),
             );
             final s = sub;
-            if (s == null) return lyric;
+            final r = roman;
+            if (s == null && r == null) return lyric;
             return Stack(
               clipBehavior: Clip.none,
               children: [
                 lyric,
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: mainHeight * km + 8,
-                  child: Transform.scale(
-                    scale: ks,
-                    alignment: scaleAlignment,
-                    child: Text(
-                      s,
-                      textDirection: rtl
-                          ? TextDirection.rtl
-                          : TextDirection.ltr,
-                      textAlign: effectiveAlign,
-                      style: ts(subSize, w: w700, c: wa(0.85), h: 1.3),
+                if (r != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: romanOffset * km,
+                    child: Transform.scale(
+                      scale: ks,
+                      alignment: scaleAlignment,
+                      child: Text(
+                        r,
+                        textDirection: rtl
+                            ? TextDirection.rtl
+                            : TextDirection.ltr,
+                        textAlign: effectiveAlign,
+                        style: ts(
+                          subSize * 0.85,
+                          w: w600,
+                          c: wa(0.7),
+                          h: 1.25,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                if (s != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    // Without romanization this is the established
+                    // mainHeight*km+8 placement; with it, the translation
+                    // stacks below the romanization (subOffset).
+                    top: r == null ? mainHeight * km + 8 : subOffset * km,
+                    child: Transform.scale(
+                      scale: ks,
+                      alignment: scaleAlignment,
+                      child: Text(
+                        s,
+                        textDirection: rtl
+                            ? TextDirection.rtl
+                            : TextDirection.ltr,
+                        textAlign: effectiveAlign,
+                        style: ts(subSize, w: w700, c: wa(0.85), h: 1.3),
+                      ),
+                    ),
+                  ),
               ],
             );
           },
@@ -2480,11 +2520,6 @@ class _LyricsControlDialogState extends State<_LyricsControlDialog> {
         final syncLabel = app.lyricsWordSynced
             ? l.lyricsWordSynced
             : (app.hasLyrics ? l.lyricsLineSynced : l.lyricsPlainText);
-        // 音译 / 罗马音：有就贴在模式标签下面（不新增 ARB key，也不参与
-        // LyricsGeometry 排版，空时完全不影响）。
-        final translit = app.lyricLines
-            .map((line) => line.transliteration)
-            .firstWhere((s) => s.isNotEmpty, orElse: () => '');
         final isLocal = app.track.ref?.source == 'local';
         return ScrollEdgeFade(
           child: SingleChildScrollView(
@@ -2493,10 +2528,36 @@ class _LyricsControlDialogState extends State<_LyricsControlDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(syncLabel, style: ts(14, c: P.muted)),
-                if (translit.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(translit, style: ts(13, c: wa(0.55), h: 1.3)),
-                ],
+                const SizedBox(height: 16),
+                Text(l.lyricsModeTitle, style: ts(15, w: w700, f: F.semi)),
+                const SizedBox(height: 8),
+                LayoutBuilder(
+                  builder: (context, box) => Segmented(
+                    labels: [
+                      l.lyricsModeOriginal,
+                      l.lyricsModeBoth,
+                      l.lyricsModeTranslation,
+                    ],
+                    selected: app.lyricMode.index,
+                    width: box.maxWidth,
+                    onChanged: (i) => app.setLyricMode(LyricMode.values[i]),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l.lyricsRomanization,
+                        style: ts(14, c: P.ink),
+                      ),
+                    ),
+                    Toggle(
+                      value: app.showRomanization,
+                      onChanged: app.setShowRomanization,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 20),
                 Btn(
                   label: l.lyricsTryAnotherSource,

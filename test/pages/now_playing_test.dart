@@ -8,6 +8,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:yesplaymusic/data.dart';
+import 'package:yesplaymusic/lyrics/lyrics_models.dart' as lm;
+import 'package:yesplaymusic/lyrics/lyrics_repository.dart' as lr;
 import 'package:yesplaymusic/music/eq.dart';
 import 'package:yesplaymusic/music/models.dart' as m;
 import 'package:yesplaymusic/music/player.dart';
@@ -15,6 +17,7 @@ import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/pages/now_playing.dart';
 import 'package:yesplaymusic/state.dart';
 import 'package:yesplaymusic/ui.dart' show Cover;
+import 'package:yesplaymusic/ui/toggle.dart' show Toggle;
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
@@ -33,6 +36,42 @@ class _LyricsSource extends Source {
       m.AudioStream(url: 'file:///song.flac', type: 'flac');
   @override
   Future<m.Lyrics> lyrics(String id) async => m.Lyrics(lrc: lrc);
+}
+
+/// Online repo serving romanized lines (transliteration only reaches the
+/// UI through the multi-source repo path).
+class _RomanRepo extends lr.LyricsRepository {
+  @override
+  Future<lm.LyricsResult> getLyrics({
+    required String title,
+    required String artist,
+    String album = '',
+    int? durationSeconds,
+    bool forceRefresh = false,
+    bool wordByWord = true,
+    String? videoId,
+    String preferredProviderId = 'auto',
+    Set<String> excludeProviderIds = const {},
+    String? filePath,
+    void Function(lm.LyricsResult partial)? onPartialResult,
+  }) async => const lm.LyricsResult(
+    source: 'TTML',
+    isSynced: true,
+    lines: [
+      lm.LyricLine(
+        timeMs: 0,
+        durationMs: 5000,
+        text: '你好世界',
+        transliteration: 'ni hao shi jie',
+      ),
+      lm.LyricLine(
+        timeMs: 5000,
+        durationMs: 5000,
+        text: '再见',
+        transliteration: 'zai jian',
+      ),
+    ],
+  );
 }
 
 /// Fake engine: never touches mpv; reports position on demand.
@@ -493,4 +532,142 @@ void main() {
     expect(app.lyricIndex, -1);
     await t.pump(const Duration(seconds: 2));
   });
+
+  test('lyricMode and showRomanization persist to prefs.json', () {
+    final prefsFile = File(p.join(AppState.supportDir(), 'prefs.json'));
+    addTearDown(() {
+      if (!prefsFile.existsSync()) return;
+      final prefs = jsonDecode(prefsFile.readAsStringSync()) as Map;
+      prefs.remove('showRomanization');
+      prefs.remove('lyricMode');
+      prefsFile.writeAsStringSync(jsonEncode(prefs));
+    });
+
+    app.setShowRomanization(true);
+    app.setLyricMode(LyricMode.original);
+    var prefs = jsonDecode(prefsFile.readAsStringSync()) as Map;
+    expect(prefs['showRomanization'], isTrue);
+    expect(prefs['lyricMode'], 'original');
+
+    final fresh = AppState();
+    addTearDown(fresh.dispose);
+    expect(fresh.showRomanization, isTrue);
+    expect(fresh.lyricMode, LyricMode.original);
+
+    fresh.setShowRomanization(false);
+    fresh.setLyricMode(LyricMode.trans);
+    final fresh2 = AppState();
+    addTearDown(fresh2.dispose);
+    expect(fresh2.showRomanization, isFalse);
+    expect(fresh2.lyricMode, LyricMode.trans);
+    prefs = jsonDecode(prefsFile.readAsStringSync()) as Map;
+    expect(prefs['showRomanization'], isFalse);
+    expect(prefs['lyricMode'], 'trans');
+  });
+
+  testWidgets(
+    'romanization renders below the main line; dialog switches mode/toggle',
+    (t) async {
+      final prefsFile = File(p.join(AppState.supportDir(), 'prefs.json'));
+      addTearDown(() {
+        if (!prefsFile.existsSync()) return;
+        final prefs = jsonDecode(prefsFile.readAsStringSync()) as Map;
+        prefs.remove('showRomanization');
+        prefs.remove('lyricMode');
+        prefsFile.writeAsStringSync(jsonEncode(prefs));
+      });
+
+      AppState.lyricsRepoFactory = () => _RomanRepo();
+      addTearDown(() => AppState.lyricsRepoFactory = lr.LyricsRepository.new);
+      app.dispose();
+      await t.runAsync(() async {
+        app = AppState()..clearQueue();
+      });
+      app.setShowRomanization(false);
+      app.setLyricMode(LyricMode.both);
+      // Empty plugin-source lyrics so loading falls through to the repo.
+      app.sources.add(_LyricsSource(''));
+      app.playList([
+        Track.of(
+          const m.Track(
+            id: 'r',
+            name: 'Roman',
+            source: 'fake',
+            duration: 200000,
+          ),
+        ),
+      ]);
+
+      t.view.physicalSize = const Size(1440, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(appFor(app, locale: const Locale('en')));
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(const Duration(milliseconds: 350));
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      expect(app.lyricLines.map((l) => l.transliteration).toList(), [
+        'ni hao shi jie',
+        'zai jian',
+      ]);
+
+      app.openNowPlaying(NpTab.lyrics);
+      await _frames(t);
+      expect(t.takeException(), isNull);
+      // Off by default in this test's setup: nothing rendered yet.
+      expect(find.text('ni hao shi jie'), findsNothing);
+
+      app.setShowRomanization(true);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      final roman = find.descendant(
+        of: find.byType(NowPlayingPage),
+        matching: find.text('ni hao shi jie'),
+      );
+      expect(roman, findsOneWidget);
+      expect(
+        t.widget<Text>(roman).style!.fontSize,
+        closeTo(18 * 0.85, 0.01),
+      );
+      final mainLine = find.descendant(
+        of: find.byType(NowPlayingPage),
+        matching: find.text('你好世界'),
+      );
+      expect(mainLine, findsOneWidget);
+      expect(t.getTopLeft(roman).dy, greaterThan(t.getTopLeft(mainLine).dy));
+
+      // Translation-only mode hides romanization; Both restores it.
+      app.setLyricMode(LyricMode.trans);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('ni hao shi jie'), findsNothing);
+      app.setLyricMode(LyricMode.both);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(roman, findsOneWidget);
+
+      // The lyrics control dialog: Segmented mode switcher + Toggle row.
+      final badge = find.text('TTML');
+      expect(badge, findsWidgets);
+      await t.tap(badge.first);
+      await _frames(t);
+      expect(find.text('Lyrics display'), findsOneWidget);
+      expect(find.text('Original'), findsOneWidget);
+      expect(find.text('Romanization'), findsOneWidget);
+      expect(find.byType(Toggle), findsOneWidget);
+
+      await t.tap(find.text('Translation'));
+      await t.pump();
+      expect(app.lyricMode, LyricMode.trans);
+
+      await t.tap(find.byType(Toggle));
+      await t.pump();
+      expect(app.showRomanization, isFalse);
+
+      await t.pump(const Duration(seconds: 3));
+    },
+  );
 }

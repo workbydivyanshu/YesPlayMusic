@@ -1904,6 +1904,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lyricsPlainText => 'テキストのみ';
 
   @override
+  String get lyricsModeTitle => '表示';
+
+  @override
+  String get lyricsModeOriginal => '原文';
+
+  @override
+  String get lyricsModeBoth => '両方';
+
+  @override
+  String get lyricsModeTranslation => '翻訳';
+
+  @override
+  String get lyricsRomanization => 'ローマ字';
+
+  @override
   String get lyricsTryAnotherSource => '別のソースを試す';
 
   @override

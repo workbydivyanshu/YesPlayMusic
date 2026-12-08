@@ -1941,6 +1941,21 @@ class AppLocalizationsTr extends AppLocalizations {
   String get lyricsPlainText => 'Düz metin';
 
   @override
+  String get lyricsModeTitle => 'Görünüm';
+
+  @override
+  String get lyricsModeOriginal => 'Orijinal';
+
+  @override
+  String get lyricsModeBoth => 'İkisi';
+
+  @override
+  String get lyricsModeTranslation => 'Çeviri';
+
+  @override
+  String get lyricsRomanization => 'Romanizasyon';
+
+  @override
   String get lyricsTryAnotherSource => 'Başka bir kaynak dene';
 
   @override

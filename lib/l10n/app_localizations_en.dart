@@ -1942,6 +1942,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lyricsPlainText => 'Plain text';
 
   @override
+  String get lyricsModeTitle => 'Lyrics display';
+
+  @override
+  String get lyricsModeOriginal => 'Original';
+
+  @override
+  String get lyricsModeBoth => 'Both';
+
+  @override
+  String get lyricsModeTranslation => 'Translation';
+
+  @override
+  String get lyricsRomanization => 'Romanization';
+
+  @override
   String get lyricsTryAnotherSource => 'Try another source';
 
   @override

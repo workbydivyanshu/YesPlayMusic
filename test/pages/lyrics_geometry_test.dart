@@ -18,6 +18,7 @@ void main() {
     TextScaler textScaler = TextScaler.noScaling,
     Locale? locale,
     double big = 40,
+    bool showRomanization = false,
   }) => LyricsGeometrySpec(
     lines: lines,
     mode: mode,
@@ -25,6 +26,7 @@ void main() {
     textScaler: textScaler,
     locale: locale,
     big: big,
+    showRomanization: showRomanization,
   );
 
   test(
@@ -58,6 +60,7 @@ void main() {
         ),
         specFor(lines, locale: const Locale('en')),
         specFor(lines, big: 38, locale: const Locale('zh')),
+        specFor(lines, locale: const Locale('zh'), showRomanization: true),
       ];
       for (final spec in missed) {
         expect(identical(cached, lyricsGeometryFor(spec)), isFalse);
@@ -159,6 +162,86 @@ void main() {
         }
       }
     }
+  });
+
+  test('romanization gates on toggle, mode, emptiness, and duplication', () {
+    final lines = [
+      const LyricLine(
+        'hello world',
+        '你好世界',
+        0,
+        null,
+        0,
+        [],
+        'ni hao',
+      ),
+      const LyricLine('same', '', 1000, null, 0, [], 'same'),
+      const LyricLine('plain', '', 2000),
+    ];
+    final off = lyricsGeometryFor(specFor(lines));
+    expect(off.romanText(0), isNull);
+    expect(off.romanHeight(0), 0);
+
+    final on = lyricsGeometryFor(specFor(lines, showRomanization: true));
+    expect(on.romanText(0), 'ni hao');
+    // Transliteration identical to the main text adds nothing.
+    expect(on.romanText(1), isNull);
+    expect(on.romanText(2), isNull);
+
+    final trans = lyricsGeometryFor(
+      specFor(lines, mode: LyricMode.trans, showRomanization: true),
+    );
+    expect(trans.romanText(0), isNull);
+  });
+
+  test('romanization stacks between main and translation without overlap', () {
+    final lines = [
+      const LyricLine(
+        'hello world',
+        '你好世界',
+        0,
+        null,
+        0,
+        [],
+        'ni hao shi jie',
+      ),
+      const LyricLine('next line', '', 1000),
+    ];
+    final on = lyricsGeometryFor(specFor(lines, showRomanization: true));
+    final off = lyricsGeometryFor(specFor(lines));
+
+    expect(on.romanHeight(0), greaterThan(0));
+    // Main (full size), then a subGap, then romanization, then a subGap,
+    // then the translation: offsets strictly stack, never overlap.
+    expect(on.romanOffset(0), closeTo(on.mainHeight(0) + 8, 0.01));
+    expect(
+      on.subOffset(0),
+      greaterThan(on.romanOffset(0) + on.romanHeight(0)),
+    );
+    expect(
+      on.subOffset(0),
+      closeTo(
+        on.mainHeight(0) + 8 + on.romanHeight(0) + 8,
+        0.01,
+      ),
+    );
+    // Both browse and active row heights include the romanization.
+    expect(
+      on.height(0, activeRow: -1),
+      greaterThan(off.height(0, activeRow: -1)),
+    );
+    expect(on.height(0, activeRow: 0), greaterThan(off.height(0, activeRow: 0)));
+    // The next row shifts down by exactly the added browse height.
+    expect(
+      on.top(1, activeRow: -1) - off.top(1, activeRow: -1),
+      closeTo(
+        on.height(0, activeRow: -1) - off.height(0, activeRow: -1),
+        0.01,
+      ),
+    );
+    // Rows without romanization are untouched.
+    expect(on.height(1, activeRow: -1), off.height(1, activeRow: -1));
+    expect(on.height(1, activeRow: 1), off.height(1, activeRow: 1));
   });
 
   test('text scaling participates in measurement', () {

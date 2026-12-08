@@ -1925,6 +1925,21 @@ class AppLocalizationsTh extends AppLocalizations {
   String get lyricsPlainText => 'ข้อความธรรมดา';
 
   @override
+  String get lyricsModeTitle => 'การแสดง';
+
+  @override
+  String get lyricsModeOriginal => 'ต้นฉบับ';
+
+  @override
+  String get lyricsModeBoth => 'ทั้งคู่';
+
+  @override
+  String get lyricsModeTranslation => 'คำแปล';
+
+  @override
+  String get lyricsRomanization => 'การถอดอักษรโรมัน';
+
+  @override
   String get lyricsTryAnotherSource => 'ลองแหล่งอื่น';
 
   @override
