@@ -4760,8 +4760,8 @@ class AppState extends ChangeNotifier {
     if (_lyricsKey == track.key) return false;
     final ref = track.ref;
     if (ref == null) return false;
-    final src = sources[ref.source];
-    return src != null && src.can(Op.lyrics);
+    return sources[ref.source] != null ||
+        _lyricsRequests.containsKey(track.key);
   }
 
   List<LyricLine> _parseLyrics(m.Lyrics l) {

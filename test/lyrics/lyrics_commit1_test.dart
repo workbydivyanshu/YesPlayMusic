@@ -1,5 +1,7 @@
 // Commit 1 (synced-lyrics fixes): state isolation, seek offset, anchor guards,
 // and model metadata preservation.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/cache/requests.dart';
 import 'package:yesplaymusic/data.dart';
@@ -57,6 +59,46 @@ class _StubLyricsRepo extends lr.LyricsRepository {
     if (providerId != 'apple_music') return null;
     calls.add(title);
     return _results[title];
+  }
+}
+
+/// Stream-only plugin source: registers the track's source but declares no
+/// [Op.lyrics], so lyrics must come from the online repo.
+class _StreamOnlySource extends Source {
+  @override
+  final m.SourceInfo info = const m.SourceInfo(id: 'fake', name: 'fake');
+  @override
+  final Set<String> ops = {Op.stream};
+
+  @override
+  Future<m.AudioStream> stream(String id, {String quality = 'high'}) async =>
+      m.AudioStream(url: 'file:///song.flac', type: 'flac');
+
+  @override
+  Future<m.Lyrics> lyrics(String id) async => const m.Lyrics();
+}
+
+/// Online repo whose [getLyrics] stays in flight until [gate] completes.
+class _GatedLyricsRepo extends lr.LyricsRepository {
+  final started = Completer<void>();
+  final gate = Completer<lm.LyricsResult>();
+
+  @override
+  Future<lm.LyricsResult> getLyrics({
+    required String title,
+    required String artist,
+    String album = '',
+    int? durationSeconds,
+    bool forceRefresh = false,
+    bool wordByWord = true,
+    String? videoId,
+    String preferredProviderId = 'auto',
+    Set<String> excludeProviderIds = const {},
+    String? filePath,
+    void Function(lm.LyricsResult partial)? onPartialResult,
+  }) {
+    if (!started.isCompleted) started.complete();
+    return gate.future;
   }
 }
 
@@ -430,6 +472,43 @@ void main() {
       expect(app.debugLyricsState.manualTitle, isEmpty);
       expect(app.debugLyricsState.manualArtist, isEmpty);
       expect(app.debugLyricsState.excludes, isEmpty);
+    },
+  );
+
+  test(
+    'lyricsLoading stays true in flight for a stream-only plugin source',
+    () async {
+      final gated = _GatedLyricsRepo();
+      AppState.lyricsRepoFactory = () => gated;
+      app.dispose();
+      app = AppState()..clearQueue();
+      addTearDown(() => AppState.lyricsRepoFactory = lr.LyricsRepository.new);
+
+      app.sources.add(_StreamOnlySource());
+      app.playList([_track('s')]);
+
+      // Wait until the online repo request is actually in flight, then the
+      // loading flag must hold (this is what keeps _BigInfo from flashing).
+      await gated.started.future.timeout(const Duration(seconds: 10));
+      expect(app.lyricsLoading, isTrue);
+
+      gated.gate.complete(
+        const lm.LyricsResult(
+          source: 'Apple Music',
+          isSynced: true,
+          lines: [
+            lm.LyricLine(timeMs: 1000, durationMs: 2000, text: 'Online first'),
+            lm.LyricLine(timeMs: 4000, durationMs: 2000, text: 'Online second'),
+          ],
+        ),
+      );
+      await _settle();
+
+      expect(app.lyricsLoading, isFalse);
+      expect(app.lyricLines.map((l) => l.text).toList(), [
+        'Online first',
+        'Online second',
+      ]);
     },
   );
 }
