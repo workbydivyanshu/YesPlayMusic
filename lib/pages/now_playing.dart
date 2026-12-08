@@ -1308,8 +1308,8 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
                         subSmall: spec.subSmall,
                         mainHeight: geometry.mainHeight(i),
                         roman: geometry.romanText(i),
-                        romanOffset: geometry.romanOffset(i),
-                        subOffset: geometry.subOffset(i),
+                        romanHeight: geometry.romanHeight(i),
+                        subGap: spec.subGap,
                         // 逐字扫光给「正在唱」以及刚唱完正在 500ms 退场的那一行
                         // （非浏览、显示原文、带逐字时间）；其余行保持 Text 路径。
                         // 退场行保留 _WordSweep，让 _activeGlow 把辉光/抬升平滑熄灭。
@@ -1429,8 +1429,8 @@ class _LyricRow extends StatelessWidget {
     required this.subSmall,
     required this.mainHeight,
     required this.roman,
-    required this.romanOffset,
-    required this.subOffset,
+    required this.romanHeight,
+    required this.subGap,
     required this.words,
     required this.liveMs,
     required this.intensity,
@@ -1457,9 +1457,9 @@ class _LyricRow extends StatelessWidget {
   final double mainHeight;
 
   /// Inline romanization below the main line (above translation when both
-  /// are present), with its full-size stacked offsets inside the row.
+  /// are present), stacked using [romanHeight] and [subGap] at the current scale.
   final String? roman;
-  final double romanOffset, subOffset;
+  final double romanHeight, subGap;
 
   /// 非空表示这一行要显示逐字扫光（仅当前行、非浏览、显示原文时）。
   final List<m.LyricWord> words;
@@ -1551,6 +1551,10 @@ class _LyricRow extends StatelessWidget {
             final s = sub;
             final r = roman;
             if (s == null && r == null) return lyric;
+            final double? romanTop = r == null ? null : mainHeight * km + subGap;
+            final double subTop = r == null
+                ? mainHeight * km + subGap
+                : romanTop! + romanHeight * ks + subGap;
             return Stack(
               clipBehavior: Clip.none,
               children: [
@@ -1559,7 +1563,7 @@ class _LyricRow extends StatelessWidget {
                   Positioned(
                     left: 0,
                     right: 0,
-                    top: romanOffset * km,
+                    top: romanTop,
                     child: Transform.scale(
                       scale: ks,
                       alignment: scaleAlignment,
@@ -1582,10 +1586,7 @@ class _LyricRow extends StatelessWidget {
                   Positioned(
                     left: 0,
                     right: 0,
-                    // Without romanization this is the established
-                    // mainHeight*km+8 placement; with it, the translation
-                    // stacks below the romanization (subOffset).
-                    top: r == null ? mainHeight * km + 8 : subOffset * km,
+                    top: subTop,
                     child: Transform.scale(
                       scale: ks,
                       alignment: scaleAlignment,
