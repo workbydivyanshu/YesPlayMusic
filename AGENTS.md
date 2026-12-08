@@ -85,6 +85,7 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 | **Wave 19** | `9dc87c0a`, `72983e5f`, `f03bc8da`, `4af42b03`, `b6f920da`, `872bfe07`, `c271cc79`, `0b5e7b8d`, `db7e4d3f`, `30154798`, `0ca592ef` | MPRIS node-info unref fix + `YesPlayMusic` bus name, debug/profile app-data isolation (`YesPlayMusic-dev`), Windows single instance, search hover-highlight clipping fix, skip-unavailable-tracks + library queue filtering, artist cloud→lazy list, year tick/spine layout caching, Linux status-notifier tray, plugin UI host test stabilization, UI E2E integration tests — analyze 0 issues |
 | **Wave 20** | `cc2d320c`, `223e90aa`, `54349891`, `1a6d7c5f`, `ed73e725`, `da6eeb33`, `eedf4ca3` | Synced-lyrics per-track state isolation, offset-aware line seek, untimed/duplicate-cue guards, `_sync()` dispose race fix; karaoke 60 Hz `LyricsWallClock` drift/backward hysteresis, GPU per-visual-line word sweep + 500 ms exit fade, joined/RTL, KPoe `LyricsPlus` + `Unison` providers, diacritic/language matching, word-sync cache TTL — analyze 0 issues |
 | **Wave 21** | `533496b6`, `b73ec9bf`, `6c8e39d4`, `cb13a616`, `6538345e`, `8e628614`, `120e4fff`, `9ca4b4c8` | Queued-lyrics prefetch fallback, Linux close-to-tray signal order, mouse drag/double-click text selection, scene-aware plugin image variants, plain-text selectable diagnostics log, removal of unimplemented protocol fields, resilient UI-host dialog test polling — analyze 0 issues |
+| **Wave 22** | `fea5b77a`, `d45e424d`, `fd20311b`, `351f4c01`, `57be2ebc`, `b2953a45` | Upstream plugin install row grouping (`a242b7b4`) + `file_selector_platform_interface` dev support, stream-only plugin `lyricsLoading` fix, duet spatial alignment (`oppositeTurn` staging + sweep anchors), inline romanization & persisted `lyricMode` controls across 17 locales with matching-scale inactive-row stacking, prelude/interlude breathing-dots countdown (`lyricInterludeState`) — analyze 0 issues |
 
 ---
 
@@ -94,16 +95,16 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 # 1. Static analysis (must be 0 issues)
 flutter analyze --no-fatal-infos
 
-# 2. Automated test suite (all 946+ tests must pass)
+# 2. Automated test suite (all 964+ tests must pass)
 flutter test --exclude-tags=live
 
 # 3. Release build verification
-flutter build linux --release --build-name 3.1.3 --build-number 30103
+flutter build linux --release --build-name 3.1.4 --build-number 30104
 
 # 4. AppImage packaging & local installation
-VERSION=3.1.3 ./linux/packaging/build_appimage.sh
-cp dist/YesPlayMusic-3.1.3-x86_64.AppImage ~/Applications/YesPlayMusic-3.1.3-x86_64.AppImage.new
-chmod +x ~/Applications/YesPlayMusic-3.1.3-x86_64.AppImage.new
-mv -f ~/Applications/YesPlayMusic-3.1.3-x86_64.AppImage.new ~/Applications/YesPlayMusic-3.1.3-x86_64.AppImage
-ln -sfn /home/whocares/Applications/YesPlayMusic-3.1.3-x86_64.AppImage /home/whocares/Applications/YesPlayMusic.AppImage
+VERSION=3.1.4 ./linux/packaging/build_appimage.sh
+cp dist/YesPlayMusic-3.1.4-x86_64.AppImage ~/Applications/YesPlayMusic-3.1.4-x86_64.AppImage.new
+chmod +x ~/Applications/YesPlayMusic-3.1.4-x86_64.AppImage.new
+mv -f ~/Applications/YesPlayMusic-3.1.4-x86_64.AppImage.new ~/Applications/YesPlayMusic-3.1.4-x86_64.AppImage
+ln -sfn /home/whocares/Applications/YesPlayMusic-3.1.4-x86_64.AppImage /home/whocares/Applications/YesPlayMusic.AppImage
 ```

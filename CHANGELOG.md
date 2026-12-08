@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.4] - 2026-12-08
+
+### Features & Enhancements
+
+- **Plugin Install Grouping**: Local folder and .zip installs are grouped settings-style rows in the install dialog (upstream `a242b7b4`), with `file_selector_platform_interface` test support.
+- **Stream-Only Lyrics Loading**: Plugins without `Op.lyrics` no longer flash the no-lyrics view while online lyrics load.
+- **Duet Spatial Alignment**: Multi-singer lines stage left/center/right (`oppositeTurn` and related agents) with matching sweep scale anchors; solo tracks are unchanged.
+- **Inline Romanization & Lyric Mode**: Optional romanization renders between the main line and its translation, with persisted `lyricMode` / `showRomanization` controls in the lyrics dialog across all 17 locales; inactive-row romanization and translation stack at matching scales.
+- **Breathing-Dots Countdown**: Prelude and interlude gaps show a breathing-dots countdown computed by `lyricInterludeState`, without shifting lyric rows.
+
 ## [3.1.3] - 2026-12-06
 
 ### Features & Enhancements
@@ -127,7 +137,8 @@ Initial release of YesPlayMusic rewritten in Flutter.
 - Local logging: diagnostic logs written to local storage, accessible in Settings → About.
 - Anonymous analytics: opt-out usage statistics in Settings → About.
 
-[Unreleased]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.3...HEAD
+[Unreleased]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.4...HEAD
+[3.1.4]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.3...v3.1.4
 [3.1.3]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.2...v3.1.3
 [3.0.6]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.5...v3.0.6
 [3.0.5]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.4...v3.0.5
