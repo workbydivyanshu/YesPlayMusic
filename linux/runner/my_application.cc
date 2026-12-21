@@ -294,7 +294,17 @@ static void restore_main_window(MyApplication* self, const gchar* token,
 static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                              gpointer user_data) {
   MyApplication* self = MY_APPLICATION(user_data);
-  if (strcmp(fl_method_call_get_name(call), "prefs") != 0) {
+  const gchar* method = fl_method_call_get_name(call);
+  if (g_strcmp0(method, "close") == 0) {
+    // Ctrl+W over the same channel as the Windows close button: the close
+    // button's path, so the keep-running delete-event interceptor applies.
+    // gtk_window_close emits delete-event, which delete_event_cb handles
+    // (hide to tray / iconify / destroy) exactly like the close button.
+    gtk_window_close(self->window);
+    fl_method_call_respond_success(call, nullptr, nullptr);
+    return;
+  }
+  if (g_strcmp0(method, "prefs") != 0) {
     fl_method_call_respond_not_implemented(call, nullptr);
     return;
   }
