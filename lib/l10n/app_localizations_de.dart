@@ -1749,6 +1749,10 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get toastLikesReadOnly =>
+      'Diese Musikquelle erlaubt keine Änderungen an den Lieblingssongs.';
+
+  @override
   String get toastLikeFailed => 'Titel konnte nicht geliked werden';
 
   @override

@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
+import 'package:yesplaymusic/l10n/l10n.dart';
 import 'package:yesplaymusic/music/models.dart' as m;
 import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/state.dart';
+import 'package:yesplaymusic/ui/misc.dart' show toast;
 
 /// like 什么时候返回由测试决定。
 class _LikeSource extends Source {
@@ -26,6 +28,22 @@ class _LikeSource extends Source {
   }
 }
 
+/// 只读源：能播（stream）但不支持改喜欢状态（no Op.like）。
+class _ReadOnlySource extends Source {
+  @override
+  final info = const m.SourceInfo(id: 'readonly', name: 'Readonly');
+
+  @override
+  final ops = {Op.stream};
+
+  final likeCalls = <bool>[];
+
+  @override
+  Future<void> like(String id, bool on) async {
+    likeCalls.add(on);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -36,6 +54,7 @@ void main() {
   );
 
   setUp(() {
+    toast.value = null;
     app = AppState();
     src = _LikeSource();
     app.sources.add(src);
@@ -57,6 +76,66 @@ void main() {
     expect(app.liked, isNot(contains(t.key)));
     src.pending.last.complete();
     await pumpEventQueue();
+  });
+
+  group('toggleLike: read-only source', () {
+    late _ReadOnlySource ro;
+    final roTrack = Track.of(
+      const m.Track(
+        id: 'r1',
+        name: 'Readonly Song',
+        source: 'readonly',
+        duration: 1000,
+      ),
+    );
+
+    setUp(() {
+      ro = _ReadOnlySource();
+      app.sources.add(ro);
+    });
+
+    test('unliked track stays unliked and surfaces the read-only toast', () {
+      app.toggleLike(roTrack);
+      expect(app.liked, isNot(contains(roTrack.key)));
+      expect(toast.value, L.toastLikesReadOnly);
+      expect(ro.likeCalls, isEmpty);
+    });
+
+    test('already-liked track stays liked and surfaces the toast', () {
+      app.liked.add(roTrack.key);
+      app.toggleLike(roTrack);
+      expect(app.liked, contains(roTrack.key));
+      expect(toast.value, L.toastLikesReadOnly);
+      expect(ro.likeCalls, isEmpty);
+    });
+  });
+
+  test('toggleLike: 本地歌曲（ref 为空）照常点亮', () {
+    final local = Track(
+      title: 'Local Song',
+      artist: 'Local Artist',
+      cover: '',
+      seconds: 60,
+    );
+    app.toggleLike(local);
+    expect(app.liked, contains(local.key));
+    expect(toast.value, isNull);
+    app.toggleLike(local);
+    expect(app.liked, isNot(contains(local.key)));
+  });
+
+  test("toggleLike: 'local' 源的歌曲照常点亮", () {
+    final local = Track.of(
+      const m.Track(
+        id: '/music/song.flac',
+        name: 'Local Song',
+        source: 'local',
+        duration: 1000,
+      ),
+    );
+    app.toggleLike(local);
+    expect(app.liked, contains(local.key));
+    expect(toast.value, isNull);
   });
 
   test('toggleLike: 失败回滚后可以再点', () async {

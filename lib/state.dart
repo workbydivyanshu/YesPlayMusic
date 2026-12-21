@@ -4567,12 +4567,22 @@ class AppState extends ChangeNotifier {
     final k = tr.key;
     // 上一次还没回来：再点会和失败回滚互相打架，先不理
     if (_liking.contains(k)) return;
+    final ref = tr.ref;
+    final s = ref == null ? null : sources[ref.source];
+    // 本地歌曲（ref 为空，或来自 'local' 源）只改本地喜欢列表；来自其它源的歌，
+    // 源不支持 like 时心保持不变，只提示。源没注册时保持原来的本地点亮行为。
+    if (ref != null &&
+        ref.source.isNotEmpty &&
+        ref.source != 'local' &&
+        s != null &&
+        !s.can(Op.like)) {
+      showToast(L.toastLikesReadOnly);
+      return;
+    }
     final on = !liked.contains(k);
     void set(bool v) => v ? liked.add(k) : liked.remove(k);
     set(on);
     notifyListeners();
-    final ref = tr.ref;
-    final s = ref == null ? null : sources[ref.source];
     if (ref == null || s == null || !s.can(Op.like)) return;
     _liking.add(k);
     s

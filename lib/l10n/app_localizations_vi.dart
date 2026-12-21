@@ -1728,6 +1728,10 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get toastLikesReadOnly =>
+      'Nguồn nhạc này không hỗ trợ thay đổi trạng thái yêu thích bài hát.';
+
+  @override
   String get toastLikeFailed => 'Không thể thích bài hát này';
 
   @override

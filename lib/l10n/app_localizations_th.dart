@@ -1715,6 +1715,10 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get toastLikesReadOnly =>
+      'แหล่งเพลงนี้ไม่รองรับการเปลี่ยนสถานะเพลงที่ชอบ';
+
+  @override
   String get toastLikeFailed => 'กดถูกใจเพลงนี้ไม่สำเร็จ';
 
   @override

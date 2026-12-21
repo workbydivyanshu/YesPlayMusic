@@ -1739,6 +1739,10 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get toastLikesReadOnly =>
+      'Questa sorgente non consente di modificare i brani preferiti.';
+
+  @override
   String get toastLikeFailed => 'Impossibile mettere Mi piace';
 
   @override

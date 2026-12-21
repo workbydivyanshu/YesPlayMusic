@@ -1696,6 +1696,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get toastLikesReadOnly => '이 음원에서는 좋아요 표시를 변경할 수 없습니다';
+
+  @override
   String get toastLikeFailed => '좋아요할 수 없습니다';
 
   @override

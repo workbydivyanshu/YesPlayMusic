@@ -1729,6 +1729,10 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get toastLikesReadOnly =>
+      'Bu kaynak beğenilen şarkıları değiştirmeyi desteklemiyor.';
+
+  @override
   String get toastLikeFailed => 'Bu parça beğenilemedi';
 
   @override

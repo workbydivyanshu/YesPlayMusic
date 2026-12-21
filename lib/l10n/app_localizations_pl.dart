@@ -1747,6 +1747,10 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get toastLikesReadOnly =>
+      'To źródło nie pozwala zmieniać ulubionych utworów.';
+
+  @override
   String get toastLikeFailed => 'Nie udało się polubić tego utworu';
 
   @override

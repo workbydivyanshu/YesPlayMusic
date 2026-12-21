@@ -1737,6 +1737,10 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get toastLikesReadOnly =>
+      'В этом источнике нельзя менять список любимых треков.';
+
+  @override
   String get toastLikeFailed => 'Не удалось добавить в любимые';
 
   @override

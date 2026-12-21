@@ -1743,6 +1743,10 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get toastLikesReadOnly =>
+      'Bij deze bron kun je je favoriete nummers niet wijzigen.';
+
+  @override
   String get toastLikeFailed => 'Kon nummer niet leuk vinden';
 
   @override

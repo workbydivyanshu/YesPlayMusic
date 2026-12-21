@@ -1751,6 +1751,10 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get toastLikesReadOnly =>
+      'Cette source ne permet pas de modifier les titres favoris.';
+
+  @override
   String get toastLikeFailed => 'Impossible d\'aimer ce titre';
 
   @override

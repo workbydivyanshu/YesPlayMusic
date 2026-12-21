@@ -1691,6 +1691,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get toastLikesReadOnly => '此音源不支持更改歌曲的喜欢状态';
+
+  @override
   String get toastLikeFailed => '没能喜欢这首歌';
 
   @override
@@ -3884,6 +3887,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String toastDislikeFailed(String name) {
     return '無法通知 $name';
   }
+
+  @override
+  String get toastLikesReadOnly => '此音樂來源不支援變更歌曲的喜愛狀態';
 
   @override
   String get toastLikeFailed => '無法喜歡這首歌';

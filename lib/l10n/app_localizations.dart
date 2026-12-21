@@ -3103,6 +3103,12 @@ abstract class AppLocalizations {
   /// **'没能告诉{name}'**
   String toastDislikeFailed(String name);
 
+  /// Shown when trying to like or unlike a track from a read-only source.
+  ///
+  /// In zh, this message translates to:
+  /// **'此音源不支持更改歌曲的喜欢状态'**
+  String get toastLikesReadOnly;
+
   /// No description provided for @toastLikeFailed.
   ///
   /// In zh, this message translates to:

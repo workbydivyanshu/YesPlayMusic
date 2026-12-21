@@ -1696,6 +1696,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get toastLikesReadOnly => 'この音楽ソースでは曲のお気に入りを変更できません';
+
+  @override
   String get toastLikeFailed => 'いいねできませんでした';
 
   @override

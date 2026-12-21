@@ -1727,6 +1727,10 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get toastLikesReadOnly =>
+      'Sumber ini tidak mendukung perubahan pada lagu yang disukai.';
+
+  @override
   String get toastLikeFailed => 'Gagal menyukai lagu ini';
 
   @override
