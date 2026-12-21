@@ -1610,6 +1610,19 @@ class _ControlsSeg extends StatelessWidget {
 
 // ───────────── 音量（竖向展开） ─────────────
 
+/// One volume scroll event -> volume delta. A mouse wheel notch is a fixed
+/// 5% step whatever delta the OS/desktop reports (Windows lines-per-notch,
+/// KDE scroll speed, macOS lines all vary); a trackpad scrolls continuously
+/// over 600px for the full range, capped at one step per event.
+double volumeScrollDelta(PointerScrollEvent e) {
+  final dy = e.scrollDelta.dy;
+  if (dy == 0) return 0;
+  if (e.kind == PointerDeviceKind.trackpad) {
+    return (-dy / 600).clamp(-0.05, 0.05);
+  }
+  return dy < 0 ? 0.05 : -0.05;
+}
+
 /// 收起时按钮里显示音量高度；悬停向上展开成竖条，拖动或滚轮调节，点图标静音。
 class VolumeSeg extends StatefulWidget {
   const VolumeSeg({
@@ -1675,7 +1688,8 @@ class _VolumeSegState extends State<VolumeSeg> {
               return Listener(
                 onPointerSignal: (e) {
                   if (e is PointerScrollEvent) {
-                    app.setVolume(app.volume - e.scrollDelta.dy / 600);
+                    final d = volumeScrollDelta(e);
+                    if (d != 0) app.setVolume(app.volume + d);
                   }
                 },
                 child: GestureDetector(
