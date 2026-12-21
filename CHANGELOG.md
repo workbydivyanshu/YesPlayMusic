@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.5] - 2026-12-21
+
+### Improvements & Fixes
+
+- **Window Close Shortcut**: Added `⌘W` on macOS and `Ctrl+W` on Windows and Linux via `yesplaymusic/window` so keyboard close follows the close button (`keepRunning` hide-to-tray, fullscreen order-out on macOS, or closing a frontmost sign-in window first). Includes the macOS Window menu Close item.
+- **Library Artists**: Keyed artist rows so artwork stays matched to each artist across refreshes, and bounded lazy portrait lookups to four concurrent requests.
+- **Read-Only Source Hearts**: Toggling the heart on a track from a read-only plugin source leaves it unchanged and shows a toast explaining why; local tracks and the `local` source continue toggling normally.
+- **Desktop Volume Wheel**: Mouse wheel events over the volume control now move volume in fixed 5% steps regardless of OS scroll multipliers, while trackpad scrolls stay smooth and capped at 5% per event.
+- **Windows IPC & Installer Guard**: Extracted top-level worker helpers in `ipc.dart` so `Isolate.run` does not capture `_PipeConnection`, and updated Windows setup/uninstaller scripts to stop running tray instances in `{app}` cleanly without affecting portable copies.
+- **Upstream Baseline**: Ported upstream's final Flutter fixes through `4510911b` and skipped the Go/`mygo` stack rewrite (`654e7a56..df823c20`), keeping Flutter Enhanced Edition.
+
 ## [3.1.4] - 2026-12-08
 
 ### Features & Enhancements
@@ -137,7 +148,8 @@ Initial release of YesPlayMusic rewritten in Flutter.
 - Local logging: diagnostic logs written to local storage, accessible in Settings → About.
 - Anonymous analytics: opt-out usage statistics in Settings → About.
 
-[Unreleased]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.4...HEAD
+[Unreleased]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.5...HEAD
+[3.1.5]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.4...v3.1.5
 [3.1.4]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.3...v3.1.4
 [3.1.3]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.2...v3.1.3
 [3.0.6]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.5...v3.0.6

@@ -98,16 +98,16 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 # 1. Static analysis (must be 0 issues)
 flutter analyze --no-fatal-infos
 
-# 2. Automated test suite (all 964+ tests must pass)
+# 2. Automated test suite (all 984+ tests must pass)
 flutter test --exclude-tags=live
 
 # 3. Release build verification
-flutter build linux --release --build-name 3.1.4 --build-number 30104
+flutter build linux --release --build-name 3.1.5 --build-number 30105
 
 # 4. AppImage packaging & local installation
-VERSION=3.1.4 ./linux/packaging/build_appimage.sh
-cp dist/YesPlayMusic-3.1.4-x86_64.AppImage ~/Applications/YesPlayMusic-3.1.4-x86_64.AppImage.new
-chmod +x ~/Applications/YesPlayMusic-3.1.4-x86_64.AppImage.new
-mv -f ~/Applications/YesPlayMusic-3.1.4-x86_64.AppImage.new ~/Applications/YesPlayMusic-3.1.4-x86_64.AppImage
-ln -sfn /home/whocares/Applications/YesPlayMusic-3.1.4-x86_64.AppImage /home/whocares/Applications/YesPlayMusic.AppImage
+VERSION=3.1.5 ./linux/packaging/build_appimage.sh
+cp dist/YesPlayMusic-3.1.5-x86_64.AppImage ~/Applications/YesPlayMusic-3.1.5-x86_64.AppImage.new
+chmod +x ~/Applications/YesPlayMusic-3.1.5-x86_64.AppImage.new
+mv -f ~/Applications/YesPlayMusic-3.1.5-x86_64.AppImage.new ~/Applications/YesPlayMusic-3.1.5-x86_64.AppImage
+ln -sfn /home/whocares/Applications/YesPlayMusic-3.1.5-x86_64.AppImage /home/whocares/Applications/YesPlayMusic.AppImage
 ```
