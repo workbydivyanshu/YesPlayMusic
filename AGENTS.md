@@ -11,8 +11,10 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 ## 1. Upstream Sync Protocol
 
 1. **Baseline Marker**:
-   - The current reviewed upstream baseline marker is **`a242b7b4`** (all approved `upstream/main` commits through `42cb6b8` synced across Waves 12–18; Chinese Pinyin sort `a42293d` intentionally excluded).
-   - Start the next upstream sync review from `a242b7b4`.
+   - The current reviewed upstream baseline marker is **`df823c20`** (`upstream/main` tip at the Wave 23 review; the triaged range `a242b7b4..df823c20` is 54 commits, all reviewed).
+   - Start the next upstream sync review from `df823c20`.
+   - **Flutter tail fully synced (Wave 23)**: `4510911b` was the final upstream Flutter commit. Ported by content: `e48c6aa4` (Windows IPC isolate capture fix), `4510911b` (keyed artist rows + bounded lazy avatars), `889c2cfc` (⌘W/Ctrl+W window close + macOS Window menu Close item). Skipped: `1950209b` (`FUNDING.yml`) and `d9055c52` (docs build-matrix table).
+   - **Go rewrite intentionally skipped**: `654e7a56..df823c20` rewrites upstream into Go/`mygo` and deletes the Flutter tree. We stay on Flutter Enhanced Edition; rather than porting the Go stack, selectively backport clean-room hardening fixes (Wave 23: `2830783e` installer/uninstaller tray-process guard, `ff0f716c` read-only-source heart guard, `d73d13f3` fixed 5% volume wheel steps). Remaining `v3.2.0` candidates (`#2693`, `#2694`, `#2696`, `#2698`, `#2699`, `#2701`, `#2702`, `#2704`, `#2705`, `#2708`, `#2709`) are noted for Wave 24 triage.
 2. **Commit Triage Matrix**:
    - **SKIP (Unconditional)**:
      - Telemetry & analytics (e.g. `lib/analytics.dart`, GA4 tokens, external tracking endpoints).
@@ -86,6 +88,7 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 | **Wave 20** | `cc2d320c`, `223e90aa`, `54349891`, `1a6d7c5f`, `ed73e725`, `da6eeb33`, `eedf4ca3` | Synced-lyrics per-track state isolation, offset-aware line seek, untimed/duplicate-cue guards, `_sync()` dispose race fix; karaoke 60 Hz `LyricsWallClock` drift/backward hysteresis, GPU per-visual-line word sweep + 500 ms exit fade, joined/RTL, KPoe `LyricsPlus` + `Unison` providers, diacritic/language matching, word-sync cache TTL — analyze 0 issues |
 | **Wave 21** | `533496b6`, `b73ec9bf`, `6c8e39d4`, `cb13a616`, `6538345e`, `8e628614`, `120e4fff`, `9ca4b4c8` | Queued-lyrics prefetch fallback, Linux close-to-tray signal order, mouse drag/double-click text selection, scene-aware plugin image variants, plain-text selectable diagnostics log, removal of unimplemented protocol fields, resilient UI-host dialog test polling — analyze 0 issues |
 | **Wave 22** | `fea5b77a`, `d45e424d`, `fd20311b`, `351f4c01`, `57be2ebc`, `b2953a45` | Upstream plugin install row grouping (`a242b7b4`) + `file_selector_platform_interface` dev support, stream-only plugin `lyricsLoading` fix, duet spatial alignment (`oppositeTurn` staging + sweep anchors), inline romanization & persisted `lyricMode` controls across 17 locales with matching-scale inactive-row stacking, prelude/interlude breathing-dots countdown (`lyricInterludeState`) — analyze 0 issues |
+| **Wave 23** | `ccea6028`, `af708d4a`, `2c72d416`, `49c63734`, `46123d45`, `e0b18866` | Final upstream Flutter tail ported by content (`e48c6aa4` Windows IPC isolate helpers, `4510911b` keyed artist rows + bounded lazy avatars, `889c2cfc` ⌘W/Ctrl+W window close + Window menu), surgical `v3.2.0` backports (`2830783e` installer/uninstaller tray-process guard, `ff0f716c` read-only-source heart guard + `toastLikesReadOnly` across 17 ARBs, `d73d13f3` fixed 5% volume wheel steps), baseline marker advanced to `df823c20` with the Go/`mygo` rewrite stack (`654e7a56..df823c20`) intentionally skipped — analyze 0 issues |
 
 ---
 
