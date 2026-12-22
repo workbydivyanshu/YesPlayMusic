@@ -4014,6 +4014,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里'**
   String get pluginDiagnosticsEmptySub;
+
+  /// No description provided for @explicitContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'露骨内容'**
+  String get explicitContent;
 }
 
 class _AppLocalizationsDelegate

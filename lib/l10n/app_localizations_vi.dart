@@ -2281,4 +2281,7 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Đầu ra bảng điều khiển, sự kiện vòng đời và kết quả gọi hàm trong phiên này sẽ hiển thị tại đây';
+
+  @override
+  String get explicitContent => 'Nội dung nhạy cảm';
 }

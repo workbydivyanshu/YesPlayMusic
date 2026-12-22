@@ -33,6 +33,7 @@ class Track {
     this.mv = false,
     this.ref,
     this.added,
+    this.contentRating,
   });
 
   /// 来源里的一首歌。
@@ -44,6 +45,7 @@ class Track {
     seconds: (t.duration / 1000).round(),
     ref: t,
     added: DateTime.tryParse(t.added)?.toLocal(),
+    contentRating: t.contentRating,
   );
 
   /// 队列为空时的「当前歌曲」。
@@ -55,6 +57,7 @@ class Track {
   final String cover;
   final int seconds;
   final bool mv;
+  final m.ContentRating? contentRating;
 
   /// 来源里的歌曲数据；只有 [none] 为 null。
   final m.Track? ref;
@@ -74,6 +77,7 @@ class Track {
     mv: mv,
     ref: ref,
     added: added,
+    contentRating: contentRating,
   );
 
   String get dur => fmtTime(seconds.toDouble());
@@ -192,12 +196,16 @@ class Album {
     this.added,
     this.released,
     this.copyright = '',
+    this.contentRating,
   });
 
   final String id, title, artist, cover, kind;
 
   /// 版权行（℗ 2022 XX Records），专辑页底部显示；不知道为空。
   final String copyright;
+
+  /// 来源报告的内容分级：clean / explicit；不知道为 null。
+  final m.ContentRating? contentRating;
 
   /// 点歌手名去的页面；为空时不能点。
   final String artistRoute;
@@ -227,6 +235,7 @@ class Album {
     added: added,
     released: d,
     copyright: copyright,
+    contentRating: contentRating,
   );
 }
 

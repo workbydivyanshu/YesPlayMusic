@@ -688,5 +688,6 @@
   "lyricsSearch": "Tìm kiếm",
   "lyricsSaveAsLrc": "Lưu thành .lrc",
   "lyricsSavedToast": "Đã lưu {filename}",
-  "lyricsSaveFailedToast": "Lưu .lrc thất bại"
+  "lyricsSaveFailedToast": "Lưu .lrc thất bại",
+  "explicitContent": "Nội dung nhạy cảm"
 }

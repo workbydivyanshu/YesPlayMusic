@@ -688,5 +688,6 @@
   "lyricsSearch": "ค้นหา",
   "lyricsSaveAsLrc": "บันทึกเป็น .lrc",
   "lyricsSavedToast": "บันทึกแล้ว {filename}",
-  "lyricsSaveFailedToast": "บันทึก .lrc ไม่สำเร็จ"
+  "lyricsSaveFailedToast": "บันทึก .lrc ไม่สำเร็จ",
+  "explicitContent": "เนื้อหาโจ่งแจ้ง"
 }

@@ -2284,4 +2284,7 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Bu oturumdaki konsol çıktıları, yaşam döngüsü olayları ve çağrı sonuçları burada görünür';
+
+  @override
+  String get explicitContent => 'Müstehcen içerik';
 }

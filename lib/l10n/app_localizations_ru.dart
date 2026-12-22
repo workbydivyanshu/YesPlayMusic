@@ -2289,4 +2289,7 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Вывод консоли, события жизненного цикла и результаты вызовов за этот сеанс приложения появятся здесь';
+
+  @override
+  String get explicitContent => 'Контент для взрослых';
 }

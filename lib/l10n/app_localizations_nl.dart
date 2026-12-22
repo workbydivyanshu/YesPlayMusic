@@ -2299,4 +2299,7 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Console-uitvoer, levenscyclusgebeurtenissen en aanroepresultaten van deze sessie verschijnen hier';
+
+  @override
+  String get explicitContent => 'Expliciete inhoud';
 }

@@ -2241,4 +2241,7 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'このアプリセッションのコンソール出力、ライフサイクルイベント、呼び出し結果がここに表示されます';
+
+  @override
+  String get explicitContent => '露骨な表現を含むコンテンツ';
 }

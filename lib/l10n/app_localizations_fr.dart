@@ -2306,4 +2306,7 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Les messages console, événements de cycle de vie et résultats d’appels de cette session apparaîtront ici';
+
+  @override
+  String get explicitContent => 'Contenu explicite';
 }

@@ -2355,6 +2355,7 @@ class AppState extends ChangeNotifier {
         added: DateTime.tryParse(a.added)?.toLocal(),
         released: DateTime.tryParse(a.released),
         copyright: a.copyright,
+        contentRating: a.contentRating,
         // 不知道曲目数，书脊宽度按 id 散开在设计稿的 42~64 之间
         spine: 42 + (a.id.hashCode % 23).abs().toDouble(),
         artistRoute: first == null || first.id.isEmpty

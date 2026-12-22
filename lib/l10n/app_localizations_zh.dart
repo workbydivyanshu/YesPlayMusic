@@ -2228,6 +2228,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsEmptySub => '本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里';
+
+  @override
+  String get explicitContent => '露骨内容';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4453,4 +4456,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get pluginDiagnosticsEmptySub => '本次應用程式執行期間的控制台輸出、生命週期事件和呼叫結果會顯示在這裡';
+
+  @override
+  String get explicitContent => '露骨內容';
 }

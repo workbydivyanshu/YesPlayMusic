@@ -2301,4 +2301,7 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Wyjście konsoli, zdarzenia cyklu życia i wyniki wywołań z tej sesji pojawią się tutaj';
+
+  @override
+  String get explicitContent => 'Treści dla dorosłych';
 }

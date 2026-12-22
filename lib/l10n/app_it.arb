@@ -688,5 +688,6 @@
   "lyricsSearch": "Cerca",
   "lyricsSaveAsLrc": "Salva come .lrc",
   "lyricsSavedToast": "Salvato {filename}",
-  "lyricsSaveFailedToast": "Salvataggio .lrc non riuscito"
+  "lyricsSaveFailedToast": "Salvataggio .lrc non riuscito",
+  "explicitContent": "Contenuto esplicito"
 }

@@ -688,5 +688,6 @@
   "lyricsSearch": "Szukaj",
   "lyricsSaveAsLrc": "Zapisz jako .lrc",
   "lyricsSavedToast": "Zapisano {filename}",
-  "lyricsSaveFailedToast": "Nie udało się zapisać .lrc"
+  "lyricsSaveFailedToast": "Nie udało się zapisać .lrc",
+  "explicitContent": "Treści dla dorosłych"
 }

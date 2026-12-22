@@ -2266,4 +2266,7 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'ข้อความคอนโซล เหตุการณ์วงจรชีวิต และผลลัพธ์การเรียกใช้งานในเซสชันนี้จะแสดงที่นี่';
+
+  @override
+  String get explicitContent => 'เนื้อหาโจ่งแจ้ง';
 }

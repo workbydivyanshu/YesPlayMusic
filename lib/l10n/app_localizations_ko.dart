@@ -2242,4 +2242,7 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       '이 앱 세션의 콘솔 출력, 수명 주기 이벤트, 호출 결과가 여기에 표시됩니다';
+
+  @override
+  String get explicitContent => '노골적인 콘텐츠';
 }

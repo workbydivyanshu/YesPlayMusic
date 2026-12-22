@@ -2304,4 +2304,7 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get pluginDiagnosticsEmptySub =>
       'Konsolenausgaben, Lebenszyklusereignisse und Aufrufergebnisse dieser App-Sitzung erscheinen hier';
+
+  @override
+  String get explicitContent => 'Explizite Inhalte';
 }

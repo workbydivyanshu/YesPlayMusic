@@ -688,5 +688,6 @@
   "lyricsSearch": "Zoeken",
   "lyricsSaveAsLrc": "Opslaan als .lrc",
   "lyricsSavedToast": "Opgeslagen {filename}",
-  "lyricsSaveFailedToast": "Opslaan van .lrc mislukt"
+  "lyricsSaveFailedToast": "Opslaan van .lrc mislukt",
+  "explicitContent": "Expliciete inhoud"
 }

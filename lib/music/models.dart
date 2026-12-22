@@ -85,6 +85,7 @@ class Album {
     this.kind = '',
     this.trackCount = 0,
     this.copyright = '',
+    this.contentRating,
   });
 
   final String id, name, imageUrl;
@@ -106,6 +107,9 @@ class Album {
 
   /// 加进音乐库的时间，ISO 8601（2024-03-01 或带时刻）。不知道就是空。
   final String added;
+
+  /// 来源报告的内容分级：clean / explicit；不知道为 null。
+  final ContentRating? contentRating;
 
   int? get year => int.tryParse(released.split('-').first);
 
@@ -138,7 +142,17 @@ class Album {
     'kind': kind,
     'trackCount': trackCount,
     'copyright': copyright,
+    'contentRating': contentRating?.name,
   });
+}
+
+/// Source-reported content rating. The zero value means unknown.
+enum ContentRating { clean, explicit }
+
+ContentRating? parseContentRating(Object? v) {
+  if (v == 'clean') return ContentRating.clean;
+  if (v == 'explicit') return ContentRating.explicit;
+  return null;
 }
 
 class Track {
@@ -156,6 +170,7 @@ class Track {
     this.published = '',
     this.added = '',
     this.videoId = '',
+    this.contentRating,
   });
 
   final String id, name;
@@ -181,6 +196,9 @@ class Track {
   /// 来源处的视频/歌曲 id（如网易云 videoId），用于逐字歌词匹配；不知道为空。
   final String videoId;
 
+  /// 来源报告的内容分级：clean / explicit；不知道为 null。
+  final ContentRating? contentRating;
+
   /// 全局唯一键：同一个 id 在不同源里是不同的歌。
   String get key => '$source:$id';
   String get artistNames => artists.map((a) => a.name).join(', ');
@@ -202,6 +220,7 @@ class Track {
           published: published,
           added: added,
           videoId: videoId,
+          contentRating: contentRating,
         );
 
   factory Track.fromJson(Json j) => Track(
@@ -220,6 +239,7 @@ class Track {
     published: _s(j['published']),
     added: _s(j['added']),
     videoId: _s(j['videoId']),
+    contentRating: parseContentRating(j['contentRating']),
   );
 
   Json toJson() => _compact({
@@ -236,6 +256,7 @@ class Track {
     'published': published,
     'added': added,
     'videoId': videoId,
+    'contentRating': contentRating?.name,
   });
 }
 

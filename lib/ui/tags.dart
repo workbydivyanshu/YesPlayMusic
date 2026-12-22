@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../l10n/l10n.dart';
+import '../music/models.dart' as m;
 import '../theme.dart';
 import 'tap.dart';
 
@@ -20,36 +21,107 @@ class UiTag extends StatelessWidget {
   final bool selected;
 
   @override
-  Widget build(BuildContext context) => Tap(
-    onTap: onTap,
-    builder: (_, h, p) => PressScale(
-      pressed: p,
-      down: 0.95,
-      child: AnimatedContainer(
+  Widget build(BuildContext context) {
+    final bg = selected ? P.raised : wa(0.08);
+    final c = selected ? P.ink : P.muted;
+    return Tap(
+      onTap: onTap,
+      builder: (_, h, _) => AnimatedContainer(
         duration: fast,
         height: 28,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        // 不设 alignment：设了会在 Wrap 里撑满整行
-        decoration: squircle(
-          14,
-          color: selected
-              ? P.ink
-              : (P.dark ? wa(h ? 0.2 : 0.08) : ba(h ? 0.12 : 0.05)),
-        ),
-        child: Center(
-          widthFactor: 1,
-          child: tx(
-            label,
-            13,
-            w: w700,
-            f: F.semi,
-            c: selected ? P.ground : null,
+        decoration: squircle(6, color: h ? wa(0.20) : bg),
+        alignment: Alignment.center,
+        child: tx(label, 13, w: w600, c: c),
+      ),
+    );
+  }
+}
+
+/// 显式内容徽标：一个紧凑的 "E" 胶囊，仅在分级为 explicit 时显示。
+/// 高 ~17，水平内边距 4-5，squircle(4)，P.raised 底，粗体 'E' 字形；
+/// tooltip 与语义标签为 l.explicitContent。
+class ExplicitBadge extends StatelessWidget {
+  const ExplicitBadge(this.rating, {super.key, this.onCover = false});
+
+  final m.ContentRating? rating;
+  final bool onCover;
+
+  @override
+  Widget build(BuildContext context) {
+    if (rating != m.ContentRating.explicit) return const SizedBox.shrink();
+    final l = context.l10n;
+    final label = l.explicitContent;
+    final bg = onCover ? P.raised : P.raised;
+    return Semantics(
+      label: label,
+      tooltip: label,
+      child: Container(
+        height: 17,
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        decoration: squircle(4, color: bg),
+        alignment: Alignment.center,
+        child: tx('E', 11, w: w800, c: P.ink),
+      ),
+    );
+  }
+}
+
+/// 标题 + 徽标：长标题省略时徽标仍可见（不被挤压）。
+/// 分级不是 explicit 时只显示标题。
+class RatedTitle extends StatelessWidget {
+  const RatedTitle(
+    this.title,
+    this.rating, {
+    super.key,
+    this.style,
+    this.maxLines = 1,
+  });
+
+  final String title;
+  final m.ContentRating? rating;
+  final TextStyle? style;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    if (rating != m.ContentRating.explicit) {
+      return Text(
+        title,
+        style: style,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        softWrap: false,
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Flexible(
+          child: Text(
+            title,
+            style: style,
+            maxLines: maxLines,
+            overflow: TextOverflow.ellipsis,
+            softWrap: false,
           ),
         ),
-      ),
-    ),
-  );
+        const SizedBox(width: 6),
+        ExplicitBadge(rating),
+      ],
+    );
+  }
 }
+
+/// 可点击行/卡片的无障碍名称：explicit 时追加 " · Explicit content"。
+String ratedAccessibilityLabel(String title, m.ContentRating? rating, AppLocalizations l) {
+  if (rating == m.ContentRating.explicit) {
+    return '$title · ${l.explicitContent}';
+  }
+  return title;
+}
+
 
 /// 小徽章（Sketch 组件 Badge：高 20、圆角 6、内边距 6；强调 / 普通）。
 class UiBadge extends StatelessWidget {
