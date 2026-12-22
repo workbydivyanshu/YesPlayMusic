@@ -270,8 +270,10 @@ class PluginRuntime {
         args['key'] as String,
         args['text'] as String,
       ),
-      'player.current' => _playerAsk(args, 'state'),
-      'player.lyrics' => _playerAsk(args, 'lyrics'),
+      'player.current' => _playerAsk(args, 'player.current', 'state'),
+      'player.lyrics' => _playerAsk(args, 'player.lyrics', 'lyrics'),
+      'player.play' => _playerAsk(args, 'player.play', 'control'),
+      'player.pause' => _playerAsk(args, 'player.pause', 'control'),
       'ui.toast' => _uiToast(args),
       'ui.dialog' => _uiDialog(args),
       'signInPrompt' => _signInPrompt(args),
@@ -623,21 +625,13 @@ class PluginRuntime {
   // ── 只读播放器状态与歌词（host.player） ──
 
   /// 运行时仅校验清单权限；快照由主 isolate 组装。
-  Object? _playerAsk(Map<String, Object?> a, String permission) {
+  Object? _playerAsk(Map<String, Object?> a, String op, String permission) {
     if (!manifest.player.contains(permission)) {
-      throw HostError(
-        'player.${permission == 'state' ? 'current' : 'lyrics'}: missing player permission "$permission"',
-      );
+      throw HostError('$op: missing player permission "$permission"');
     }
     final ask = onAsk;
     if (ask == null) throw HostError('host.player is not available here');
-    return _later(
-      a,
-      () => ask(
-        permission == 'state' ? 'player.current' : 'player.lyrics',
-        const {},
-      ),
-    );
+    return _later(a, () => ask(op, const {}));
   }
 
   // ── Plugin UI (host.ui) ──

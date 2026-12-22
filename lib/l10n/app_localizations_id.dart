@@ -905,6 +905,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get pluginPermNetwork => 'Akses jaringan';
 
   @override
+  String get pluginPermPlaybackControl => 'Izinkan putar dan jeda';
+
+  @override
+  String get pluginPermPlaybackControlDetail =>
+      'Hanya mengontrol lagu saat ini. Nonaktif secara bawaan.';
+
+  @override
   String get pluginPermPlayerState => 'Baca status pemutaran';
 
   @override
@@ -1836,7 +1843,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String pluginErrManifestPlayer(String value) {
-    return 'permissions.player berisi nilai tidak didukung \"$value\"; hanya \"state\" dan \"lyrics\" yang didukung';
+    return 'permissions.player berisi nilai tidak didukung \"$value\"; hanya \"state\", \"lyrics\" dan \"control\" yang didukung';
   }
 
   @override

@@ -13,6 +13,7 @@ void main() {
   test('parses player permissions and deduplicates them', () {
     final m = PluginManifest.parse(manifest(['state', 'lyrics', 'state']));
     expect(m.player, ['state', 'lyrics']);
+    expect(PluginManifest.parse(manifest(['control'])).player, ['control']);
 
     expect(PluginManifest.parse(manifest(const [])).player, isEmpty);
     expect(
@@ -23,7 +24,7 @@ void main() {
   });
 
   test('rejects unknown or wrongly typed player permissions', () {
-    for (final value in ['statee', 'control', '', 1, null]) {
+    for (final value in ['statee', 'controls', '', 1, null]) {
       expect(
         () => PluginManifest.parse(manifest([value])),
         throwsFormatException,

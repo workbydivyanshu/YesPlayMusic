@@ -1759,6 +1759,18 @@ abstract class AppLocalizations {
   /// **'访问网络'**
   String get pluginPermNetwork;
 
+  /// Per-plugin switch that allows play and pause only
+  ///
+  /// In zh, this message translates to:
+  /// **'允许播放和暂停'**
+  String get pluginPermPlaybackControl;
+
+  /// Scope and default of the playback control permission
+  ///
+  /// In zh, this message translates to:
+  /// **'只能控制当前歌曲，默认关闭。'**
+  String get pluginPermPlaybackControlDetail;
+
   /// Install dialog permission row: the plugin reads current playback state
   ///
   /// In zh, this message translates to:
@@ -3268,7 +3280,7 @@ abstract class AppLocalizations {
   /// Manifest validation error for an unsupported permissions.player value
   ///
   /// In zh, this message translates to:
-  /// **'permissions.player 含有不支持的值 \"{value}\"；只支持 \"state\" 和 \"lyrics\"'**
+  /// **'permissions.player 含有不支持的值 \"{value}\"；只支持 \"state\"、\"lyrics\" 和 \"control\"'**
   String pluginErrManifestPlayer(String value);
 
   /// No description provided for @pluginErrManifestIdChars.

@@ -906,6 +906,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pluginPermNetwork => 'Ağ erişimi';
 
   @override
+  String get pluginPermPlaybackControl => 'Oynatmaya ve duraklatmaya izin ver';
+
+  @override
+  String get pluginPermPlaybackControlDetail =>
+      'Yalnızca geçerli parçayı denetler. Varsayılan olarak kapalıdır.';
+
+  @override
   String get pluginPermPlayerState => 'Oynatma durumunu oku';
 
   @override
@@ -1838,7 +1845,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String pluginErrManifestPlayer(String value) {
-    return 'permissions.player desteklenmeyen \"$value\" değerini içeriyor; yalnızca \"state\" ve \"lyrics\" desteklenir';
+    return 'permissions.player desteklenmeyen \"$value\" değerini içeriyor; yalnızca \"state\", \"lyrics\" ve \"control\" desteklenir';
   }
 
   @override

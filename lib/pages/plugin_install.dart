@@ -540,6 +540,14 @@ class _InstallFlowState extends State<_InstallFlow> {
                       detail: l.pluginPermPlayerLyricsDetail,
                     ),
                   ],
+                  if (mf.player.contains('control')) ...[
+                    const SizedBox(height: 18),
+                    PermRow(
+                      icon: 'play',
+                      title: l.pluginPermPlaybackControl,
+                      detail: l.pluginPermPlaybackControlDetail,
+                    ),
+                  ],
                   if (pkg.ops.contains(Op.signIn)) ...[
                     const SizedBox(height: 18),
                     PermRow(

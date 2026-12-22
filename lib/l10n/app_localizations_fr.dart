@@ -925,6 +925,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pluginPermNetwork => 'Accès réseau';
 
   @override
+  String get pluginPermPlaybackControl => 'Autoriser la lecture et la pause';
+
+  @override
+  String get pluginPermPlaybackControlDetail =>
+      'Contrôle uniquement le morceau en cours. Désactivé par défaut.';
+
+  @override
   String get pluginPermPlayerState => 'Lire l’état de lecture';
 
   @override
@@ -1860,7 +1867,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String pluginErrManifestPlayer(String value) {
-    return 'permissions.player contient la valeur non prise en charge \"$value\" ; seules \"state\" et \"lyrics\" sont prises en charge';
+    return 'permissions.player contient la valeur non prise en charge \"$value\" ; seules \"state\", \"lyrics\" et \"control\" sont prises en charge';
   }
 
   @override

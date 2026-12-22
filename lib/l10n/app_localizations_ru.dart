@@ -917,6 +917,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pluginPermNetwork => 'Доступ к сети';
 
   @override
+  String get pluginPermPlaybackControl => 'Разрешить воспроизведение и паузу';
+
+  @override
+  String get pluginPermPlaybackControlDetail =>
+      'Только для текущей композиции. По умолчанию выключено.';
+
+  @override
   String get pluginPermPlayerState => 'Чтение состояния воспроизведения';
 
   @override
@@ -1845,7 +1852,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String pluginErrManifestPlayer(String value) {
-    return 'permissions.player содержит неподдерживаемое значение \"$value\"; поддерживаются только \"state\" и \"lyrics\"';
+    return 'permissions.player содержит неподдерживаемое значение \"$value\"; поддерживаются только \"state\", \"lyrics\" и \"control\"';
   }
 
   @override

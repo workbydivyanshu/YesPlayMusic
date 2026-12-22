@@ -893,6 +893,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pluginPermNetwork => '네트워크 접근';
 
   @override
+  String get pluginPermPlaybackControl => '재생 및 일시정지 허용';
+
+  @override
+  String get pluginPermPlaybackControlDetail => '현재 곡만 제어합니다. 기본값은 꺼짐입니다.';
+
+  @override
   String get pluginPermPlayerState => '재생 상태 읽기';
 
   @override
@@ -1801,7 +1807,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String pluginErrManifestPlayer(String value) {
-    return 'permissions.player에 지원하지 않는 값 \"$value\"이 있습니다. \"state\"와 \"lyrics\"만 지원합니다';
+    return 'permissions.player에 지원하지 않는 값 \"$value\"이 있습니다. \"state\", \"lyrics\"와 \"control\"만 지원합니다';
   }
 
   @override

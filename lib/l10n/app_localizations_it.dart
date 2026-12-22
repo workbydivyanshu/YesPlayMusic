@@ -917,6 +917,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get pluginPermNetwork => 'Accesso alla rete';
 
   @override
+  String get pluginPermPlaybackControl => 'Consenti riproduzione e pausa';
+
+  @override
+  String get pluginPermPlaybackControlDetail =>
+      'Controlla solo il brano corrente. Disattivato per impostazione predefinita.';
+
+  @override
   String get pluginPermPlayerState => 'Leggi stato di riproduzione';
 
   @override
@@ -1849,7 +1856,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String pluginErrManifestPlayer(String value) {
-    return 'permissions.player contiene un valore non supportato \"$value\"; sono supportati solo \"state\" e \"lyrics\"';
+    return 'permissions.player contiene un valore non supportato \"$value\"; sono supportati solo \"state\", \"lyrics\" e \"control\"';
   }
 
   @override

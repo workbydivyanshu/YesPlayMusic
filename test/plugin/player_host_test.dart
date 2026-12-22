@@ -19,6 +19,8 @@ void main() {
     File(p.join(dir.path, 'index.js')).writeAsStringSync('''
 export async function current() { return await host.player.current(); }
 export async function lyrics() { return await host.player.lyrics(); }
+export async function play() { return await host.player.play(); }
+export async function pause() { return await host.player.pause(); }
 ''');
     final manifestText = jsonEncode({
       'id': 'bridge.test',
@@ -32,6 +34,7 @@ export async function lyrics() { return await host.player.lyrics(); }
       dataDir: p.join(tmp.path, 'data'),
       onAsk: (op, args) async {
         asks.add(op);
+        if (op == 'player.play' || op == 'player.pause') return null;
         return op == 'player.current'
             ? {
                 'track': null,
@@ -85,4 +88,31 @@ export async function lyrics() { return await host.player.lyrics(); }
     await expectLater(rt.call('current'), throwsA(isA<PluginError>()));
     expect(asks, ['player.lyrics']);
   });
+
+  test(
+    'play and pause route to the app only with the control permission',
+    () async {
+      final denied = await make(player: ['state']);
+      addTearDown(denied.rt.dispose);
+      for (final op in ['play', 'pause']) {
+        await expectLater(
+          denied.rt.call(op),
+          throwsA(
+            isA<PluginError>().having(
+              (e) => e.message,
+              'message',
+              contains('missing player permission "control"'),
+            ),
+          ),
+        );
+      }
+      expect(denied.asks, isEmpty);
+
+      final granted = await make(player: ['control']);
+      addTearDown(granted.rt.dispose);
+      expect(await granted.rt.call('play'), isNull);
+      expect(await granted.rt.call('pause'), isNull);
+      expect(granted.asks, ['player.play', 'player.pause']);
+    },
+  );
 }

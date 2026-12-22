@@ -891,6 +891,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pluginPermNetwork => '访问网络';
 
   @override
+  String get pluginPermPlaybackControl => '允许播放和暂停';
+
+  @override
+  String get pluginPermPlaybackControlDetail => '只能控制当前歌曲，默认关闭。';
+
+  @override
   String get pluginPermPlayerState => '读取播放状态';
 
   @override
@@ -1795,7 +1801,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String pluginErrManifestPlayer(String value) {
-    return 'permissions.player 含有不支持的值 \"$value\"；只支持 \"state\" 和 \"lyrics\"';
+    return 'permissions.player 含有不支持的值 \"$value\"；只支持 \"state\"、\"lyrics\" 和 \"control\"';
   }
 
   @override
@@ -3089,6 +3095,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get pluginPermNetwork => '存取網路';
 
   @override
+  String get pluginPermPlaybackControl => '允許播放和暫停';
+
+  @override
+  String get pluginPermPlaybackControlDetail => '只能控制目前歌曲，預設關閉。';
+
+  @override
   String get pluginPermPlayerState => '讀取播放狀態';
 
   @override
@@ -3993,7 +4005,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String pluginErrManifestPlayer(String value) {
-    return 'permissions.player 含有不支援的值 \"$value\"；僅支援 \"state\" 和 \"lyrics\"';
+    return 'permissions.player 含有不支援的值 \"$value\"；僅支援 \"state\"、\"lyrics\" 和 \"control\"';
   }
 
   @override

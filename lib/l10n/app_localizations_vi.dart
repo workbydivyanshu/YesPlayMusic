@@ -907,6 +907,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get pluginPermNetwork => 'Truy cập mạng';
 
   @override
+  String get pluginPermPlaybackControl => 'Cho phép phát và tạm dừng';
+
+  @override
+  String get pluginPermPlaybackControlDetail =>
+      'Chỉ điều khiển bài hát hiện tại. Mặc định tắt.';
+
+  @override
   String get pluginPermPlayerState => 'Đọc trạng thái phát';
 
   @override
@@ -1836,7 +1843,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String pluginErrManifestPlayer(String value) {
-    return 'permissions.player chứa giá trị không hỗ trợ \"$value\"; chỉ hỗ trợ \"state\" và \"lyrics\"';
+    return 'permissions.player chứa giá trị không hỗ trợ \"$value\"; chỉ hỗ trợ \"state\", \"lyrics\" và \"control\"';
   }
 
   @override

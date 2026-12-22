@@ -14,7 +14,7 @@
 // permissions.process 是 host.spawn 能启动的程序（见 process.dart）；true 等于 ["*"]。
 // 用户还要在设置里允许这个插件运行程序。
 // permissions.ipc 是 host.ipc 能连接的本机通道（见 ipc.dart），如 "discord-ipc-*"。
-// permissions.player 是只读播放器 API 权限："state" 和/或 "lyrics"。
+// permissions.player 是播放器 API 权限："state"、"lyrics" 和/或 "control"（需用户另行授权）。
 
 import 'dart:convert';
 
@@ -109,7 +109,7 @@ class PluginManifest {
         : const [];
     List<String> player(Object? v) {
       if (v == null) return const [];
-      const valid = {'state', 'lyrics'};
+      const valid = {'state', 'lyrics', 'control'};
       if (v is! List) {
         throw FormatException(L.pluginErrManifestPlayer('$v'));
       }

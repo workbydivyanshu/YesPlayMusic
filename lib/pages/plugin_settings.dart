@@ -84,6 +84,7 @@ class _PluginSettingsState extends State<_PluginSettings> {
   late final Set<String> _ops =
       widget.running?.ops ?? exportsOf(widget.dir, _mf.main);
   late bool _programs = context.appRead.allowPrograms.contains(_mf.id);
+  late bool _allowPlayback = context.appRead.isPlaybackAllowed(_mf.id);
   late final bool _updatable = context.appRead.canCheckPluginUpdate(_mf.id);
   late bool _autoUpdate = context.appRead.autoUpdatePlugins.contains(_mf.id);
   var _saving = false;
@@ -126,6 +127,10 @@ class _PluginSettingsState extends State<_PluginSettings> {
     final app = context.appRead;
     final values = _formValues;
     try {
+      // 撤销播放控制必须先行：设置保存失败也不能让已撤销的授权继续生效。
+      if (!_allowPlayback && app.isPlaybackAllowed(_mf.id)) {
+        await app.setAllowPlayback(_mf.id, false, expectedManifest: _mf);
+      }
       final r = widget.running;
       if (r != null) {
         await app.setPluginSettings(r, values);
@@ -136,6 +141,9 @@ class _PluginSettingsState extends State<_PluginSettings> {
       }
       if (_programs != app.allowPrograms.contains(_mf.id)) {
         await app.setAllowPrograms(_mf.id, _programs);
+      }
+      if (_allowPlayback && !app.isPlaybackAllowed(_mf.id)) {
+        await app.setAllowPlayback(_mf.id, true, expectedManifest: _mf);
       }
       if (_autoUpdate != app.autoUpdatePlugins.contains(_mf.id)) {
         app.setAutoUpdatePlugin(_mf.id, _autoUpdate);
@@ -268,7 +276,11 @@ class _PluginSettingsState extends State<_PluginSettings> {
     final localSource = app.isSymlinkPlugin(_mf.id)
         ? null
         : app.pluginLocalSources[_mf.id];
-    final hasForm = _items.isNotEmpty || _mf.process.isNotEmpty || _updatable;
+    final hasForm =
+        _items.isNotEmpty ||
+        _mf.process.isNotEmpty ||
+        _mf.player.contains('control') ||
+        _updatable;
     final caps = capabilityLabels(_ops, l);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -340,6 +352,18 @@ class _PluginSettingsState extends State<_PluginSettings> {
                       icon: 'music',
                       title: l.pluginPermPlayerLyrics,
                       detail: l.pluginPermPlayerLyricsDetail,
+                    ),
+                  ],
+                  if (_mf.player.contains('control')) ...[
+                    const SizedBox(height: 16),
+                    PermRow(
+                      icon: 'play',
+                      title: l.pluginPermPlaybackControl,
+                      detail: l.pluginPermPlaybackControlDetail,
+                      trailing: Toggle(
+                        value: _allowPlayback,
+                        onChanged: (v) => setState(() => _allowPlayback = v),
+                      ),
                     ),
                   ],
                   if (_mf.process.isNotEmpty) ...[

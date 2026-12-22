@@ -900,6 +900,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get pluginPermNetwork => 'การเข้าถึงเครือข่าย';
 
   @override
+  String get pluginPermPlaybackControl => 'อนุญาตให้เล่นและหยุดชั่วคราว';
+
+  @override
+  String get pluginPermPlaybackControlDetail =>
+      'ควบคุมได้เฉพาะเพลงปัจจุบัน ปิดไว้โดยค่าเริ่มต้น';
+
+  @override
   String get pluginPermPlayerState => 'อ่านสถานะการเล่น';
 
   @override
@@ -1822,7 +1829,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String pluginErrManifestPlayer(String value) {
-    return 'permissions.player มีค่าที่ไม่รองรับ \"$value\" รองรับเฉพาะ \"state\" และ \"lyrics\"';
+    return 'permissions.player มีค่าที่ไม่รองรับ \"$value\" รองรับเฉพาะ \"state\", \"lyrics\" และ \"control\"';
   }
 
   @override

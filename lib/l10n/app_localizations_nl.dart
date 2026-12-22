@@ -919,6 +919,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get pluginPermNetwork => 'Netwerktoegang';
 
   @override
+  String get pluginPermPlaybackControl => 'Afspelen en pauzeren toestaan';
+
+  @override
+  String get pluginPermPlaybackControlDetail =>
+      'Bedient alleen het huidige nummer. Standaard uitgeschakeld.';
+
+  @override
   String get pluginPermPlayerState => 'Afspeelstatus lezen';
 
   @override
@@ -1852,7 +1859,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String pluginErrManifestPlayer(String value) {
-    return 'permissions.player bevat niet-ondersteunde waarde \"$value\"; alleen \"state\" en \"lyrics\" worden ondersteund';
+    return 'permissions.player bevat niet-ondersteunde waarde \"$value\"; alleen \"state\", \"lyrics\" en \"control\" worden ondersteund';
   }
 
   @override

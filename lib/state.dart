@@ -761,6 +761,7 @@ class AppState extends ChangeNotifier {
   Future<void> loadPlugins() async {
     _pluginGen++;
     for (final s in plugins) {
+      _bumpPlaybackGen(s.id);
       pluginDiagnostics(s.dir).lifecycle('reload', 'Stopped for reload');
       await sources.remove(s.id);
     }
@@ -776,6 +777,8 @@ class AppState extends ChangeNotifier {
       'cache.invalidate' => _pluginCacheInvalidate(plugin, args),
       'player.current' => _playerAsk(plugin, 'state'),
       'player.lyrics' => _playerAsk(plugin, 'lyrics'),
+      'player.play' => _playerControl(plugin, true),
+      'player.pause' => _playerControl(plugin, false),
       'ui.toast' => Future.value(_pluginToast(plugin, args)),
       'ui.dialog' => _pluginDialog(plugin, args),
       _ => throw StateError('$op is not available'),
@@ -949,6 +952,56 @@ class AppState extends ChangeNotifier {
     on ? s.add(id) : s.remove(id);
     _savePrefs({'allowPrograms': s.toList()..sort()});
     await loadPlugins();
+  }
+
+  /// 用户允许用播放器接口播放/暂停当前歌曲的插件（host.player.play/pause）。
+  /// 默认关闭；见 [setAllowPlayback]，也见安装时同源更新才保留授权的规则。
+  Set<String> get allowPlayback => {
+    for (final x in _prefs()['allowPlayback'] as List? ?? const []) '$x',
+  };
+
+  /// 每插件的过程内播放控制代数：撤销、卸载、替换、重载时递增，让排队中
+  /// 的旧请求不能在授权变化后仍改播放状态。授权本身存 prefs，代数不存。
+  final _playbackGen = <String, int>{};
+
+  /// 撤销写盘失败的插件：本次会话内继续阻断，直到再次明确授权。
+  final _playbackBlocked = <String>{};
+
+  void _bumpPlaybackGen(String id) =>
+      _playbackGen[id] = (_playbackGen[id] ?? 0) + 1;
+
+  bool isPlaybackAllowed(String id) =>
+      !_playbackBlocked.contains(id) && allowPlayback.contains(id);
+
+  /// 授权落盘成功才生效；撤销先在内存里断开，写盘失败则本会话继续阻断，
+  /// 写盘失败抛 [StateError]。单靠 id 不足以授权：若给了 [expectedManifest]，
+  /// 必须与当前加载的清单是同一个对象，且清单声明了 'control'。
+  Future<void> setAllowPlayback(
+    String id,
+    bool on, {
+    PluginManifest? expectedManifest,
+  }) async {
+    final current = _manifestOf(id);
+    if (current == null ||
+        (expectedManifest != null && !identical(current, expectedManifest)) ||
+        !current.player.contains('control')) {
+      throw StateError('player control: permission not granted for this plugin');
+    }
+    if (isPlaybackAllowed(id) == on && !_playbackBlocked.contains(id)) return;
+    _bumpPlaybackGen(id);
+    final s = allowPlayback;
+    on ? s.add(id) : s.remove(id);
+    try {
+      _savePrefs({'allowPlayback': s.toList()..sort()});
+    } catch (_) {
+      if (!on) _playbackBlocked.add(id);
+      rethrow;
+    }
+    if (allowPlayback.contains(id) != on) {
+      if (!on) _playbackBlocked.add(id);
+      throw StateError('player control: permission not granted for this plugin');
+    }
+    _playbackBlocked.remove(id);
   }
 
   /// 用户停用的插件：目录 → plugin.json。不启动，只在设置页显示。
@@ -1164,6 +1217,27 @@ class AppState extends ChangeNotifier {
     final replace = pluginIdConflict(pkg) != null;
     // 先停掉旧插件，避免它的 isolate 和子进程在替换目录时占着文件句柄。
     await sources.remove(id);
+    // 播放控制授权只跨同一安装来源的更新、且新清单仍声明 'control' 时保留；
+    // 全新安装、来源不同的替换、清单去掉 'control' 都清掉并递增代数。
+    final sameOrigin =
+        (pkg.origin.isNotEmpty && pluginOrigins[id] == pkg.origin) ||
+        (pkg.localSource != null &&
+            pkg.localSource!.isNotEmpty &&
+            pluginLocalSources[id] == p.normalize(pkg.localSource!));
+    final keepPlayback =
+        old != null &&
+        !replace &&
+        sameOrigin &&
+        pkg.manifest.player.contains('control');
+    if (!keepPlayback) {
+      _bumpPlaybackGen(id);
+      _playbackBlocked.remove(id);
+      if (!replace && allowPlayback.contains(id)) {
+        _savePrefs({
+          'allowPlayback': (allowPlayback..remove(id)).toList()..sort(),
+        });
+      }
+    }
     if (replace) {
       try {
         await Directory(p.join(supportDir(), 'plugin-data', id))
@@ -1174,6 +1248,7 @@ class AppState extends ChangeNotifier {
       _savePrefs({
         'disabledPlugins': (_disabledIds..remove(id)).toList()..sort(),
         'allowPrograms': (allowPrograms..remove(id)).toList()..sort(),
+        'allowPlayback': (allowPlayback..remove(id)).toList()..sort(),
         'autoUpdatePlugins': (autoUpdatePlugins..remove(id)).toList()..sort(),
       });
       _dropCache(id);
@@ -1257,6 +1332,10 @@ class AppState extends ChangeNotifier {
 
   /// 卸载插件：删掉插件目录和它的数据（设置、登录状态、缓存）。
   Future<void> uninstallPlugin(String id, String dir) async {
+    if (id.isNotEmpty) {
+      _bumpPlaybackGen(id);
+      _playbackBlocked.remove(id);
+    }
     _closePluginUiForId(id);
     if (_sourceId == id) setSource('local');
     if (id.isNotEmpty) {
@@ -1276,6 +1355,7 @@ class AppState extends ChangeNotifier {
     _savePrefs({
       'disabledPlugins': (_disabledIds..remove(id)).toList()..sort(),
       'allowPrograms': (allowPrograms..remove(id)).toList()..sort(),
+      'allowPlayback': (allowPlayback..remove(id)).toList()..sort(),
       'autoUpdatePlugins': (autoUpdatePlugins..remove(id)).toList()..sort(),
       'pluginOrigins': pluginOrigins..remove(id),
       'pluginLocalSources': pluginLocalSources..remove(id),
@@ -2852,6 +2932,30 @@ class AppState extends ChangeNotifier {
     return permission == 'state'
         ? playerStateSnapshot()
         : playerLyricsSnapshot();
+  }
+
+  /// host.player.play/pause：只控制当前歌曲，不切换。已在目标状态、队列为空
+  /// 或插件已停止/被替换/未授权时抛错，队列为空时是无动作。代数在检查时
+  /// 取下，动作前（同一同步段内）再核对一次。
+  Future<Object?> _playerControl(PluginSource plugin, bool on) async {
+    final id = plugin.id;
+    final gen = _playbackGen[id] ?? 0;
+    bool denied() =>
+        plugin.stopped != null ||
+        !identical(sources[id], plugin) ||
+        !plugin.manifest.player.contains('control') ||
+        !isPlaybackAllowed(id) ||
+        _playbackGen[id] != gen;
+    if (denied()) {
+      throw StateError('player control: permission not granted for this plugin');
+    }
+    if (!hasQueue) return null;
+    if (on && !playing) {
+      play();
+    } else if (!on && playing) {
+      pause();
+    }
+    return null;
   }
 
   Object? _pluginToast(PluginSource plugin, Map<String, Object?> args) {

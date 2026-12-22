@@ -893,6 +893,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pluginPermNetwork => 'ネットワークアクセス';
 
   @override
+  String get pluginPermPlaybackControl => '再生と一時停止を許可';
+
+  @override
+  String get pluginPermPlaybackControlDetail => '現在の曲だけを操作できます。初期設定はオフです。';
+
+  @override
   String get pluginPermPlayerState => '再生状態の読み取り';
 
   @override
@@ -1801,7 +1807,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String pluginErrManifestPlayer(String value) {
-    return 'permissions.player に未対応の値 \"$value\" があります。\"state\" と \"lyrics\" のみ使用できます';
+    return 'permissions.player に未対応の値 \"$value\" があります。\"state\"、\"lyrics\" と \"control\" のみ使用できます';
   }
 
   @override

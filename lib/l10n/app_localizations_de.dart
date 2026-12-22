@@ -922,6 +922,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pluginPermNetwork => 'Netzwerkzugriff';
 
   @override
+  String get pluginPermPlaybackControl => 'Wiedergabe und Pause erlauben';
+
+  @override
+  String get pluginPermPlaybackControlDetail =>
+      'Steuert nur den aktuellen Titel. Standardmäßig aus.';
+
+  @override
   String get pluginPermPlayerState => 'Wiedergabestatus lesen';
 
   @override
@@ -1859,7 +1866,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String pluginErrManifestPlayer(String value) {
-    return 'permissions.player enthält den nicht unterstützten Wert \"$value\"; nur \"state\" und \"lyrics\" werden unterstützt';
+    return 'permissions.player enthält den nicht unterstützten Wert \"$value\"; nur \"state\", \"lyrics\" und \"control\" werden unterstützt';
   }
 
   @override
