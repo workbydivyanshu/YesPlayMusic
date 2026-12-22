@@ -252,4 +252,58 @@ void main() {
     );
     expect(scaled.mainHeight(0), greaterThan(normal.mainHeight(0)));
   });
+
+  test('lyricFont participates in cache key, measurement, and browse anchor', () {
+    final lines = [
+      const LyricLine(
+        'first line in the chorus that wraps cleanly at this width',
+        '第一行翻译',
+        0,
+      ),
+      const LyricLine(
+        'second line in the chorus that also wraps cleanly at this width',
+        '第二行翻译',
+        2000,
+      ),
+      const LyricLine('third anchor line', '第三行翻译', 4000),
+    ];
+    final wide = lyricsGeometryFor(
+      LyricsGeometrySpec(
+        lines: lines,
+        mode: LyricMode.both,
+        maxWidth: 360,
+        textScaler: TextScaler.noScaling,
+        lyricFont: LyricFont.wide,
+      ),
+    );
+    final standard = lyricsGeometryFor(
+      LyricsGeometrySpec(
+        lines: lines,
+        mode: LyricMode.both,
+        maxWidth: 360,
+        textScaler: TextScaler.noScaling,
+        lyricFont: LyricFont.standard,
+      ),
+    );
+    expect(identical(wide, standard), isFalse);
+    // Standard semi-bold lays out narrower/more compact than wide extra-bold.
+    expect(wide.mainHeight(0), greaterThanOrEqualTo(standard.mainHeight(0)));
+    expect(
+      wide.height(0, activeRow: 0) - wide.mainHeight(0),
+      closeTo(standard.height(0, activeRow: 0) - standard.mainHeight(0), 0.01),
+    );
+
+    // Anchor row stays pinned at its viewport-relative offset across reflow.
+    final prevOffset = wide.top(2, activeRow: -1) - 180;
+    final nextOffset = relayoutBrowseOffset(
+      prev: wide,
+      next: standard,
+      prevOffset: prevOffset,
+      viewportHeight: 600,
+    );
+    expect(
+      nextOffset,
+      closeTo(standard.top(2, activeRow: -1) - 180, 0.01),
+    );
+  });
 }

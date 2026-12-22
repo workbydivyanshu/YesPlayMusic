@@ -15,7 +15,9 @@ import 'package:yesplaymusic/music/models.dart' as m;
 import 'package:yesplaymusic/music/player.dart';
 import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/pages/now_playing.dart';
+import 'package:yesplaymusic/pages/settings.dart';
 import 'package:yesplaymusic/state.dart';
+import 'package:yesplaymusic/theme.dart' show F, ts;
 import 'package:yesplaymusic/ui.dart' show Cover;
 import 'package:yesplaymusic/ui/toggle.dart' show Toggle;
 
@@ -836,4 +838,108 @@ void main() {
     expect(find.byKey(const ValueKey('interlude-dots')), findsNothing);
     await t.pump(const Duration(seconds: 3));
   });
+
+  test('lyricFont defaults to wide, falls back on unknown, and persists standard', () {
+    final prefsFile = File(p.join(AppState.supportDir(), 'prefs.json'));
+    addTearDown(() {
+      if (!prefsFile.existsSync()) return;
+      final prefs = jsonDecode(prefsFile.readAsStringSync()) as Map;
+      prefs.remove('lyricFont');
+      prefsFile.writeAsStringSync(jsonEncode(prefs));
+    });
+
+    expect(app.lyricFont, LyricFont.wide);
+
+    // Unknown persisted value falls back to wide.
+    final currentPrefs = prefsFile.existsSync()
+        ? (jsonDecode(prefsFile.readAsStringSync()) as Map<String, Object?>)
+        : <String, Object?>{};
+    currentPrefs['lyricFont'] = 'nonsense';
+    prefsFile.writeAsStringSync(jsonEncode(currentPrefs));
+    final fallback = AppState();
+    addTearDown(fallback.dispose);
+    expect(fallback.lyricFont, LyricFont.wide);
+
+    app.setLyricFont(LyricFont.standard);
+    final reloaded = AppState();
+    addTearDown(reloaded.dispose);
+    expect(reloaded.lyricFont, LyricFont.standard);
+  });
+
+  testWidgets('SettingsPage lyricFont picker updates preview and NowPlaying font style', (
+    t,
+  ) async {
+    final prefsFile = File(p.join(AppState.supportDir(), 'prefs.json'));
+    addTearDown(() {
+      if (!prefsFile.existsSync()) return;
+      final prefs = jsonDecode(prefsFile.readAsStringSync()) as Map;
+      prefs.remove('lyricFont');
+      prefsFile.writeAsStringSync(jsonEncode(prefs));
+    });
+
+    AppState.engineFactory = _FakeEngine.new;
+    addTearDown(() => AppState.engineFactory = AudioEngine.new);
+
+    t.view.physicalSize = const Size(1440, 1000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+
+    await t.pumpWidget(
+      appFor(app, locale: const Locale('en'), child: const SettingsPage()),
+    );
+    await _frames(t);
+
+    expect(find.text('Lyric font'), findsOneWidget);
+    expect(find.text('Wide Extra Bold (default)'), findsOneWidget);
+    final widePreview = t.widget<Text>(find.text('Morning light'));
+    expect(widePreview.style?.fontFamily, ts(1, f: F.wide).fontFamily);
+    expect(widePreview.style?.fontWeight, FontWeight.w900);
+
+    await t.tap(find.text('Wide Extra Bold (default)'));
+    await _frames(t);
+    await t.tap(find.text('Standard Semi Bold'));
+    await _frames(t);
+
+    expect(app.lyricFont, LyricFont.standard);
+    final stdPreview = t.widget<Text>(find.text('Morning light'));
+    expect(stdPreview.style?.fontFamily, ts(1, f: F.body).fontFamily);
+    expect(stdPreview.style?.fontWeight, FontWeight.w600);
+
+    // Mount NowPlayingPage with synced lyrics and verify main line style flips.
+    app.sources.add(_LyricsSource('[00:00.00]Wide or Standard line'));
+    app.playList([
+      Track.of(
+        const m.Track(
+          id: 'font-1',
+          name: 'Font Check',
+          source: 'fake',
+          duration: 60000,
+        ),
+      ),
+    ]);
+    app.openNowPlaying(NpTab.lyrics);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pumpWidget(appFor(app, locale: const Locale('en')));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await t.pump(const Duration(milliseconds: 400));
+
+    final npLine = find.descendant(
+      of: find.byType(NowPlayingPage),
+      matching: find.text('Wide or Standard line'),
+    );
+    final npText = t.widget<Text>(npLine);
+    expect(npText.style?.fontFamily, ts(1, f: F.body).fontFamily);
+    expect(npText.style?.fontWeight, FontWeight.w600);
+
+    app.setLyricFont(LyricFont.wide);
+    await t.pump(const Duration(milliseconds: 200));
+    final npWide = t.widget<Text>(npLine);
+    expect(npWide.style?.fontFamily, ts(1, f: F.wide).fontFamily);
+    expect(npWide.style?.fontWeight, FontWeight.w900);
+
+    await t.pump(const Duration(seconds: 3));
+  });
+
 }
