@@ -382,5 +382,130 @@ void main() {
       // Flush AppState's debounced player-state save timer before test ends.
       await t.pump(const Duration(seconds: 3));
     });
+
+    test('F11 built-in shortcut sends toggleFullscreen to window channel', () {
+      final matches = builtInShortcuts.where((s) => s.id == 'fullscreen');
+      expect(matches, hasLength(1));
+      final app = AppState();
+      addTearDown(app.dispose);
+      expect(matches.single.run(app), isTrue);
+      expect(calls.map((c) => c.method), ['toggleFullscreen']);
+    });
+
+    testWidgets('pressing F11 triggers toggleFullscreen', (t) async {
+      final app = AppState();
+      app.resetShortcuts();
+      final handler = ShortcutHandler(app)..attach();
+      addTearDown(() {
+        handler.detach();
+        app.resetShortcuts();
+        app.dispose();
+      });
+
+      await t.sendKeyDownEvent(LogicalKeyboardKey.f11);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.f11);
+      expect(calls.map((c) => c.method), ['toggleFullscreen']);
+      await t.pump(const Duration(seconds: 3));
+    });
+  });
+
+  group('showMainWindow global-only shortcut', () {
+    test('supports only global scope and ignores app-scope bindings', () {
+      expect(ShortcutAction.showMainWindow.supportsApp, isFalse);
+      expect(
+        ShortcutAction.showMainWindow.supportsScope(ShortcutScope.app),
+        isFalse,
+      );
+      expect(
+        ShortcutAction.showMainWindow.supportsScope(ShortcutScope.global),
+        isTrue,
+      );
+
+      final def = ShortcutConfig.defaults();
+      expect(def.appBindings.containsKey(ShortcutAction.showMainWindow), isFalse);
+      expect(def.globalBindings[ShortcutAction.showMainWindow], isNull);
+
+      final rejected = def.withBinding(
+        ShortcutScope.app,
+        ShortcutAction.showMainWindow,
+        const KeyBinding(key: 'H', ctrl: true),
+      );
+      expect(
+        rejected.appBindings.containsKey(ShortcutAction.showMainWindow),
+        isFalse,
+      );
+
+      final restored = ShortcutConfig.fromJson({
+        'globalEnabled': true,
+        'app': {'showMainWindow': 'ctrl+H'},
+        'global': {'showMainWindow': 'ctrl+alt+H'},
+      });
+      expect(
+        restored.appBindings.containsKey(ShortcutAction.showMainWindow),
+        isFalse,
+      );
+      expect(
+        restored.globalBindings[ShortcutAction.showMainWindow],
+        const KeyBinding(key: 'H', ctrl: true, alt: true),
+      );
+    });
+
+    test(
+      'global showMainWindow trigger sends show without altering route, Now Playing, or search',
+      () async {
+        const winChannel = MethodChannel('yesplaymusic/window');
+        const hkChannel = MethodChannel('yesplaymusic/hotkeys_show_test');
+        final winCalls = <MethodCall>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(winChannel, (c) async {
+              winCalls.add(c);
+              return null;
+            });
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(hkChannel, (c) async => <String>[]);
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(winChannel, null);
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(hkChannel, null);
+        });
+
+        final app = AppState();
+        app.resetShortcuts();
+        app.go('/settings');
+        app.closeNowPlaying();
+        final initialSearchFocus = app.searchFocus.value;
+        addTearDown(() {
+          app.resetShortcuts();
+          app.dispose();
+        });
+
+        app.setShortcutBinding(
+          ShortcutScope.global,
+          ShortcutAction.showMainWindow,
+          const KeyBinding(key: 'H', ctrl: true, alt: true),
+        );
+
+        final service = GlobalShortcutService(
+          app,
+          channel: hkChannel,
+          supported: true,
+        )..attach();
+        addTearDown(service.detach);
+
+        await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .handlePlatformMessage(
+              hkChannel.name,
+              const StandardMethodCodec().encodeMethodCall(
+                const MethodCall('trigger', 'showMainWindow'),
+              ),
+              (_) {},
+            );
+        expect(winCalls.map((c) => c.method), ['show']);
+        expect(app.path, '/settings');
+        expect(app.npOpen, isFalse);
+        expect(app.searchFocus.value, initialSearchFocus);
+      },
+    );
   });
 }

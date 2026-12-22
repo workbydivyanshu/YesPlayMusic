@@ -196,30 +196,33 @@ class _ShortcutsTabState extends State<ShortcutsTab> {
                           ),
                           SizedBox(
                             width: 196,
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Builder(
-                                builder: (slotCtx) => _ShortcutSlot(
-                                  key: ValueKey('slot-app-${action.id}'),
-                                  binding: cfg.appBindings[action],
-                                  isMac: _isMac,
-                                  enabled: true,
-                                  editing:
-                                      _editing == (ShortcutScope.app, action),
-                                  onTap: () => _openEditor(
-                                    slotCtx,
-                                    app,
-                                    ShortcutScope.app,
-                                    action,
-                                  ),
-                                  onClear: () => app.setShortcutBinding(
-                                    ShortcutScope.app,
-                                    action,
-                                    null,
-                                  ),
-                                ),
-                              ),
-                            ),
+                            child: action.supportsScope(ShortcutScope.app)
+                                ? Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Builder(
+                                      builder: (slotCtx) => _ShortcutSlot(
+                                        key: ValueKey('slot-app-${action.id}'),
+                                        binding: cfg.appBindings[action],
+                                        isMac: _isMac,
+                                        enabled: true,
+                                        editing:
+                                            _editing ==
+                                            (ShortcutScope.app, action),
+                                        onTap: () => _openEditor(
+                                          slotCtx,
+                                          app,
+                                          ShortcutScope.app,
+                                          action,
+                                        ),
+                                        onClear: () => app.setShortcutBinding(
+                                          ShortcutScope.app,
+                                          action,
+                                          null,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
                           ),
                           SizedBox(
                             width: 196,

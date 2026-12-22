@@ -244,4 +244,21 @@ void main() {
       await flushTimers(t);
     },
   );
+
+  testWidgets(
+    'showMainWindow exposes only global slot and leaves in-app cell empty',
+    (t) async {
+      await mount(t, isMac: false, supportsMediaKeys: true);
+      expect(find.text('显示主窗口'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('slot-app-showMainWindow')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('slot-global-showMainWindow')),
+        findsOneWidget,
+      );
+      await flushTimers(t);
+    },
+  );
 }
