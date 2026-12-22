@@ -524,20 +524,31 @@ String formatSleepLeft(Duration d) {
 }
 
 /// The "more" menu at the bottom right of Now Playing. Other playback options go here too.
-MenuSpec npMoreMenu(BuildContext context, {VoidCallback? onLyricsControl}) =>
-    MenuSpec(
-      groups: [
-        [
-          if (onLyricsControl != null)
-            MenuItem(
-              '',
-              context.l10n.lyricsControlTitle,
-              onTap: onLyricsControl,
-            ),
-          sleepMenuItem(context),
-        ],
-      ],
+MenuSpec npMoreMenu(BuildContext context, {VoidCallback? onLyricsControl}) {
+  final app = context.appRead;
+  final t = app.track;
+  final spec = t.ref != null ? trackMenu(context, t) : null;
+  final groups = <List<MenuItem>>[];
+  if (spec != null) {
+    groups.addAll(spec.groups);
+  }
+  final tail = <MenuItem>[];
+  if (onLyricsControl != null) {
+    tail.add(
+      MenuItem('', context.l10n.lyricsControlTitle, onTap: onLyricsControl),
     );
+  }
+  tail.add(sleepMenuItem(context));
+  groups.add(tail);
+  return MenuSpec(
+    title: spec?.title,
+    subtitle: spec?.subtitle,
+    cover: spec?.cover,
+    more: spec?.more,
+    moreAt: spec == null ? null : (spec.moreAt ?? groups.length).clamp(0, groups.length),
+    groups: groups,
+  );
+}
 
 /// Sleep timer (a submenu, no icons): common durations, custom, after this track;
 /// while it's on, the last group turns it off and shows the time left.
