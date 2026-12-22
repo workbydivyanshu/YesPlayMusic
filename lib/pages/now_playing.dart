@@ -179,6 +179,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
         color: pal.deep,
         child: ClipRect(
           child: Listener(
+            onPointerDown: (_) => _wake(),
             onPointerMove: (_) => _wake(),
             onPointerHover: (_) => _wake(),
             behavior: HitTestBehavior.translucent,
@@ -187,52 +188,43 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                 children: [
                   // 右侧斜放的封面 / MV 画面（随窗口宽高缩放，不侵入左侧歌词区，垂直居中）
                   _Art(
-                  track: t,
-                  playing: app.playing,
-                  back: app.skippedBack,
-                  stageSize: box.biggest,
-                ),
-                // 顶部标题栏区域支持拖动窗口（放在 _TopBar 下层，避免影响按钮点击）
-                const Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: 80,
-                  child: DragWindow(),
-                ),
-                Positioned(
-                  left: 40,
-                  top: 0,
-                  bottom: 110,
-                  width: 780,
-                  child: left,
-                ),
-                const _TopBar(),
-                Positioned(
-                  left: 40,
-                  right: 40,
-                  bottom: 32,
-                  height: 240,
-                  child: TipScope(
-                    child: ValueListenableBuilder<bool>(
-                      valueListenable: _controlsVisible,
-                      builder: (_, visible, _) => AnimatedOpacity(
-                        opacity: visible ? 1 : 0,
-                        duration: controlsFadeDuration,
-                        child: IgnorePointer(
-                          ignoring: !visible,
-                          child: ExcludeSemantics(
-                            excluding: !visible,
-                            child: const _BottomBar(),
-                          ),
-                        ),
+                    track: t,
+                    playing: app.playing,
+                    back: app.skippedBack,
+                    stageSize: box.biggest,
+                  ),
+                  // 顶部标题栏区域支持拖动窗口（放在 _TopBar 下层，避免影响按钮点击）
+                  const Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: 80,
+                    child: DragWindow(),
+                  ),
+                  Positioned(
+                    left: 40,
+                    top: 0,
+                    bottom: 110,
+                    width: 780,
+                    child: left,
+                  ),
+                  _TopBar(visible: _controlsVisible),
+                  Positioned(
+                    left: 40,
+                    right: 40,
+                    bottom: 32,
+                    height: 240,
+                    child: TipScope(
+                      child: _ControlsVisibility(
+                        visible: _controlsVisible,
+                        fadeDuration: controlsFadeDuration,
+                        child: const _BottomBar(),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ), // LayoutBuilder
+                ],
+              ),
+            ), // LayoutBuilder
           ), // Listener
         ), // ClipRect
       ),
@@ -473,8 +465,37 @@ class _Art extends StatelessWidget {
   }
 }
 
+class _ControlsVisibility extends StatelessWidget {
+  const _ControlsVisibility({
+    required this.visible,
+    required this.fadeDuration,
+    required this.child,
+  });
+
+  final ValueListenable<bool> visible;
+  final Duration fadeDuration;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: visible,
+      builder: (_, shown, _) => AnimatedOpacity(
+        opacity: shown ? 1 : 0,
+        duration: fadeDuration,
+        child: IgnorePointer(
+          ignoring: !shown,
+          child: ExcludeSemantics(excluding: !shown, child: child),
+        ),
+      ),
+    );
+  }
+}
+
 class _TopBar extends StatelessWidget {
-  const _TopBar();
+  const _TopBar({required this.visible});
+
+  final ValueListenable<bool> visible;
 
   @override
   Widget build(BuildContext context) {
@@ -485,43 +506,47 @@ class _TopBar extends StatelessWidget {
       left: 0,
       right: 0,
       top: 32,
-      child: Center(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CoverPill(
-              label: context.l10n.npTitle,
-              active: app.npTab == NpTab.lyrics && !t.mv,
-              enabled: !t.mv,
-              onTap: () => app.setNpTab(NpTab.lyrics),
-            ),
-            if (app.canComments) ...[
+      child: _ControlsVisibility(
+        visible: visible,
+        fadeDuration: _NowPlayingPageState.controlsFadeDuration,
+        child: Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CoverPill(
+                label: context.l10n.npTitle,
+                active: app.npTab == NpTab.lyrics && !t.mv,
+                enabled: !t.mv,
+                onTap: () => app.setNpTab(NpTab.lyrics),
+              ),
+              if (app.canComments) ...[
+                const SizedBox(width: 8),
+                CoverPill(
+                  label: context.l10n.npComments,
+                  active: app.npTab == NpTab.comments,
+                  onTap: () => app.setNpTab(NpTab.comments),
+                ),
+              ],
               const SizedBox(width: 8),
               CoverPill(
-                label: context.l10n.npComments,
-                active: app.npTab == NpTab.comments,
-                onTap: () => app.setNpTab(NpTab.comments),
+                label: context.l10n.miniQueue,
+                active:
+                    t.mv ||
+                    app.npTab == NpTab.queue ||
+                    (app.npTab == NpTab.similar && !app.canSimilar) ||
+                    (app.npTab == NpTab.comments && !app.canComments),
+                onTap: () => app.setNpTab(NpTab.queue),
               ),
+              if (app.canSimilar) ...[
+                const SizedBox(width: 8),
+                CoverPill(
+                  label: context.l10n.npSimilar,
+                  active: app.npTab == NpTab.similar && !t.mv,
+                  onTap: () => app.setNpTab(NpTab.similar),
+                ),
+              ],
             ],
-            const SizedBox(width: 8),
-            CoverPill(
-              label: context.l10n.miniQueue,
-              active:
-                  t.mv ||
-                  app.npTab == NpTab.queue ||
-                  (app.npTab == NpTab.similar && !app.canSimilar) ||
-                  (app.npTab == NpTab.comments && !app.canComments),
-              onTap: () => app.setNpTab(NpTab.queue),
-            ),
-            if (app.canSimilar) ...[
-              const SizedBox(width: 8),
-              CoverPill(
-                label: context.l10n.npSimilar,
-                active: app.npTab == NpTab.similar && !t.mv,
-                onTap: () => app.setNpTab(NpTab.similar),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

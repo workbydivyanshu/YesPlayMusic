@@ -87,33 +87,10 @@ void _applyWindowState(Object? state) {
 
 /// Minimize, maximize and close for Windows, where the app draws its own title bar.
 /// Sized and styled like the Windows 11 caption buttons (46 × 32, Segoe glyphs).
-class WindowButtons extends StatefulWidget {
+class WindowButtons extends StatelessWidget {
   const WindowButtons({super.key});
 
   static bool get shown => Platform.isWindows;
-
-  @override
-  State<WindowButtons> createState() => _WindowButtonsState();
-}
-
-class _WindowButtonsState extends State<WindowButtons> {
-  @override
-  void initState() {
-    super.initState();
-    _window.setMethodCallHandler((call) async {
-      if (call.method == 'state') _applyWindowState(call.arguments);
-    });
-    _window
-        .invokeMethod('state')
-        .then(_applyWindowState)
-        .catchError((_) => null);
-  }
-
-  @override
-  void dispose() {
-    _window.setMethodCallHandler(null);
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -221,7 +198,22 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
   );
 
   @override
+  void initState() {
+    super.initState();
+    // Observe the native window state for the whole app lifetime on every
+    // platform, so fullscreen (and maximize/active) changes reach the UI.
+    _window.setMethodCallHandler((call) async {
+      if (call.method == 'state') _applyWindowState(call.arguments);
+    });
+    _window
+        .invokeMethod('state')
+        .then(_applyWindowState)
+        .catchError((_) => null);
+  }
+
+  @override
   void dispose() {
+    _window.setMethodCallHandler(null);
     _npController.dispose();
     super.dispose();
   }
@@ -503,12 +495,6 @@ class _PageTransitionSwitcherState extends State<PageTransitionSwitcher>
   @override
   void initState() {
     super.initState();
-    // Observe the native window state for the whole app lifetime on every
-    // platform, so fullscreen (and maximize/active) changes reach the UI.
-    _window.setMethodCallHandler((call) async {
-      if (call.method == 'state') _applyWindowState(call.arguments);
-    });
-    _window.invokeMethod('state').then(_applyWindowState).catchError((_) => null);
     assert(widget.child.key != null);
     _controller = AnimationController(
       duration: widget.duration,

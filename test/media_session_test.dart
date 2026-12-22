@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:yesplaymusic/data.dart';
 import 'package:yesplaymusic/media_session.dart';
 import 'package:yesplaymusic/music/eq.dart';
@@ -371,5 +375,35 @@ void main() {
     await dispatch('volume', 0.5);
     expect(app.volume, 0.5);
     expect(app.muted, isFalse);
+  });
+
+  test('islandPrimaryDisplay defaults false, persists, and syncs in MediaSession', () async {
+    final prefsFile = File(p.join(AppState.supportDir(), 'prefs.json'));
+    addTearDown(() {
+      if (!prefsFile.existsSync()) return;
+      final prefs = jsonDecode(prefsFile.readAsStringSync()) as Map;
+      prefs.remove('islandPrimaryDisplay');
+      prefsFile.writeAsStringSync(jsonEncode(prefs));
+    });
+
+    expect(app.islandPrimaryDisplay, isFalse);
+    app.setIslandPrimaryDisplay(true);
+    expect(app.islandPrimaryDisplay, isTrue);
+
+    final reloaded = AppState();
+    addTearDown(reloaded.dispose);
+    expect(reloaded.islandPrimaryDisplay, isTrue);
+    reloaded.setIslandPrimaryDisplay(false);
+    expect(reloaded.islandPrimaryDisplay, isFalse);
+
+    session.attach();
+    app.playList([_track('1')]);
+    await pumpEventQueue();
+    outgoing.clear();
+
+    app.setIslandPrimaryDisplay(false);
+    app.setIslandPrimaryDisplay(true);
+    final update = outgoing.lastWhere((c) => c.method == 'update');
+    expect((update.arguments as Map)['islandPrimaryDisplay'], isTrue);
   });
 }

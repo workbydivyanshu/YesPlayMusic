@@ -58,8 +58,12 @@ class FlutterWindow : public Win32Window {
   bool maximized_ = false;
   bool active_ = true;
   bool fullscreen_ = false;
+  bool sent_fullscreen_ = false;
+  WINDOWPLACEMENT fullscreen_placement_{sizeof(WINDOWPLACEMENT)};
+  LONG fullscreen_style_ = 0;
 
   void SendWindowState(bool active);
+  void SetFullscreen(bool fullscreen);
   void OnPlaybackStateChanged(const MediaPlaybackState& state);
 
   // Settings → "keep running after closing the window" (sent by Dart as

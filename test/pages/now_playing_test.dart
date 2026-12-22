@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -16,6 +17,7 @@ import 'package:yesplaymusic/music/player.dart';
 import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/pages/now_playing.dart';
 import 'package:yesplaymusic/pages/settings.dart';
+import 'package:yesplaymusic/shell.dart' show windowFullScreen;
 import 'package:yesplaymusic/state.dart';
 import 'package:yesplaymusic/theme.dart' show F, ts;
 import 'package:yesplaymusic/ui.dart' show Cover;
@@ -942,4 +944,149 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
+  testWidgets(
+    'fullscreen auto-hides Now Playing top and bottom controls after 3s rest and wakes on pointer activity',
+    (t) async {
+      const winChannel = MethodChannel('yesplaymusic/window');
+      var nativeFullscreen = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(winChannel, (c) async {
+            if (c.method == 'state') {
+              return {
+                'maximized': false,
+                'active': true,
+                'fullscreen': nativeFullscreen,
+              };
+            }
+            return null;
+          });
+      addTearDown(() {
+        windowFullScreen.value = false;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(winChannel, null);
+      });
+
+      Future<void> pushFullscreen(bool on) async {
+        nativeFullscreen = on;
+        await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .handlePlatformMessage(
+              winChannel.name,
+              const StandardMethodCodec().encodeMethodCall(
+                MethodCall('state', {
+                  'maximized': false,
+                  'active': true,
+                  'fullscreen': on,
+                }),
+              ),
+              (_) {},
+            );
+      }
+
+      AppState.engineFactory = _FakeEngine.new;
+      addTearDown(() => AppState.engineFactory = AudioEngine.new);
+
+      app.sources.add(_LyricsSource('[00:05.00]Fullscreen line'));
+      app.playList([
+        Track.of(
+          const m.Track(
+            id: 'fs-1',
+            name: 'Fullscreen Song',
+            source: 'fake',
+            duration: 60000,
+          ),
+        ),
+      ]);
+      app.openNowPlaying(NpTab.lyrics);
+
+      t.view.physicalSize = const Size(1440, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+
+      await t.pumpWidget(appFor(app, locale: const Locale('en')));
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(const Duration(milliseconds: 400));
+
+      double opacityFor(Finder f) {
+        final anim = find.ancestor(
+          of: f,
+          matching: find.byType(AnimatedOpacity),
+        );
+        return t.widget<AnimatedOpacity>(anim.first).opacity;
+      }
+
+      bool ignoredFor(Finder f) {
+        final ign = find.ancestor(
+          of: f,
+          matching: find.byType(IgnorePointer),
+        );
+        return t.widget<IgnorePointer>(ign.first).ignoring;
+      }
+
+      bool excludedSemanticsFor(Finder f) {
+        final exc = find.ancestor(
+          of: f,
+          matching: find.byType(ExcludeSemantics),
+        );
+        return t.widget<ExcludeSemantics>(exc.first).excluding;
+      }
+
+      final topPill = find.text('Now Playing');
+      final playCtl = find.byKey(const ValueKey('np-ctl-pause'));
+
+      // Windowed mode: controls stay visible even past 3s.
+      await t.pump(const Duration(seconds: 4));
+      expect(opacityFor(topPill), 1.0);
+      expect(opacityFor(playCtl), 1.0);
+      expect(ignoredFor(topPill), isFalse);
+      expect(ignoredFor(playCtl), isFalse);
+
+      // Navigate while Shell is alive, then enter fullscreen via platform channel:
+      // verifies Shell's lifetime listener survives page switches.
+      await pushFullscreen(true);
+      await t.pump();
+      expect(windowFullScreen.value, isTrue);
+      expect(opacityFor(topPill), 1.0);
+      expect(opacityFor(playCtl), 1.0);
+
+      // Wait full 3s rest delay + fade duration -> both top & bottom hide & ignore input.
+      await t.pump(const Duration(seconds: 3));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(opacityFor(topPill), 0.0);
+      expect(opacityFor(playCtl), 0.0);
+      expect(ignoredFor(topPill), isTrue);
+      expect(ignoredFor(playCtl), isTrue);
+      expect(excludedSemanticsFor(topPill), isTrue);
+      expect(excludedSemanticsFor(playCtl), isTrue);
+
+      // Pointer move wakes both top and bottom immediately and restarts timer.
+      final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(200, 200));
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(const Offset(320, 240));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(opacityFor(topPill), 1.0);
+      expect(opacityFor(playCtl), 1.0);
+      expect(ignoredFor(topPill), isFalse);
+      expect(ignoredFor(playCtl), isFalse);
+
+      // Let timer expire again, then exit fullscreen -> controls restore immediately.
+      await t.pump(const Duration(seconds: 3));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(opacityFor(topPill), 0.0);
+      expect(opacityFor(playCtl), 0.0);
+
+      await pushFullscreen(false);
+      await t.pump(const Duration(milliseconds: 300));
+      expect(windowFullScreen.value, isFalse);
+      expect(opacityFor(topPill), 1.0);
+      expect(opacityFor(playCtl), 1.0);
+      expect(ignoredFor(topPill), isFalse);
+      expect(ignoredFor(playCtl), isFalse);
+
+      await t.pump(const Duration(seconds: 4));
+      expect(opacityFor(playCtl), 1.0);
+    },
+  );
 }

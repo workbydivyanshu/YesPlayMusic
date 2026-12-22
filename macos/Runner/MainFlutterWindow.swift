@@ -118,7 +118,7 @@ class MainFlutterWindow: NSWindow {
     }
     NotificationCenter.default.addObserver(forName: NSWindow.didEnterFullScreenNotification, object: self, queue: .main) { [weak self] _ in
       guard let self = self else { return }
-      MainFlutterWindow.windowChannel?.invokeMethod("state", [
+      MainFlutterWindow.windowChannel?.invokeMethod("state", arguments: [
         "maximized": self.isZoomed,
         "active": self.isKeyWindow,
         "fullscreen": true,
@@ -126,7 +126,7 @@ class MainFlutterWindow: NSWindow {
     }
     NotificationCenter.default.addObserver(forName: NSWindow.didExitFullScreenNotification, object: self, queue: .main) { [weak self] _ in
       guard let self = self else { return }
-      MainFlutterWindow.windowChannel?.invokeMethod("state", [
+      MainFlutterWindow.windowChannel?.invokeMethod("state", arguments: [
         "maximized": self.isZoomed,
         "active": self.isKeyWindow,
         "fullscreen": false,
@@ -418,6 +418,9 @@ final class MediaSession {
     if let dockArt = a["dockArt"] as? Bool { dockArtEnabled = dockArt }
     refreshDockIcon()
     let island = DynamicIsland.shared
+    if let primary = a["islandPrimaryDisplay"] as? Bool {
+      island.primaryDisplay = primary
+    }
     if let on = a["island"] as? Bool { island.setEnabled(on) }
     island.update(
       title: a["title"] as? String ?? "", artist: a["artist"] as? String ?? "",

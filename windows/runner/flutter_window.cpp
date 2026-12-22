@@ -204,18 +204,14 @@ bool FlutterWindow::OnCreate() {
           ReleaseCapture();
           SendMessage(hwnd, WM_SYSCOMMAND, SC_MOVE | HTCAPTION, 0);
         } else if (method == "zoom") {
+          if (fullscreen_) SetFullscreen(false);
           ShowWindow(hwnd, IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE);
         } else if (method == "minimize") {
           ShowWindow(hwnd, SW_MINIMIZE);
         } else if (method == "show") {
           RestoreWindow();
         } else if (method == "toggleFullscreen") {
-          fullscreen_ = !fullscreen_;
-          if (fullscreen_) {
-            ShowWindow(hwnd, SW_MAXIMIZE);
-          } else {
-            ShowWindow(hwnd, SW_RESTORE);
-          }
+          SetFullscreen(!fullscreen_);
         } else if (method == "close") {
           // Same path as Alt+F4, so minimize-to-tray etc. still apply.
           PostMessage(hwnd, WM_CLOSE, 0, 0);
@@ -310,19 +306,54 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::SetFullscreen(bool fullscreen) {
+  HWND hwnd = GetHandle();
+  if (!hwnd || fullscreen == fullscreen_) return;
+  if (fullscreen) {
+    fullscreen_style_ = GetWindowLong(hwnd, GWL_STYLE);
+    fullscreen_placement_.length = sizeof(fullscreen_placement_);
+    if (!GetWindowPlacement(hwnd, &fullscreen_placement_)) return;
+    MONITORINFO mi{sizeof(mi)};
+    if (!GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
+                        &mi)) {
+      return;
+    }
+    fullscreen_ = true;
+    SetWindowLong(hwnd, GWL_STYLE, fullscreen_style_ & ~WS_OVERLAPPEDWINDOW);
+    SetWindowPos(hwnd, HWND_TOP, mi.rcMonitor.left, mi.rcMonitor.top,
+                 mi.rcMonitor.right - mi.rcMonitor.left,
+                 mi.rcMonitor.bottom - mi.rcMonitor.top,
+                 SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+  } else {
+    fullscreen_ = false;
+    SetWindowLong(hwnd, GWL_STYLE, fullscreen_style_);
+    SetWindowPlacement(hwnd, &fullscreen_placement_);
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER |
+                     SWP_FRAMECHANGED);
+  }
+  SendWindowState(active_);
+}
+
 void FlutterWindow::SendWindowState(bool active) {
   HWND hwnd = GetHandle();
   if (!window_channel_ || !hwnd) return;
   const bool maximized = IsZoomed(hwnd) != 0;
-  if (maximized == maximized_ && active == active_) return;
+  if (maximized == maximized_ && active == active_ &&
+      fullscreen_ == sent_fullscreen_) {
+    return;
+  }
   maximized_ = maximized;
   active_ = active;
+  sent_fullscreen_ = fullscreen_;
   window_channel_->InvokeMethod(
       "state", std::make_unique<flutter::EncodableValue>(flutter::EncodableMap{
                    {flutter::EncodableValue("maximized"),
                     flutter::EncodableValue(maximized_)},
                    {flutter::EncodableValue("active"),
                     flutter::EncodableValue(active_)},
+                   {flutter::EncodableValue("fullscreen"),
+                    flutter::EncodableValue(sent_fullscreen_)},
                }));
 }
 
@@ -665,12 +696,12 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     case WM_MOVE:
     case WM_EXITSIZEMOVE:
       // Restarts the timer; SaveWindowFrame skips minimized and maximized.
-      SetTimer(hwnd, kSaveFrameTimer, kSaveFrameDelayMs, nullptr);
+      if (!fullscreen_) SetTimer(hwnd, kSaveFrameTimer, kSaveFrameDelayMs, nullptr);
       break;
     case WM_TIMER:
       if (wparam == kSaveFrameTimer) {
         KillTimer(hwnd, kSaveFrameTimer);
-        SaveWindowFrame(hwnd);
+        if (!fullscreen_) SaveWindowFrame(hwnd);
         return 0;
       }
       break;
@@ -683,12 +714,14 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       DefWindowProc(hwnd, message, wparam, lparam);
       params->rgrc[0].top = top;
       // A maximized window hangs over the screen edge by its frame.
-      if (IsZoomed(hwnd)) params->rgrc[0].top += FrameThickness(hwnd);
+      if (!fullscreen_ && IsZoomed(hwnd)) {
+        params->rgrc[0].top += FrameThickness(hwnd);
+      }
       return 0;
     }
     case WM_NCHITTEST: {
       LRESULT hit = DefWindowProc(hwnd, message, wparam, lparam);
-      if (hit != HTCLIENT || IsZoomed(hwnd)) return hit;
+      if (hit != HTCLIENT || fullscreen_ || IsZoomed(hwnd)) return hit;
       POINT pt{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
       ScreenToClient(hwnd, &pt);
       const int frame = FrameThickness(hwnd);
@@ -701,7 +734,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     }
     case WM_SIZE:
       SendWindowState(active_);
-      SetTimer(hwnd, kSaveFrameTimer, kSaveFrameDelayMs, nullptr);
+      if (!fullscreen_) SetTimer(hwnd, kSaveFrameTimer, kSaveFrameDelayMs, nullptr);
       break;
     case WM_ACTIVATE:
       SendWindowState(LOWORD(wparam) != WA_INACTIVE);

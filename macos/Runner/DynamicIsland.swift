@@ -13,6 +13,12 @@ final class DynamicIsland {
   var send: ((String, Any?) -> Void)?
   /// 主窗口：点封面或歌名时把它叫到前台。
   weak var mainWindow: NSWindow?
+  /// 用户选择优先放在主屏顶部菜单栏，还是优先放在带刘海的屏。
+  var primaryDisplay = false {
+    didSet {
+      if primaryDisplay != oldValue { place() }
+    }
+  }
 
   private var panel: IslandPanel?
   private var globalMonitor: Any?
@@ -110,8 +116,9 @@ final class DynamicIsland {
 
   @objc private func screensChanged() { place() }
 
-  /// 有刘海的屏优先（内建屏），否则放在菜单栏所在的主屏。
+  /// 优先放在带刘海的内建屏，若选择主屏则始终放在菜单栏所在主屏。
   private func targetScreen() -> NSScreen? {
+    if primaryDisplay { return NSScreen.screens.first }
     if #available(macOS 12.0, *),
       let s = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 })
     {
