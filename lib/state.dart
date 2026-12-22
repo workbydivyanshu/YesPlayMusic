@@ -3061,25 +3061,77 @@ class AppState extends ChangeNotifier {
     };
     e.onCompleted = () {
       if (!_engineOnTrack) return;
-      _scrobbler.reset();
-      // 睡眠定时「放完这首」：在下一首开头停下
-      if (sleepAfterTrack) {
-        _clearSleep();
-        _next(play: false, completed: true);
-        return;
-      }
-      if (repeatMode == RepeatMode.one) {
-        e.seek(Duration.zero);
-        e.play();
-      } else {
-        _next(play: true, completed: true);
-      }
+      _handleCompleted();
     };
+    e.onInterrupted = _reopenInterruptedStream;
     e.onAdvanced = _onAdvanced;
     e.onError = (msg) => showToast(L.toastPlaybackError(msg));
     e.setVolume(effectiveVolume);
     e.setEq(eq);
     return e;
+  }
+
+  /// 一首歌真正放完（或中断恢复失败后按放完处理）：结束这一遍听歌记录，
+  /// 再按循环模式前进。HTTP 中断恢复走 [_reopenInterruptedStream]，不走这里。
+  void _handleCompleted() {
+    final e = _engine;
+    _scrobbler.reset();
+    // 睡眠定时「放完这首」：在下一首开头停下
+    if (sleepAfterTrack) {
+      _clearSleep();
+      _next(play: false, completed: true);
+      return;
+    }
+    if (repeatMode == RepeatMode.one) {
+      e?.seek(Duration.zero);
+      e?.play();
+    } else {
+      _next(play: true, completed: true);
+    }
+  }
+
+  /// 已花掉中断恢复预算的那首歌（key）；成功开播后清空，失败后保留防循环。
+  String? _interruptRetriedForKey;
+
+  /// HTTP 流短读中断后只自动恢复一次：按已确认位置重新要地址打开新流，
+  /// 不重置听歌会话、不动队列。预算用完或恢复失败就按正常播完处理。
+  Future<void> _reopenInterruptedStream(int interruptedAtMs) async {
+    final t = track;
+    bool current() =>
+        !_disposed && _engineOnTrack && track.key == t.key;
+    if (!current()) return;
+    if (_interruptRetriedForKey == t.key) {
+      _handleCompleted();
+      return;
+    }
+    final ref = t.ref;
+    if (ref == null) return;
+    _interruptRetriedForKey = t.key;
+    final at = Duration(milliseconds: interruptedAtMs);
+    try {
+      final fresh = await sources.stream(ref);
+      if (!current()) return;
+      if (fresh.isExpired()) {
+        _handleCompleted();
+        return;
+      }
+      _engineStream = fresh;
+      await _eng.open(
+        fresh,
+        key: t.key,
+        play: playing,
+        start: at,
+        rg: _rg,
+        gainDb: streamGainDb(fresh, _rg),
+      );
+      if (!current()) return;
+      _engineKey = t.key;
+      _gaplessDurationPending = true;
+      _setEngineDuration(_eng.duration);
+    } catch (e) {
+      debugPrint('stream recovery: $e');
+      if (current()) _handleCompleted();
+    }
   }
 
   void _stopEngine() {
@@ -3768,6 +3820,7 @@ class AppState extends ChangeNotifier {
       );
       if (_loadedKey == t.key) {
         _renewedForKey = null;
+        _interruptRetriedForKey = null;
         // The load settled: the direct-selection suppression was for this one
         // load, so skipping is armed again for whatever plays next.
         _skipUnavailableOnLoad = true;

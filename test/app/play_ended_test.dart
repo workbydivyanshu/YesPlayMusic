@@ -54,6 +54,8 @@ class _Engine implements PlaybackEngine {
   @override
   void Function()? onCompleted;
   @override
+  void Function(int)? onInterrupted;
+  @override
   void Function(String)? onError;
   @override
   void Function(String key)? onAdvanced;
@@ -151,7 +153,7 @@ void main() {
 
   /// Drive the fake engine to [sec], retrying until the position is accepted
   /// (the async track load may not have finished on the first reports).
-  Future<void> _drive(double sec) async {
+  Future<void> driveAt(double sec) async {
     for (var i = 0; i < 200; i++) {
       engine.at(sec);
       if ((app.position - sec).abs() < 0.001) return;
@@ -174,21 +176,21 @@ void main() {
       () => app.track.ref?.id == '1' && app.playing,
       why: 'first track did not start',
     );
-    await _drive(1);
-    await _drive(2);
-    await _drive(3);
-    await _drive(4);
+    await driveAt(1);
+    await driveAt(2);
+    await driveAt(3);
+    await driveAt(4);
     app.next();
     await _until(
       () => app.track.ref?.id == '2',
       why: 'second track did not load',
     );
     // The previous listen finishes when the new track's first position lands.
-    await _drive(1);
+    await driveAt(1);
     expect(reporter.ended, [(id: '1', playedMs: 3000)]);
     expect(reporter.scrobbled, isEmpty);
 
-    await _drive(2);
+    await driveAt(2);
     app.clearQueue();
     expect(reporter.ended, [
       (id: '1', playedMs: 3000),
@@ -207,16 +209,16 @@ void main() {
     () async {
       app.setRepeatMode(RepeatMode.one);
       await startPlaying(_track('1'));
-      await _drive(1);
-      await _drive(2);
-      await _drive(3);
-      await _drive(4);
+      await driveAt(1);
+      await driveAt(2);
+      await driveAt(3);
+      await driveAt(4);
       engine.onCompleted?.call();
       expect(reporter.ended, [(id: '1', playedMs: 3000)]);
 
-      await _drive(1);
-      await _drive(2);
-      await _drive(3);
+      await driveAt(1);
+      await driveAt(2);
+      await driveAt(3);
       engine.onCompleted?.call();
       expect(reporter.ended, [
         (id: '1', playedMs: 3000),
@@ -227,12 +229,12 @@ void main() {
 
   test('short track reports playEnded but never scrobbles', () async {
     await startPlaying(_track('1', durationMs: 20000));
-    await _drive(1);
-    await _drive(2);
-    await _drive(3);
-    await _drive(4);
-    await _drive(5);
-    await _drive(6);
+    await driveAt(1);
+    await driveAt(2);
+    await driveAt(3);
+    await driveAt(4);
+    await driveAt(5);
+    await driveAt(6);
     app.clearQueue();
     expect(reporter.ended, [(id: '1', playedMs: 5000)]);
     expect(reporter.scrobbled, isEmpty);

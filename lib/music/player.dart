@@ -21,6 +21,12 @@ abstract interface class PlaybackEngine {
   abstract void Function(Duration)? onPosition, onDuration;
   abstract void Function(bool)? onPlaying;
   abstract void Function()? onCompleted;
+
+  /// A progressive HTTP stream demonstrably ended early (short read);
+  /// parameter is the confirmed playback position in milliseconds. The app
+  /// may re-resolve and resume there once. Natural completion uses
+  /// [onCompleted] instead.
+  abstract void Function(int interruptedAtMs)? onInterrupted;
   abstract void Function(String)? onError;
   abstract void Function(String key)? onAdvanced;
   String? get queuedKey;
@@ -52,17 +58,109 @@ abstract interface class PlaybackEngine {
   Future<void> dispose();
 }
 
+/// Watches one progressive HTTP(S) stream for a demonstrable short read.
+///
+/// libmpv flattens read errors into EOF, but libavformat's HTTP protocol
+/// reports the exact byte counts/HTTP status in its `ffmpeg` log lines.
+/// Unknown diagnostics are deliberately not recoverable, and raw URLs or
+/// log lines are never stored or surfaced beyond this tracker.
+class HttpStreamWatchdog {
+  HttpStreamWatchdog(this.url);
+
+  final String url;
+  bool _started = false;
+  bool _rejected = false;
+  bool _shortRead = false;
+
+  static final _shortReadAt = RegExp(
+    r'^(https?): Stream ends prematurely at (\d+), should be (\d+)',
+  );
+  static final _httpError = RegExp(r'^(https?): HTTP error ([45]\d\d)\b');
+
+  /// Only progressive HTTP(S) URLs: no local files, no HLS/DASH manifests.
+  bool get watchable {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.host.isEmpty) return false;
+    if (uri.scheme != 'http' && uri.scheme != 'https') return false;
+    final path = uri.path.toLowerCase();
+    return !path.endsWith('.m3u8') && !path.endsWith('.mpd');
+  }
+
+  /// Playback actually started (a position was reported), so this is a
+  /// listen, not a container probe or a seek-time read.
+  void notePosition(Duration pos) {
+    if (pos > Duration.zero) _started = true;
+  }
+
+  void noteLog(String prefix, String text) {
+    if (prefix != 'ffmpeg' || !watchable) return;
+    final t = text.trim();
+    if (_httpError.hasMatch(t)) {
+      // A rejected request (expired credentials, removed media) is not a
+      // dropped connection; it overrides any earlier short read.
+      _rejected = true;
+      return;
+    }
+    final m = _shortReadAt.firstMatch(t);
+    if (m == null) return;
+    final have = BigInt.tryParse(m.group(2)!);
+    final want = BigInt.tryParse(m.group(3)!);
+    if (have != null &&
+        want != null &&
+        have > BigInt.zero &&
+        have < want &&
+        want != BigInt.parse('18446744073709551615')) {
+      _shortRead = true;
+    }
+  }
+
+  bool _earlyEnd(Duration position, Duration duration) =>
+      duration > position && duration - position > const Duration(seconds: 1);
+
+  /// Completed arrived far from the end: wait briefly for buffered ffmpeg
+  /// logs to land before deciding interrupted vs. natural completion.
+  bool shouldSettle(Duration position, Duration duration) =>
+      watchable && _started && !_rejected && _earlyEnd(position, duration);
+
+  bool isInterrupted(Duration position, Duration duration) =>
+      shouldSettle(position, duration) && _shortRead;
+}
+
 class AudioEngine implements PlaybackEngine {
   AudioEngine() {
     _subs = [
-      _p.stream.position.listen((d) => onPosition?.call(d)),
+      _p.stream.position.listen((d) {
+        _watchdog?.notePosition(d);
+        onPosition?.call(d);
+      }),
       _p.stream.duration.listen((d) => onDuration?.call(d)),
       _p.stream.playing.listen((v) {
         LiveSpectrum.instance.playing = v;
         onPlaying?.call(v);
       }),
+      _p.stream.log.listen((e) => _watchdog?.noteLog(e.prefix, e.text)),
       _p.stream.completed.listen((done) {
         if (!done || _queuedKey != null) return;
+        final wd = _watchdog;
+        if (wd != null &&
+            wd.shouldSettle(_p.state.position, _p.state.duration)) {
+          // mpv can deliver EOF before buffered ffmpeg logs; give them a
+          // brief settle beat (cancelled by any new open/stop) to land.
+          final gen = _openGen;
+          _settleTimer?.cancel();
+          _settleTimer = Timer(const Duration(milliseconds: 40), () {
+            if (gen != _openGen || !identical(_watchdog, wd)) return;
+            final pos = _p.state.position;
+            // media_kit restarts at playlist index 0 after EOF.
+            _prunePlayedTracks().ignore();
+            if (wd.isInterrupted(pos, _p.state.duration)) {
+              onInterrupted?.call(pos.inMilliseconds);
+            } else {
+              onCompleted?.call();
+            }
+          });
+          return;
+        }
         // media_kit restarts at playlist index 0 after EOF.
         _prunePlayedTracks().ignore();
         onCompleted?.call();
@@ -128,8 +226,17 @@ class AudioEngine implements PlaybackEngine {
   static final _mpvGuardToken = _MpvGuardToken();
 
   final mk.Player _p = mk.Player(
-    configuration: const mk.PlayerConfiguration(title: 'YesPlayMusic'),
+    configuration: const mk.PlayerConfiguration(
+      title: 'YesPlayMusic',
+      logLevel: mk.MPVLogLevel.warn,
+    ),
   );
+
+  HttpStreamWatchdog? _watchdog;
+  Timer? _settleTimer;
+
+  @override
+  void Function(int)? onInterrupted;
   late final List<StreamSubscription<Object?>> _subs;
 
   @override
@@ -171,30 +278,52 @@ class AudioEngine implements PlaybackEngine {
   /// 打开并（默认）开始播放，替换 mpv 的整个列表。[start] 恢复上次的进度。
   /// [rg] 和 [gainDb] 是这首的 ReplayGain，见 replay_gain.dart。
   @override
-  Future<void> open(AudioStream s, {required String key, bool play = true,
-      Duration? start, String rg = 'no', double gainDb = 0}) async {
+  Future<void> open(
+    AudioStream s, {
+    required String key,
+    bool play = true,
+    Duration? start,
+    String rg = 'no',
+    double gainDb = 0,
+  }) async {
     final gen = ++_openGen;
+    _settleTimer?.cancel();
+    _watchdog = HttpStreamWatchdog(s.url);
     _currentKey = key;
     LiveSpectrum.instance.reset(hold: true);
-    await _p.open(_media(s, key: key, start: start, rg: rg, gainDb: gainDb), play: play);
+    await _p.open(
+      _media(s, key: key, start: start, rg: rg, gainDb: gainDb),
+      play: play,
+    );
     if (gen == _openGen && play) LiveSpectrum.instance.resume();
   }
 
-  mk.Media _media(AudioStream s, {required String key, Duration? start,
-      required String rg, required double gainDb}) {
+  mk.Media _media(
+    AudioStream s, {
+    required String key,
+    Duration? start,
+    required String rg,
+    required double gainDb,
+  }) {
     final uri = Uri.parse(s.url);
     // mpv 对 file:// 里的中文、空格等转义处理不一，直接给本地路径最稳。
     final target = uri.scheme == 'file' ? uri.toFilePath() : s.url;
-    return mk.Media(target,
-        httpHeaders: s.headers.isEmpty ? null : s.headers,
-        start: start,
-        extras: {'key': key, 'rg': rg, 'gain': gainDb});
+    return mk.Media(
+      target,
+      httpHeaders: s.headers.isEmpty ? null : s.headers,
+      start: start,
+      extras: {'key': key, 'rg': rg, 'gain': gainDb},
+    );
   }
 
   void _onPlaylist(mk.Playlist pl) {
     if (pl.index <= 0 || pl.index >= pl.medias.length) return;
     final key = pl.medias[pl.index].extras?['key'];
     if (key is! String || key == _currentKey) return;
+    // The gapless successor (a local file) is not the watched HTTP stream;
+    // its diagnostics must not be attributed to the file that just ended.
+    _watchdog = null;
+    _settleTimer?.cancel();
     _currentKey = key;
     if (_queuedKey == key) _queuedKey = null;
     onAdvanced?.call(key);
@@ -208,15 +337,25 @@ class AudioEngine implements PlaybackEngine {
       final ms = _p.state.playlist.medias;
       if (pos < 0 || pos >= ms.length) return;
       final x = ms[pos].extras;
-      await n.setProperty('file-local-options/replaygain', '${x?['rg'] ?? 'no'}');
+      await n.setProperty(
+        'file-local-options/replaygain',
+        '${x?['rg'] ?? 'no'}',
+      );
       final gain = (x?['gain'] as num?)?.toDouble() ?? 0;
-      await n.setProperty('file-local-options/replaygain-fallback', gain.toStringAsFixed(2));
+      await n.setProperty(
+        'file-local-options/replaygain-fallback',
+        gain.toStringAsFixed(2),
+      );
     } catch (_) {}
   }
 
   @override
-  Future<void> queueNext(AudioStream s, {required String key,
-      String rg = 'no', double gainDb = 0}) async {
+  Future<void> queueNext(
+    AudioStream s, {
+    required String key,
+    String rg = 'no',
+    double gainDb = 0,
+  }) async {
     await dropQueued();
     await _prunePlayedTracks();
     _queuedKey = key;
@@ -234,7 +373,9 @@ class AudioEngine implements PlaybackEngine {
     if (_queuedKey == null) return;
     _queuedKey = null;
     final pl = _p.state.playlist;
-    for (var i = pl.medias.length - 1; i > pl.index; i--) { await _p.remove(i); }
+    for (var i = pl.medias.length - 1; i > pl.index; i--) {
+      await _p.remove(i);
+    }
   }
 
   @override
@@ -243,12 +384,17 @@ class AudioEngine implements PlaybackEngine {
     if (n is! mk.NativePlayer) return;
     await n.setProperty('replaygain', rg);
     await n.setProperty('file-local-options/replaygain', rg);
-    await n.setProperty('file-local-options/replaygain-fallback', gainDb.toStringAsFixed(2));
+    await n.setProperty(
+      'file-local-options/replaygain-fallback',
+      gainDb.toStringAsFixed(2),
+    );
   }
 
   @override
   Future<void> setEq(EqSettings s) async {
-    final prev = _eq; _eq = s; _preampDb = eqPreamp(s);
+    final prev = _eq;
+    _eq = s;
+    _preampDb = eqPreamp(s);
     await _applyVolume();
     final n = _p.platform;
     if (n is! mk.NativePlayer) return;
@@ -256,7 +402,12 @@ class AudioEngine implements PlaybackEngine {
       final a = prev.gains, b = s.gains;
       for (var i = 0; i < eqBands.length; i++) {
         if (a[i] == b[i]) continue;
-        await n.command(['af-command', eqLabel(i), 'g', b[i].toStringAsFixed(1)]);
+        await n.command([
+          'af-command',
+          eqLabel(i),
+          'g',
+          b[i].toStringAsFixed(1),
+        ]);
       }
     } else if (prev.active != s.active || s.active) {
       await _setAf();
@@ -301,6 +452,7 @@ class AudioEngine implements PlaybackEngine {
     LiveSpectrum.instance.resume();
     return _p.play();
   }
+
   @override
   Future<void> pause() => _p.pause();
   @override
@@ -308,10 +460,17 @@ class AudioEngine implements PlaybackEngine {
 
   /// 0~1，滑块位置。
   @override
-  Future<void> setVolume(double v) { _volume = v; return _applyVolume(); }
+  Future<void> setVolume(double v) {
+    _volume = v;
+    return _applyVolume();
+  }
 
   @override
-  Future<void> setFade(double f) { _fade = f.clamp(0.0, 1.0); return _applyVolume(); }
+  Future<void> setFade(double f) {
+    _fade = f.clamp(0.0, 1.0);
+    return _applyVolume();
+  }
+
   Future<void> _applyVolume() {
     // The visualizer taps mpv's output after its software volume; undo the
     // slider and preamp (not the sleep fade) so the bars don't follow volume.
@@ -343,6 +502,8 @@ class AudioEngine implements PlaybackEngine {
   @override
   Future<void> stop() async {
     _openGen++;
+    _settleTimer?.cancel();
+    _watchdog = null;
     _currentKey = null;
     _queuedKey = null;
     LiveSpectrum.instance.reset(hold: true);
@@ -351,6 +512,8 @@ class AudioEngine implements PlaybackEngine {
 
   @override
   Future<void> dispose() async {
+    _settleTimer?.cancel();
+    _watchdog = null;
     for (final s in _subs) {
       await s.cancel();
     }

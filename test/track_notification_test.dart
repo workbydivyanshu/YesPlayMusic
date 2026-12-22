@@ -32,6 +32,8 @@ class _StubEngine implements PlaybackEngine {
   @override
   void Function()? onCompleted;
   @override
+  void Function(int)? onInterrupted;
+  @override
   void Function(String)? onError;
   @override
   void Function(String key)? onAdvanced;
