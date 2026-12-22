@@ -240,4 +240,41 @@ void main() {
     expect(reporter.ended, [(id: '1', playedMs: 1000)]);
     expect(engine.opens, hasLength(1));
   });
+
+  test('natural repeat-one completion restores the single recovery budget for the next loop', () async {
+    src.results.addAll([
+      _stream('https://example.com/one.mp3'),
+      _stream('https://example.com/two.mp3'),
+      _stream('https://example.com/three.mp3'),
+    ]);
+    final t = _track('1');
+    app.playList([t]);
+    await playUntil(t);
+    app.setRepeatMode(RepeatMode.one);
+
+    await driveAt(1);
+    await driveAt(2);
+    engine.onInterrupted!(2500);
+    await _until(() => engine.opens.length == 2, why: 'first loop not reopened');
+    await driveAt(3);
+    await driveAt(4);
+
+    // Natural end of loop 1 reports final listen and starts loop 2 with a fresh budget.
+    engine.onCompleted!();
+    await _until(() => reporter.ended.length == 1, why: 'loop 1 did not end');
+    expect(reporter.ended.single, (id: '1', playedMs: 3000));
+
+    await driveAt(1);
+    await driveAt(2);
+    engine.onInterrupted!(2200);
+    await _until(() => engine.opens.length == 3, why: 'second loop did not reopen');
+    expect(engine.opens[2].url, 'https://example.com/three.mp3');
+    expect(engine.opens[2].start, const Duration(milliseconds: 2200));
+
+    // Loop 2 still allows only one recovery.
+    await driveAt(3);
+    engine.onInterrupted!(3100);
+    await _until(() => reporter.ended.length == 2, why: 'loop 2 exhaustion did not settle');
+    expect(engine.opens, hasLength(3));
+  });
 }

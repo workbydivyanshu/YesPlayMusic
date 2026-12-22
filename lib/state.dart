@@ -3104,7 +3104,7 @@ class AppState extends ChangeNotifier {
 
   /// 一首歌真正放完（或中断恢复失败后按放完处理）：结束这一遍听歌记录，
   /// 再按循环模式前进。HTTP 中断恢复走 [_reopenInterruptedStream]，不走这里。
-  void _handleCompleted() {
+  void _handleCompleted({bool natural = true}) {
     final e = _engine;
     _scrobbler.reset();
     // 睡眠定时「放完这首」：在下一首开头停下
@@ -3114,6 +3114,9 @@ class AppState extends ChangeNotifier {
       return;
     }
     if (repeatMode == RepeatMode.one) {
+      // 单曲循环自然重播算新的一遍，归还一次中断恢复预算；恢复失败或耗尽
+      // 后退回这里时不归还，避免坏链接在单曲循环里无限重试。
+      if (natural) _interruptRetriedForKey = null;
       e?.seek(Duration.zero);
       e?.play();
     } else {
@@ -3132,7 +3135,7 @@ class AppState extends ChangeNotifier {
         !_disposed && _engineOnTrack && track.key == t.key;
     if (!current()) return;
     if (_interruptRetriedForKey == t.key) {
-      _handleCompleted();
+      _handleCompleted(natural: false);
       return;
     }
     final ref = t.ref;
@@ -3143,7 +3146,7 @@ class AppState extends ChangeNotifier {
       final fresh = await sources.stream(ref);
       if (!current()) return;
       if (fresh.isExpired()) {
-        _handleCompleted();
+        _handleCompleted(natural: false);
         return;
       }
       _engineStream = fresh;
@@ -3161,7 +3164,7 @@ class AppState extends ChangeNotifier {
       _setEngineDuration(_eng.duration);
     } catch (e) {
       debugPrint('stream recovery: $e');
-      if (current()) _handleCompleted();
+      if (current()) _handleCompleted(natural: false);
     }
   }
 
