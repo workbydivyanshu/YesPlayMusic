@@ -2175,6 +2175,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get shortcutUnset => '未設定';
 
   @override
+  String get shortcutShowMainWindow => 'メインウィンドウを表示';
+
+  @override
   String get shortcutOpenSearch => '検索を開く';
 
   @override

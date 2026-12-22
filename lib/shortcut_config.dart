@@ -18,17 +18,23 @@ enum ShortcutAction {
   volumeDown('volumeDown', repeatable: true),
   mute('mute', repeatable: false),
   likeCurrent('likeCurrent', repeatable: false),
-  search('search', repeatable: false, whileTyping: true);
+  search('search', repeatable: false, whileTyping: true),
+  showMainWindow('showMainWindow', repeatable: false, supportsApp: false);
 
   const ShortcutAction(
     this.id, {
     required this.repeatable,
     this.whileTyping = false,
+    this.supportsApp = true,
   });
 
   final String id;
   final bool repeatable;
   final bool whileTyping;
+  final bool supportsApp;
+
+  bool supportsScope(ShortcutScope scope) =>
+      scope == ShortcutScope.global || supportsApp;
 
   String label(AppLocalizations l) => switch (this) {
     ShortcutAction.playPause => l.shortcutPlayPause,
@@ -39,6 +45,7 @@ enum ShortcutAction {
     ShortcutAction.mute => l.shortcutMute,
     ShortcutAction.likeCurrent => l.shortcutLikeCurrent,
     ShortcutAction.search => l.shortcutOpenSearch,
+    ShortcutAction.showMainWindow => l.shortcutShowMainWindow,
   };
 
   static ShortcutAction? byId(String id) {
@@ -401,11 +408,13 @@ class ShortcutConfig {
     Map<ShortcutAction, KeyBinding?> parseScope(
       Object? mapRaw,
       Map<ShortcutAction, KeyBinding?> defaults, {
+      required ShortcutScope scope,
       required bool requireModifier,
     }) {
       final out = Map<ShortcutAction, KeyBinding?>.from(defaults);
       if (mapRaw is! Map) return out;
       for (final action in ShortcutAction.values) {
+        if (scope == ShortcutScope.app && !action.supportsApp) continue;
         if (!mapRaw.containsKey(action.id)) continue;
         final val = mapRaw[action.id];
         if (val == null) {
@@ -425,11 +434,13 @@ class ShortcutConfig {
       appBindings: parseScope(
         raw['app'],
         def.appBindings,
+        scope: ShortcutScope.app,
         requireModifier: false,
       ),
       globalBindings: parseScope(
         raw['global'],
         def.globalBindings,
+        scope: ShortcutScope.global,
         requireModifier: true,
       ),
     );
@@ -439,7 +450,8 @@ class ShortcutConfig {
     'version': currentVersion,
     'globalEnabled': globalEnabled,
     'app': {
-      for (final a in ShortcutAction.values) a.id: appBindings[a]?.toSpec(),
+      for (final a in ShortcutAction.values)
+        if (a.supportsApp) a.id: appBindings[a]?.toSpec(),
     },
     'global': {
       for (final a in ShortcutAction.values) a.id: globalBindings[a]?.toSpec(),
@@ -479,6 +491,9 @@ class ShortcutConfig {
     final nextApp = Map<ShortcutAction, KeyBinding?>.from(appBindings);
     final nextGlobal = Map<ShortcutAction, KeyBinding?>.from(globalBindings);
     final target = scope == ShortcutScope.app ? nextApp : nextGlobal;
+    if (scope == ShortcutScope.app && !action.supportsApp) {
+      return this;
+    }
     if (replaceConflict && binding != null) {
       for (final a in ShortcutAction.values) {
         if (a != action && target[a] == binding) {

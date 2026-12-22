@@ -5,7 +5,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart'
     show kDebugMode, kProfileMode, listEquals, visibleForTesting;
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/services.dart'
+    show Clipboard, ClipboardData, MethodChannel;
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
@@ -3609,6 +3610,12 @@ class AppState extends ChangeNotifier {
       case ShortcutAction.search:
         closeNowPlaying();
         focusSearch();
+      case ShortcutAction.showMainWindow:
+        unawaited(
+          const MethodChannel('yesplaymusic/window')
+              .invokeMethod('show')
+              .catchError((_) => null),
+        );
     }
   }
 

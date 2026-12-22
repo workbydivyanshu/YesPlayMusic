@@ -2164,6 +2164,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shortcutUnset => '未设置';
 
   @override
+  String get shortcutShowMainWindow => '显示主窗口';
+
+  @override
   String get shortcutOpenSearch => '打开搜索';
 
   @override
@@ -4399,6 +4402,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get shortcutUnset => '未設定';
+
+  @override
+  String get shortcutShowMainWindow => '顯示主視窗';
 
   @override
   String get shortcutOpenSearch => '開啟搜尋';

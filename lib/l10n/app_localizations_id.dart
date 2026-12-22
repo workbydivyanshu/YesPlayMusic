@@ -2213,6 +2213,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get shortcutUnset => 'Belum diatur';
 
   @override
+  String get shortcutShowMainWindow => 'Tampilkan jendela utama';
+
+  @override
   String get shortcutOpenSearch => 'Buka pencarian';
 
   @override

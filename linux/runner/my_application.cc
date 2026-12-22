@@ -295,6 +295,11 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                              gpointer user_data) {
   MyApplication* self = MY_APPLICATION(user_data);
   const gchar* method = fl_method_call_get_name(call);
+  if (g_strcmp0(method, "show") == 0) {
+    restore_main_window(self, "", TRUE);
+    fl_method_call_respond_success(call, nullptr, nullptr);
+    return;
+  }
   if (g_strcmp0(method, "close") == 0) {
     // Ctrl+W over the same channel as the Windows close button: the close
     // button's path, so the keep-running delete-event interceptor applies.

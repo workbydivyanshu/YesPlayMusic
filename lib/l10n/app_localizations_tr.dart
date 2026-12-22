@@ -2216,6 +2216,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get shortcutUnset => 'Atanmadı';
 
   @override
+  String get shortcutShowMainWindow => 'Ana pencereyi göster';
+
+  @override
   String get shortcutOpenSearch => 'Aramayı Aç';
 
   @override

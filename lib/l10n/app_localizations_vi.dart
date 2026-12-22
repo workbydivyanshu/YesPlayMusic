@@ -2212,6 +2212,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get shortcutUnset => 'Chưa đặt';
 
   @override
+  String get shortcutShowMainWindow => 'Hiện cửa sổ chính';
+
+  @override
   String get shortcutOpenSearch => 'Mở tìm kiếm';
 
   @override

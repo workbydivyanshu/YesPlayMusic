@@ -2226,6 +2226,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get shortcutUnset => 'Não definido';
 
   @override
+  String get shortcutShowMainWindow => 'Mostrar a janela principal';
+
+  @override
   String get shortcutOpenSearch => 'Abrir busca';
 
   @override

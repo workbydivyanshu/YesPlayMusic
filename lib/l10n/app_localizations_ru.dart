@@ -2221,6 +2221,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get shortcutUnset => 'Не задано';
 
   @override
+  String get shortcutShowMainWindow => 'Показать главное окно';
+
+  @override
   String get shortcutOpenSearch => 'Открыть поиск';
 
   @override

@@ -2175,6 +2175,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shortcutUnset => '미설정';
 
   @override
+  String get shortcutShowMainWindow => '메인 창 표시';
+
+  @override
   String get shortcutOpenSearch => '검색 열기';
 
   @override

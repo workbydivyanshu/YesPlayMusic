@@ -1540,6 +1540,7 @@
   "shortcutScopeGlobal": "全局",
   "@shortcutScopeGlobal": { "description": "Shortcuts column header and popover scope label for global shortcuts" },
   "shortcutUnset": "未设置",
+  "shortcutShowMainWindow": "显示主窗口",
   "@shortcutUnset": { "description": "Placeholder text for an unbound shortcut slot" },
   "shortcutOpenSearch": "打开搜索",
   "@shortcutOpenSearch": { "description": "Shortcut action label for opening search" },

@@ -207,6 +207,8 @@ bool FlutterWindow::OnCreate() {
           ShowWindow(hwnd, IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE);
         } else if (method == "minimize") {
           ShowWindow(hwnd, SW_MINIMIZE);
+        } else if (method == "show") {
+          RestoreWindow();
         } else if (method == "close") {
           // Same path as Alt+F4, so minimize-to-tray etc. still apply.
           PostMessage(hwnd, WM_CLOSE, 0, 0);

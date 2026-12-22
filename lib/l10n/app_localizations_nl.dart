@@ -2231,6 +2231,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get shortcutUnset => 'Niet ingesteld';
 
   @override
+  String get shortcutShowMainWindow => 'Hoofdvenster tonen';
+
+  @override
   String get shortcutOpenSearch => 'Zoeken openen';
 
   @override

@@ -84,6 +84,11 @@ class MainFlutterWindow: NSWindow {
       case "zoom":
         self.zoom(nil)
         result(nil)
+      case "show":
+        NSApp.activate(ignoringOtherApps: true)
+        if self.isMiniaturized { self.deminiaturize(nil) }
+        self.makeKeyAndOrderFront(nil)
+        result(nil)
       case "close":
         // ⌘W over the same channel as the Windows close button: native
         // File > Close semantics, performClose on the key window. A

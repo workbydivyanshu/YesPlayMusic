@@ -3895,6 +3895,12 @@ abstract class AppLocalizations {
   /// **'未设置'**
   String get shortcutUnset;
 
+  /// No description provided for @shortcutShowMainWindow.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示主窗口'**
+  String get shortcutShowMainWindow;
+
   /// Shortcut action label for opening search
   ///
   /// In zh, this message translates to:

@@ -2198,6 +2198,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get shortcutUnset => 'ยังไม่ตั้งค่า';
 
   @override
+  String get shortcutShowMainWindow => 'แสดงหน้าต่างหลัก';
+
+  @override
   String get shortcutOpenSearch => 'เปิดการค้นหา';
 
   @override
