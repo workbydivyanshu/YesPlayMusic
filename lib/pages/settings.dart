@@ -551,7 +551,7 @@ class _LyricsCard extends StatelessWidget {
               ),
               for (final s in app.lyricsProviderPlugins)
                 MenuItem(
-                  s.id,
+                  '',
                   s.tr(s.info.name),
                   checked: app.lyricsProvider == s.id,
                   onTap: () => app.setLyricsProvider(s.id),

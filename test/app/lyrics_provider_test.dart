@@ -292,10 +292,18 @@ void main() {
     await t.scrollUntilVisible(find.text('歌词来源'), 160);
     await t.pump();
     expect(find.text('歌词来源'), findsOneWidget);
-    // The picker defaults to the original lyrics when nothing is selected.
-    // (Opening the shared dropdown menu in this harness overflows under the
-    // test font metrics; selection itself is covered by the unit tests.)
-    expect(find.textContaining('原有歌词'), findsWidgets);
+    expect(find.text('歌曲原有歌词'), findsOneWidget);
+
+    await t.tap(find.text('歌曲原有歌词'));
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 80));
+    }
+    expect(find.text('LyricsFX'), findsOneWidget);
+    await t.tap(find.text('LyricsFX'));
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 80));
+    }
+    expect(app.lyricsProvider, pluginId);
     expect(t.takeException(), isNull);
     // Flush AppState debounce / toast timers before the test ends.
     await t.pump(const Duration(seconds: 3));
