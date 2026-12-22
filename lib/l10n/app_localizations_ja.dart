@@ -1161,6 +1161,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tabSongs => '曲';
 
   @override
+  String get tabFolders => 'フォルダー';
+
+  @override
+  String get settingsLibraryFolders => 'ライブラリにフォルダーを表示';
+
+  @override
+  String get libraryNoFolders => '音楽が入ったフォルダーがありません';
+
+  @override
   String get tabAlbums => 'アルバム';
 
   @override

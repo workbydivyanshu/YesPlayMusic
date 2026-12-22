@@ -612,6 +612,14 @@ class _LyricsCard extends StatelessWidget {
             ],
           ),
         ),
+        _row(
+          64,
+          l.settingsLibraryFolders,
+          Toggle(
+            value: app.showLibraryFolders,
+            onChanged: app.setShowLibraryFolders,
+          ),
+        ),
       ],
     );
   }

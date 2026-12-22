@@ -368,6 +368,9 @@
   "mcpPortStartFailed": "Không thể khởi động trên cổng {port}: {error}",
 
   "tabSongs": "Bài hát",
+  "tabFolders": "Thư mục",
+  "settingsLibraryFolders": "Hiện thư mục trong thư viện",
+  "libraryNoFolders": "Không có thư mục chứa nhạc",
   "tabAlbums": "Album",
   "tabPlaylists": "Danh sách phát",
   "tabArtists": "Nghệ sĩ",

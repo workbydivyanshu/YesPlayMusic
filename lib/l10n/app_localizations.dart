@@ -2239,6 +2239,24 @@ abstract class AppLocalizations {
   /// **'歌曲'**
   String get tabSongs;
 
+  /// No description provided for @tabFolders.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件夹'**
+  String get tabFolders;
+
+  /// No description provided for @settingsLibraryFolders.
+  ///
+  /// In zh, this message translates to:
+  /// **'在音乐库中显示文件夹'**
+  String get settingsLibraryFolders;
+
+  /// No description provided for @libraryNoFolders.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有包含音乐的文件夹'**
+  String get libraryNoFolders;
+
   /// No description provided for @tabAlbums.
   ///
   /// In zh, this message translates to:

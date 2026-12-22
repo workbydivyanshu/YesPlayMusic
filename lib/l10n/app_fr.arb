@@ -367,6 +367,9 @@
   "mcpPortStartFailed": "Échec du démarrage sur le port {port} : {error}",
 
   "tabSongs": "Titres",
+  "tabFolders": "Dossiers",
+  "settingsLibraryFolders": "Afficher les dossiers dans la bibliothèque",
+  "libraryNoFolders": "Aucun dossier contenant de la musique",
   "tabAlbums": "Albums",
   "tabPlaylists": "Playlists",
   "tabArtists": "Artistes",

@@ -367,6 +367,9 @@
   "mcpPortStartFailed": "Не удалось запустить на порту {port}: {error}",
 
   "tabSongs": "Треки",
+  "tabFolders": "Папки",
+  "settingsLibraryFolders": "Показывать папки в медиатеке",
+  "libraryNoFolders": "Нет папок с музыкой",
   "tabAlbums": "Альбомы",
   "tabPlaylists": "Плейлисты",
   "tabArtists": "Исполнители",

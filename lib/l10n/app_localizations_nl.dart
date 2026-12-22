@@ -1200,6 +1200,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get tabSongs => 'Nummers';
 
   @override
+  String get tabFolders => 'Mappen';
+
+  @override
+  String get settingsLibraryFolders => 'Mappen in de bibliotheek tonen';
+
+  @override
+  String get libraryNoFolders => 'Geen mappen met muziek';
+
+  @override
   String get tabAlbums => 'Albums';
 
   @override

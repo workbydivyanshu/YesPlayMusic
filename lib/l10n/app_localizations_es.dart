@@ -1199,6 +1199,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tabSongs => 'Canciones';
 
   @override
+  String get tabFolders => 'Carpetas';
+
+  @override
+  String get settingsLibraryFolders => 'Mostrar carpetas en la biblioteca';
+
+  @override
+  String get libraryNoFolders => 'No hay carpetas con música';
+
+  @override
   String get tabAlbums => 'Álbumes';
 
   @override

@@ -368,6 +368,9 @@
   "mcpPortStartFailed": "Gagal memulai di port {port}: {error}",
 
   "tabSongs": "Lagu",
+  "tabFolders": "Folder",
+  "settingsLibraryFolders": "Tampilkan folder di Pustaka",
+  "libraryNoFolders": "Tidak ada folder berisi musik",
   "tabAlbums": "Album",
   "tabPlaylists": "Playlist",
   "tabArtists": "Artis",

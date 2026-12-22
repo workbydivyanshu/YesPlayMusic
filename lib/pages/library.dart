@@ -19,6 +19,7 @@ import '../theme.dart';
 import '../ui.dart';
 import 'common.dart';
 import 'settings.dart' show openPluginSettings;
+import 'folders.dart' show localMusicFolders, FoldersBody;
 import 'remote.dart' show Notice, errorText;
 import 'links.dart';
 
@@ -82,6 +83,8 @@ class LibraryPage extends StatelessWidget {
           right = _PlaylistTabs();
         case 'artists':
           body = const _ArtistsBody();
+        case 'folders':
+          body = const FoldersBody();
         default:
           body = const _AlbumsBody();
           right = TextTabs(
@@ -136,13 +139,19 @@ class _LibraryHeader extends StatelessWidget {
         ? '…'
         : formatCount(count, locale);
     final l = context.l10n;
-    final tabs = [
+    // folders tab count = number of folders, not tracks
+    final folderCount = app.showLibraryFolders && app.effectiveSourceId == 'local'
+        ? localMusicFolders(app.musicFolders, app.library?.tracks ?? const []).length
+        : 0;
+    final tabs2 = [
       (l.tabSongs, n('tracks', lib?.tracks.length ?? 0), 'songs'),
       (l.tabAlbums, n('albums', lib?.albums.length ?? 0), 'albums'),
       (l.tabPlaylists, n('playlists', lib?.playlists.length ?? 0), 'playlists'),
       (l.tabArtists, n('artists', lib?.artists.length ?? 0), 'artists'),
+      if (app.showLibraryFolders && app.effectiveSourceId == 'local')
+        (l.tabFolders, formatCount(folderCount, locale), 'folders'),
     ];
-    final selected = math.max(0, tabs.indexWhere((t) => t.$3 == active));
+    final selected = math.max(0, tabs2.indexWhere((t) => t.$3 == active));
     // 整个音乐库为空（没加音乐来源、本地也没歌）：只留空状态，标签和 Coverflow 都不显示
     if (!pending && lib == null) return const SizedBox(height: _headerH);
     return SizedBox(
@@ -154,13 +163,15 @@ class _LibraryHeader extends StatelessWidget {
           Positioned(
             right: 40,
             top: 66,
-            child: IconBtn(
-              key: const Key('library-coverflow'),
-              'coverflow',
-              size: BtnSize.m,
-              tip: 'Coverflow',
-              onTap: () => app.go('/coverflow/$active'),
-            ),
+            child: active == 'folders'
+              ? const SizedBox.shrink()
+              : IconBtn(
+                  key: const Key('library-coverflow'),
+                  'coverflow',
+                  size: BtnSize.m,
+                  tip: 'Coverflow',
+                  onTap: () => app.go('/coverflow/$active'),
+                ),
           ),
           Positioned(
             left: 40,
@@ -168,9 +179,9 @@ class _LibraryHeader extends StatelessWidget {
             top: 72,
             child: LineTabs(
               showLine: false,
-              items: [for (final t in tabs) (t.$1, t.$2)],
+              items: [for (final t in tabs2) (t.$1, t.$2)],
               selected: selected,
-              onChanged: (i) => app.replace('/library/${tabs[i].$3}'),
+              onChanged: (i) => app.replace('/library/${tabs2[i].$3}'),
             ),
           ),
           // 排序控件在 Coverflow 按钮左边（按钮 40 宽 + 24 间距）

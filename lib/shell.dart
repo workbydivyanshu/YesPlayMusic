@@ -11,6 +11,7 @@ import 'menus.dart';
 import 'pages/album.dart';
 import 'pages/coverflow.dart';
 import 'pages/library.dart';
+import 'pages/folders.dart' show FolderDetailPage;
 import 'pages/now_playing.dart';
 import 'pages/plugin_dialog_layer.dart';
 import 'pages/plugin_ui.dart';
@@ -702,6 +703,8 @@ class PageHost extends StatelessWidget {
         );
       case 'album' when seg.length > 2:
         return AlbumPage(id: Uri.decodeComponent(seg[2]));
+      case 'folder' when seg.length > 2:
+        return FolderDetailPage(path: Uri.decodeComponent(seg[2]));
       case 'settings':
         return const SettingsPage();
       case 'profile':

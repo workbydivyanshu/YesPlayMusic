@@ -1201,6 +1201,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tabSongs => 'Titel';
 
   @override
+  String get tabFolders => 'Ordner';
+
+  @override
+  String get settingsLibraryFolders => 'Ordner in der Bibliothek anzeigen';
+
+  @override
+  String get libraryNoFolders => 'Keine Ordner mit Musik';
+
+  @override
   String get tabAlbums => 'Alben';
 
   @override

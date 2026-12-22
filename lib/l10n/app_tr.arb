@@ -368,6 +368,9 @@
   "mcpPortStartFailed": "{port} bağlantı noktasında başlatılamadı: {error}",
 
   "tabSongs": "Şarkılar",
+  "tabFolders": "Klasörler",
+  "settingsLibraryFolders": "Kitaplıkta klasörleri göster",
+  "libraryNoFolders": "Müzik içeren klasör yok",
   "tabAlbums": "Albümler",
   "tabPlaylists": "Çalma Listeleri",
   "tabArtists": "Sanatçılar",

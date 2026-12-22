@@ -368,6 +368,9 @@
   "mcpPortStartFailed": "Nie udało się uruchomić na porcie {port}: {error}",
 
   "tabSongs": "Utwory",
+  "tabFolders": "Foldery",
+  "settingsLibraryFolders": "Pokaż foldery w bibliotece",
+  "libraryNoFolders": "Brak folderów z muzyką",
   "tabAlbums": "Albumy",
   "tabPlaylists": "Playlisty",
   "tabArtists": "Wykonawcy",

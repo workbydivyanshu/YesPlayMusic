@@ -1185,6 +1185,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get tabSongs => 'Lagu';
 
   @override
+  String get tabFolders => 'Folder';
+
+  @override
+  String get settingsLibraryFolders => 'Tampilkan folder di Pustaka';
+
+  @override
+  String get libraryNoFolders => 'Tidak ada folder berisi musik';
+
+  @override
   String get tabAlbums => 'Album';
 
   @override

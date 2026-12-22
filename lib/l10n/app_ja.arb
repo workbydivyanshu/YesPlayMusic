@@ -367,6 +367,9 @@
   "mcpPortStartFailed": "ポート {port} の起動に失敗しました：{error}",
 
   "tabSongs": "曲",
+  "tabFolders": "フォルダー",
+  "settingsLibraryFolders": "ライブラリにフォルダーを表示",
+  "libraryNoFolders": "音楽が入ったフォルダーがありません",
   "tabAlbums": "アルバム",
   "tabPlaylists": "プレイリスト",
   "tabArtists": "アーティスト",

@@ -1188,6 +1188,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get tabSongs => 'Şarkılar';
 
   @override
+  String get tabFolders => 'Klasörler';
+
+  @override
+  String get settingsLibraryFolders => 'Kitaplıkta klasörleri göster';
+
+  @override
+  String get libraryNoFolders => 'Müzik içeren klasör yok';
+
+  @override
   String get tabAlbums => 'Albümler';
 
   @override

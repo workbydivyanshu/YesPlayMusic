@@ -368,6 +368,9 @@
   "mcpPortStartFailed": "เริ่มทำงานบนพอร์ต {port} ไม่สำเร็จ: {error}",
 
   "tabSongs": "เพลง",
+  "tabFolders": "โฟลเดอร์",
+  "settingsLibraryFolders": "แสดงโฟลเดอร์ในคลังเพลง",
+  "libraryNoFolders": "ไม่มีโฟลเดอร์ที่มีเพลง",
   "tabAlbums": "อัลบั้ม",
   "tabPlaylists": "เพลย์ลิสต์",
   "tabArtists": "ศิลปิน",

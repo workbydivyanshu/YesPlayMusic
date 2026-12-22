@@ -1197,6 +1197,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tabSongs => 'Brani';
 
   @override
+  String get tabFolders => 'Cartelle';
+
+  @override
+  String get settingsLibraryFolders => 'Mostra le cartelle nella libreria';
+
+  @override
+  String get libraryNoFolders => 'Nessuna cartella con musica';
+
+  @override
   String get tabAlbums => 'Album';
 
   @override

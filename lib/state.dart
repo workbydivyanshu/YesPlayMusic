@@ -338,6 +338,15 @@ class AppState extends ChangeNotifier {
   /// Inline romanization under the main lyric line (off by default).
   bool showRomanization = _prefs()['showRomanization'] == true;
 
+  /// 音乐库是否显示「文件夹」页签（仅本地音乐）。默认关闭。
+  bool showLibraryFolders = _prefs()['showLibraryFolders'] == true;
+
+  void setShowLibraryFolders(bool v) {
+    showLibraryFolders = v;
+    _savePrefs({'showLibraryFolders': v});
+    notifyListeners();
+  }
+
   void setShowRomanization(bool v) {
     showRomanization = v;
     _savePrefs({'showRomanization': v});

@@ -1179,6 +1179,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get tabSongs => 'เพลง';
 
   @override
+  String get tabFolders => 'โฟลเดอร์';
+
+  @override
+  String get settingsLibraryFolders => 'แสดงโฟลเดอร์ในคลังเพลง';
+
+  @override
+  String get libraryNoFolders => 'ไม่มีโฟลเดอร์ที่มีเพลง';
+
+  @override
   String get tabAlbums => 'อัลบั้ม';
 
   @override

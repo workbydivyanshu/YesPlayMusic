@@ -1194,6 +1194,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get tabSongs => 'Músicas';
 
   @override
+  String get tabFolders => 'Pastas';
+
+  @override
+  String get settingsLibraryFolders => 'Mostrar pastas na biblioteca';
+
+  @override
+  String get libraryNoFolders => 'Não há pastas com música';
+
+  @override
   String get tabAlbums => 'Álbuns';
 
   @override

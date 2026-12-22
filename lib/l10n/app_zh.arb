@@ -669,6 +669,9 @@
   },
 
   "tabSongs": "歌曲",
+  "tabFolders": "文件夹",
+  "settingsLibraryFolders": "在音乐库中显示文件夹",
+  "libraryNoFolders": "没有包含音乐的文件夹",
   "tabAlbums": "专辑",
   "tabPlaylists": "歌单",
   "tabArtists": "艺人",

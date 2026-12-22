@@ -1195,6 +1195,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tabSongs => 'Треки';
 
   @override
+  String get tabFolders => 'Папки';
+
+  @override
+  String get settingsLibraryFolders => 'Показывать папки в медиатеке';
+
+  @override
+  String get libraryNoFolders => 'Нет папок с музыкой';
+
+  @override
   String get tabAlbums => 'Альбомы';
 
   @override

@@ -1161,6 +1161,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tabSongs => '노래';
 
   @override
+  String get tabFolders => '폴더';
+
+  @override
+  String get settingsLibraryFolders => '보관함에 폴더 표시';
+
+  @override
+  String get libraryNoFolders => '음악이 있는 폴더가 없습니다';
+
+  @override
   String get tabAlbums => '앨범';
 
   @override

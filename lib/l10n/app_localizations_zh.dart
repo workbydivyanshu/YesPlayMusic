@@ -1157,6 +1157,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tabSongs => '歌曲';
 
   @override
+  String get tabFolders => '文件夹';
+
+  @override
+  String get settingsLibraryFolders => '在音乐库中显示文件夹';
+
+  @override
+  String get libraryNoFolders => '没有包含音乐的文件夹';
+
+  @override
   String get tabAlbums => '专辑';
 
   @override
@@ -3383,6 +3392,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tabSongs => '歌曲';
+
+  @override
+  String get tabFolders => '資料夾';
+
+  @override
+  String get settingsLibraryFolders => '在音樂庫中顯示資料夾';
+
+  @override
+  String get libraryNoFolders => '沒有包含音樂的資料夾';
 
   @override
   String get tabAlbums => '專輯';

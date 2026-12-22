@@ -368,6 +368,9 @@
   "mcpPortStartFailed": "Falha ao iniciar na porta {port}: {error}",
 
   "tabSongs": "Músicas",
+  "tabFolders": "Pastas",
+  "settingsLibraryFolders": "Mostrar pastas na biblioteca",
+  "libraryNoFolders": "Não há pastas com música",
   "tabAlbums": "Álbuns",
   "tabPlaylists": "Playlists",
   "tabArtists": "Artistas",

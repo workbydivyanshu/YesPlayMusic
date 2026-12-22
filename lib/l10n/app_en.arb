@@ -370,6 +370,9 @@
   "mcpPortStartFailed": "Failed to start on port {port}: {error}",
 
   "tabSongs": "Songs",
+  "tabFolders": "Folders",
+  "settingsLibraryFolders": "Show folders in Library",
+  "libraryNoFolders": "No folders with music",
   "tabAlbums": "Albums",
   "tabPlaylists": "Playlists",
   "tabArtists": "Artists",

@@ -1187,6 +1187,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tabSongs => 'Bài hát';
 
   @override
+  String get tabFolders => 'Thư mục';
+
+  @override
+  String get settingsLibraryFolders => 'Hiện thư mục trong thư viện';
+
+  @override
+  String get libraryNoFolders => 'Không có thư mục chứa nhạc';
+
+  @override
   String get tabAlbums => 'Album';
 
   @override
