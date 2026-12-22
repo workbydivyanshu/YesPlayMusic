@@ -145,7 +145,7 @@ export async function stream({ id }) {
 | `permissions.network` | | `fetch` 能访问的主机，见下表。不写就不能联网。 |
 | `permissions.process` | | `host.spawn` 能启动的程序，见 [host.spawn](#hostspawncommand-args)。`true` 等于 `["*"]`。 |
 | `permissions.ipc` | | `host.ipc.connect` 能连接的本机通道，例如 `"discord-ipc-*"`。 |
-| `permissions.player` | | 只读播放器访问权限，支持 `"state"`（当前歌曲、播放/暂停和进度）和 `"lyrics"`（当前歌词与 `lyricsChanged` 事件）。未知值会使清单无效。 |
+| `permissions.player` | | 播放器访问权限，支持 `"state"`（当前歌曲、播放/暂停状态和进度）、`"lyrics"`（当前歌词与 `lyricsChanged` 事件）和 `"control"`（用 `host.player.play()` / `host.player.pause()` 播放/暂停当前歌曲；还需要在插件设置里得到用户逐插件授权，默认关闭）。未知值会使清单无效。 |
 | `settings` | | 插件卡片上点「设置」打开的弹窗里显示的设置项。值始终是字符串（`boolean` 是 `"true"` / `""`）。`type` 可以是 `text`（默认）、`password`、`boolean`、`select`。`help` 是说明，`link` 是一个「去获取」链接。 |
 
 `permissions.network` 的写法：
@@ -199,6 +199,7 @@ export async function stream({ id }) {
 | `host.spawn(command, args)` | 见下文。 |
 | `host.player.current()` | 只读当前播放状态快照，见下文；需要 `permissions.player` 包含 `"state"`。 |
 | `host.player.lyrics()` | 只读当前歌词快照，见下文；需要 `permissions.player` 包含 `"lyrics"`。 |
+| `host.player.play()` / `host.player.pause()` | 继续或暂停当前歌曲（不是切换开关）。需要 `permissions.player` 包含 `"control"` **且**用户逐插件授权；见下文。 |
 | `host.ui.toast(text)` | 显示一条带插件名字的短提示。即发即忘，不需要权限。 |
 | `host.ui.dialog(options)` | 显示带插件名字的确认弹窗，返回 `Promise<boolean>`。不需要权限。 |
 
@@ -261,7 +262,7 @@ if (ok) {
 
 ### `host.player.current()` 和 `host.player.lyrics()`
 
-这两个只读快照接口面向将播放状态转发给其他本地应用的桥接插件；它们**不提供**桌面悬浮窗、界面挂载或播放控制能力（没有 `playPause`、`next` 或 `seek` 宿主 API）。
+这两个只读快照接口面向将播放状态转发给其他本地应用的桥接插件；它们**不提供**桌面悬浮窗、界面挂载或通用播放控制（没有 `playPause`、`next` 或 `seek` 宿主 API；下文的 `play()` / `pause()` 是仅有的播放动作，且需要 `"control"` 权限加用户授权）。
 
 `host.player.current()` 需要 `permissions.player` 包含 `"state"`，返回 Promise，值形如：
 
@@ -307,7 +308,11 @@ if (ok) {
 }
 ```
 
-什么都没在放时 `track` 是 `null`；什么都没在放、加载失败或没有歌词时 `lyrics` 是 `null`。只有应用还在抓取当前歌曲歌词时 `loading` 才是 true；该 API 不会等待抓取结束。返回内容仅包含公开歌曲和歌词数据，不含队列、设置、Cookie、凭据、插件存储或内部对象。
+什么都没在放时 `track` 是 `null`；什么都没在放、加载失败或没有歌词时 `lyrics` 是 `null`。只有应用还在抓取当前歌曲歌词时 `loading` 才是 true；该 API 不会等待抓取结束。返回内容仅包含公开歌曲和歌词数据，不含队列、设置、Cookie、凭据、插件存储或内部对象。当前歌词是没有时间戳的纯文本时，`lyrics` 对象会带 `untimed: true`，各行时间也就没有实际意义。
+
+### `host.player.play()` 和 `host.player.pause()`
+
+两者都需要 `permissions.player` 包含 `"control"`，返回 `Promise<void>`。除此之外还要求用户在插件设置里打开逐插件的「允许播放和暂停」开关（默认关闭、按插件持久保存）。撤销开关、卸载插件或插件停止都会立即生效，包括已经在途的请求。两者都不是切换开关：已在播放时 `play()` 无动作，已暂停时 `pause()` 无动作，队列为空时也是无动作。权限或授权缺失、已被撤销、插件已停止时 Promise 会拒绝。授权只在「同一安装来源的更新、且新清单仍声明 `"control"`」时保留；全新安装、来源不同的替换、清单去掉 `"control"` 以及卸载都会清掉授权。
 
 桥接插件可通过已获准的本地通道（`permissions.ipc`）转发 newline-delimited JSON：
 
@@ -379,6 +384,7 @@ export async function playback() {
 | `savedAlbums` | `{ offset }` | `Album[]` 或 `{ albums, more }` | 收藏的专辑。 |
 | `saveAlbum` | `{ id, on }` | | |
 | `followArtist` | `{ id, on }` | | |
+| `followedArtists` | `{ offset, limit }` | `Artist[]` 或 `{ artists, more }` | 用户关注的艺人，分页返回（`Artist[]` 时非空即还有下一页）。导出它时，音乐库「艺人」页只列这些艺人。没有 `followedArtists` 的插件保持原有行为（应用从 `library({ kind: "artists" })` 和你的歌曲/专辑派生艺人页），老插件不会丢艺人页和关注按钮。 |
 | `recent` | | `Track[]` | 最近播放。 |
 | `played` | `{ id }` | | 一首歌播放了，可以用来上报听歌记录。出错会被忽略。 |
 
@@ -406,9 +412,13 @@ export async function playback() {
 | --- | --- | --- | --- |
 | `stream` | `{ id, quality }` | `AudioStream` | 播放地址。`quality` 是 `standard`、`high`、`lossless` 之一，按你有的返回最接近的。最长等 60 秒。 |
 | `lyrics` | `{ id }` | `Lyrics` | |
+| `lookupLyrics` | `{ title, artists, album, duration }` | `Lyrics` 或 `null` | 独立歌词提供者：只按元数据找歌词，应用绝不会发歌曲 id、文件路径或链接。找不到返回 `null`；找到可返回 `{ format, text, translation? }`、`{ lrc, translation? }` 或 `{ lines }`。格式支持 `text`/`plain`（无时间戳）、`lrc`/`elrc`、`yrc`、`qrc` 和有界的 `ttml` 媒体时间子集。结果在解析前先限界（序列化 256 KiB、2048 行、每行 1024 个词；超限或格式错误都算未命中）。用户在 设置 → 歌词 → 歌词来源 里选一个提供者（默认原有歌词，绝不自动选）。在线歌曲先问选中的提供者；本地歌曲先用旁侧/标签歌词。未命中或出错时回落到歌曲源的 `lyrics`，再回落到应用内置的多来源歌词引擎。队列预取或索引时绝不会调用提供者，结果也只留在内存里。 |
 | `similar` | `{ id }` | `Track[]` | 正在播放页的「相似歌曲」。 |
 | `station` | `{ id, seed }` | `TrackPage` | 电台的下一批歌。`id` 来自 `Mode.station` 或 `menuAction`；`seed` 是接着哪首歌放，可以为空。 |
 | `dislike` | `{ id, station }` | | 不喜欢这首歌（以后少推荐）。 |
+| `nowPlaying` | `{ track }` | | 一首歌开始播放时触发，不管歌来自哪个源。 |
+| `scrobble` | `{ track, startedAt, played }` | | 听够了（半首或 4 分钟，30 秒内的短歌除外）触发一次；`startedAt` 是开始播放的 UTC ISO 时间，`played` 是实际听到的毫秒数。 |
+| `playEnded` | `{ track, startedAt, played }` | | 一遍播放播完、被跳过或停止时触发一次；`played` 是这一遍实际听到的毫秒数，哪怕没达到上报门槛。3.2.0 起可用。暂停和拖进度不会结束这一遍，重复播放算新的一遍，流中断后自动恢复也不会结束它；不要把 `scrobble` 和 `playEnded` 当成两次收听重复上报。 |
 | `lyricsChanged` | `{ track, loading, lyrics }` | | 当前歌曲歌词加载结束（成功、为空或失败）或清空队列时触发；形状同 `host.player.lyrics()`。需要插件导出它且 `permissions.player` 包含 `"lyrics"`。 |
 
 ### 评论
@@ -475,9 +485,13 @@ type AudioStream = {
   type?: string;              // mp3、flac、m4a…
   quality?: string; bitRate?: number; size?: number;
   headers?: Record<string, string>;  // 播放器请求音频时带的请求头
+  expiresAt?: number; // 打开该地址的截止时间（Unix 毫秒）
 };
 
+`expiresAt` 可不填。只有在安全整数范围内的有限正整数毫秒才被接受，`file://` 地址永远没有期限，其它值都忽略。截止时间已过时，应用会在开播或跳转前向你的 `stream` 重新要一次新地址，而不是直接失败。已下载到本地的缓存文件没有期限，不受影响。
+
 type Lyrics = {
+  untimed?: boolean;          // 纯文本歌词（无时间戳）
   lrc?: string;               // LRC 文本
   translation?: string;       // 翻译的 LRC 文本
   lines?: { start: number; end?: number; text?: string; translation?: string;

@@ -50,10 +50,19 @@ echo "|---|---|---|"
 git log --reverse --oneline "$MARKER..upstream/main" | while read -r sha subject; do
   action="PORT"
   lower_subject=$(echo "$subject" | tr '[:upper:]' '[:lower:]')
+  files=$(git diff-tree --no-commit-id --name-only -r "$sha" 2>/dev/null || true)
 
   # Unconditional SKIP rules
-  if [[ "$lower_subject" =~ analytics|telemetry|ga4|landing|deploy|cloudflare|pull\ request|pinyin ]]; then
+  if [[ "$lower_subject" =~ analytics|telemetry|ga4|landing|deploy|cloudflare|pull\ request|pinyin|funding|sponsors ]]; then
     action="**SKIP**"
+  elif grep -q '^mygo/' <<<"$files"; then
+    # Post-Go-rewrite stack: never ported wholesale; selectively backport
+    # individual hardening/protocol fixes by content (see AGENTS.md).
+    action="**SKIP** (mygo)"
+  elif [[ -n "$files" ]] && ! grep -qv '\.md$' <<<"$files"; then
+    action="**SKIP** (docs)"
+  elif [[ -n "$files" ]] && ! grep -qvE '(^|/)(test|tests|testdata)/|_test\.' <<<"$files"; then
+    action="**SKIP** (tests)"
   elif [[ "$lower_subject" =~ player|now\ playing|lyrics|repeat|state ]]; then
     action="**ADAPT**"
   else

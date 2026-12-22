@@ -150,7 +150,7 @@ Plugin data directory contents:
 | `permissions.network` | No | Allowed network hosts for `fetch`. |
 | `permissions.process` | No | Allowed host executable names/paths for `host.spawn`. `true` equals `["*"]`. |
 | `permissions.ipc` | No | Local channels `host.ipc.connect` may access (e.g., `"discord-ipc-*"`). |
-| `permissions.player` | No | Read-only player access. Supported values are `"state"` (current track, play/pause, and position) and `"lyrics"` (current lyrics and the `lyricsChanged` event). Unknown values make the manifest invalid. |
+| `permissions.player` | No | Player access. Supported values are `"state"` (current track, play/pause, and position), `"lyrics"` (current lyrics and the `lyricsChanged` event), and `"control"` (play/pause the current track via `host.player.play()` / `host.player.pause()`; additionally requires the user's per-plugin grant in plugin settings, off by default). Unknown values make the manifest invalid. |
 | `settings` | No | Configurable parameters shown in plugin settings modal. Values are stored as strings. Supported types: `text` (default), `password`, `boolean`, `select`. |
 | `searchKinds` | No | Search categories the plugin supports: any of `tracks`, `albums`, `artists`, `playlists`. When omitted, they are inferred from the exported functions (`tracks` always; `album` / `artist` / `playlist` add the matching category). Unsupported categories hide their tab on the search page. |
 
@@ -209,6 +209,7 @@ HTTP redirects to undeclared hosts are blocked.
 | `host.spawn(command, args)` | Launches allowed local executable. |
 | `host.player.current()` | Read-only current playback snapshot; see below. Requires `permissions.player` to contain `"state"`. |
 | `host.player.lyrics()` | Read-only current lyrics snapshot; see below. Requires `permissions.player` to contain `"lyrics"`. |
+| `host.player.play()` / `host.player.pause()` | Resume or pause the current track (not toggles). Requires `permissions.player` to contain `"control"` **and** the user's per-plugin grant; see below. |
 | `host.ui.toast(text)` | Shows a short toast attributed to the plugin. Fire-and-forget; no permission required. |
 | `host.ui.dialog(options)` | Shows a confirmation dialog attributed to the plugin and returns `Promise<boolean>`. No permission required. |
 
@@ -265,7 +266,7 @@ Returns process handle:
 
 ### `host.player.current()` and `host.player.lyrics()`
 
-These two read-only snapshot APIs are for bridge plugins that forward state to another local app; they do **not** provide desktop windows, overlay UI, arbitrary plugin UI, or playback control (there is no `playPause`, `next`, or `seek` host API).
+These two read-only snapshot APIs are for bridge plugins that forward state to another local app; they do **not** provide desktop windows, overlay UI, arbitrary plugin UI, or general playback control (there is no `playPause`, `next`, or `seek` host API; `play()` / `pause()` below are the only playback actions, and only with the `"control"` permission plus the user's grant).
 
 `host.player.current()` requires `"state"` in `permissions.player` and returns a Promise like:
 
@@ -311,7 +312,11 @@ These two read-only snapshot APIs are for bridge plugins that forward state to a
 }
 ```
 
-`track` is `null` when nothing is playing; `lyrics` is `null` when nothing is playing, lyrics loading failed, or the track has no lyrics. `loading` is `true` only while the host is still fetching the current track's lyrics; the API does not wait for that fetch. Payloads contain only public track and lyric data — never queue contents, settings, cookies, credentials, plugin storage, or internal objects.
+`track` is `null` when nothing is playing; `lyrics` is `null` when nothing is playing, lyrics loading failed, or the track has no lyrics. `loading` is `true` only while the host is still fetching the current track's lyrics; the API does not wait for that fetch. Payloads contain only public track and lyric data — never queue contents, settings, cookies, credentials, plugin storage, or internal objects. When the current lyrics are untimed plain text, the `lyrics` object carries `untimed: true` and its lines have no meaningful timestamps.
+
+### `host.player.play()` and `host.player.pause()`
+
+Both require `"control"` in `permissions.player` and return `Promise<void>`. They additionally require the user to turn on the per-plugin **Allow play and pause** switch in the plugin's settings (off by default, persisted per plugin). Revoking the switch, uninstalling the plugin, or the plugin stopping takes effect immediately, including for requests already in flight. Neither call toggles: `play()` resumes only when paused, `pause()` pauses only when playing, and both are no-ops when the queue is empty. They reject when the permission or grant is missing, revoked, or the plugin has stopped. The grant survives an update only when the update comes from the same recorded install origin (or local folder) and the new manifest still declares `"control"`; a fresh or different-origin install, a manifest that drops `"control"`, and uninstall all clear it.
 
 A bridge plugin can forward newline-delimited JSON over an allowed local IPC channel (`permissions.ipc`):
 
@@ -376,6 +381,7 @@ Plugins export functions via standard ES module `export`. Functions receive a pa
 - `savedAlbums({ offset })`: Saved album collection.
 - `saveAlbum({ id, on })`: Toggle album save status.
 - `followArtist({ id, on })`: Toggle artist follow status.
+- `followedArtists({ offset, limit })`: The artists the user follows, as `Artist[]` (`more` when non-empty) or `{ artists, more }`, a page at a time. When exported, the Library Artists tab lists only these artists. Plugins without `followedArtists` keep the previous behavior (the app derives the tab from `library({ kind: "artists" })` and your songs/albums), so nothing breaks for older plugins.
 - `renamePlaylist({ id, name })`: Rename a user-owned playlist.
 - `deletePlaylist({ id })`: Delete a user-owned playlist.
 - `movePlaylistTrack({ id, from, to })`: Move a playlist track from index `from` to its final zero-based index `to` after removing the item at `from`.
@@ -385,6 +391,7 @@ Plugins export functions via standard ES module `export`. Functions receive a pa
 ### Playback & Metadata
 - `stream({ id, quality })`: Returns `AudioStream` containing audio playback URL and HTTP headers.
 - `lyrics({ id })`: Returns synchronized LRC or syllable-timed `Lyrics`.
+- `lookupLyrics({ title, artists, album, duration })`: Standalone lyrics-provider lookup by metadata only; the app never sends a track id, file path, or URL. Returns `null` for a miss, or `{ format, text, translation? }`, `{ lrc, translation? }`, or `{ lines }`. Formats: `text`/`plain` (untimed), `lrc`/`elrc`, `yrc`, `qrc`, and a bounded `ttml` media-time subset. Results are bounded before parsing (256 KiB serialized, 2048 lines, 1024 words per line; oversized or malformed results are misses). The user selects one provider in Settings → Lyrics → Lyrics source (default: original lyrics, never auto-selected). For non-local tracks the selected provider is asked first; for local files the sidecar/tag lyrics win first. On a miss or error the app falls back to the track source's `lyrics`, then to its built-in multi-provider engine. Provider lookups never run during queue prefetch or indexing, and results stay in memory only.
 - `similar({ id })`: Returns related recommendations for Now Playing page.
 - `station({ id, seed })`: Fetches subsequent batch of tracks for radio station.
 - `dislike({ id, station })`: Marks track as disliked.
@@ -392,8 +399,11 @@ Plugins export functions via standard ES module `export`. Functions receive a pa
 ### Playback Events (All Sources)
 - `nowPlaying({ track })`: Called when a track starts playing regardless of source.
 - `scrobble({ track, startedAt, played })`: Called once half the track or four minutes has actually played (tracks under 30s excluded).
+- `playEnded({ track, startedAt, played })`: Called once when a play finishes, is skipped, or stops; `played` is the final listened time in milliseconds for that play, even below the scrobble threshold. Available since 3.2.0.
 - `playback({ track, playing, position })`: Debounced playback state updates (`track` is `null` when stopped). Does not require `permissions.player`.
 - `lyricsChanged(snapshot)`: Called once per lyrics load settlement or track/clear change with the same `{ track, loading, lyrics }` shape as `host.player.lyrics()`. Requires exporting `lyricsChanged` and `"lyrics"` in `permissions.player`.
+
+Use `playEnded` instead of `scrobble` if your service records time listened. Pausing and seeking do not end a play, repeating a track starts a new one, and temporary stream recovery (re-resolving an interrupted or expired stream) does not end it either. Do not submit both callbacks as two listens.
 
 ---
 
@@ -444,9 +454,13 @@ type AudioStream = {
   type?: string;
   quality?: string; bitRate?: number; size?: number;
   headers?: Record<string, string>;
+  expiresAt?: number; // Unix milliseconds deadline for opening the URL
 };
 
+`expiresAt` is optional. Only finite, positive, integer millisecond timestamps within the safe-integer range are accepted, and never for `file://` URLs; anything else is ignored. When the deadline has passed, the app asks your `stream` for a fresh URL once before opening or seeking, instead of failing playback. Completed local cache files carry no deadline and are unaffected.
+
 type Lyrics = {
+  untimed?: boolean;
   lrc?: string;
   translation?: string;
   lines?: {
