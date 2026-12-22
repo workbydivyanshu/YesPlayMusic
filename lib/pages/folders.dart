@@ -1,9 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
+import '../cover_color.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
+import '../menus.dart';
 import '../state.dart';
+import '../theme.dart';
+import '../ui.dart';
+import 'library.dart' show addedText;
 import 'playlist.dart';
 
 /// 一个本地音乐文件夹：第一级目录 + 其下的所有曲目。
@@ -46,7 +53,7 @@ List<LocalMusicFolder> localMusicFolders(
       if (rel == '.' || rel == '..' || rel.startsWith('..${p.separator}')) {
         continue;
       }
-      String folder = root;
+      var folder = root;
       final sep = rel.indexOf(p.separator);
       if (sep >= 0) {
         folder = p.join(root, rel.substring(0, sep));
@@ -60,7 +67,7 @@ List<LocalMusicFolder> localMusicFolders(
   for (final entry in byPath.entries) {
     final folderTracks = [...entry.value]
       ..sort((a, b) => a.ref!.id.compareTo(b.ref!.id));
-    String cover = '';
+    var cover = '';
     for (final t in folderTracks) {
       if (t.cover.isNotEmpty) {
         cover = t.cover;
@@ -91,42 +98,196 @@ class FoldersBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    final l = context.l10n;
     final folders = localMusicFolders(
       app.musicFolders,
       app.library?.tracks ?? const [],
     );
     if (folders.isEmpty) {
-      return Center(child: Text(context.l10n.libraryNoFolders));
+      return Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Align(
+          alignment: const Alignment(0, -0.3),
+          child: EmptyMessage(title: l.libraryNoFolders),
+        ),
+      );
     }
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(32, 16, 32, 200),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 16,
-        children: [
-          for (final f in folders)
-            SizedBox(
-              width: 200,
+    return LayoutBuilder(
+      builder: (context, box) {
+        final cols = box.maxWidth >= 900
+            ? 4
+            : box.maxWidth >= 560
+            ? 3
+            : 2;
+        final cw = ((box.maxWidth - 80 - (cols - 1) * 16) / cols)
+            .floorToDouble()
+            .clamp(120.0, 600.0);
+        return ScrollEdgeFade(
+          child: GridView.builder(
+            padding: const EdgeInsets.fromLTRB(40, 8, 40, 120),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: cols,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+              childAspectRatio: cw / 314,
+            ),
+            itemCount: folders.length,
+            itemBuilder: (_, i) {
+              final f = folders[i];
+              return FadeIn(
+                delay: math.min(i, 10) * 40,
+                dy: 16,
+                child: _FolderCard(folder: f, width: cw),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _FolderCard extends StatelessWidget {
+  const _FolderCard({required this.folder, required this.width});
+  final LocalMusicFolder folder;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.appRead;
+    final l = context.l10n;
+    final f = folder;
+    final parent = p.basename(p.dirname(f.path));
+    final countText = l.countTracks(f.tracks.length);
+    final meta = parent.isEmpty ? countText : '$countText · $parent';
+    void playFolder({bool? shuffled}) {
+      app.playList(
+        f.tracks,
+        name: f.name,
+        from: 'folder:${f.path}',
+        shuffled: shuffled,
+      );
+    }
+
+    return ListenableBuilder(
+      listenable: CoverColors.instance,
+      builder: (context, _) {
+        final pal = CoverColors.instance.peek(f.cover) ?? CoverPalette.fallback;
+        final fg = pal.onCard;
+        return Tap(
+          key: ValueKey('folder-card-${f.path}'),
+          onTap: () => app.go('/folder/${Uri.encodeComponent(f.path)}'),
+          onMenu: (pos) => showMenu(
+            context,
+            pos,
+            playlistMenu(
+              context,
+              title: f.name,
+              meta: meta,
+              cover: f.cover,
+              onPlay: () async => playFolder(shuffled: false),
+              onShuffle: () async => playFolder(shuffled: true),
+            ),
+          ),
+          builder: (_, h, _) => AnimatedSlide(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            offset: Offset(0, h ? -6 / 314 : 0),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 240),
+              width: width,
+              height: 314,
+              padding: const EdgeInsets.all(8),
+              decoration: squircle(
+                24,
+                color: pal.card,
+                shadows: [
+                  BoxShadow(
+                    color: ba(h ? 0.6 : 0),
+                    blurRadius: 40,
+                    offset: const Offset(0, 18),
+                    spreadRadius: -10,
+                  ),
+                ],
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AspectRatio(
-                    aspectRatio: 1,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: f.cover.isEmpty
-                          ? const ColoredBox(color: Color(0x22ffffff))
-                          : Image.network(f.cover, fit: BoxFit.cover),
+                  ClipRSuperellipse(
+                    borderRadius: BorderRadius.circular(18),
+                    child: SizedBox(
+                      height: 206,
+                      width: double.infinity,
+                      child: AnimatedScale(
+                        scale: h ? 1.04 : 1,
+                        duration: const Duration(milliseconds: 400),
+                        curve: Curves.easeOutCubic,
+                        child: f.cover.isEmpty
+                            ? ColoredBox(
+                                color: P.dark ? wa(0.08) : ba(0.06),
+                                child: Center(
+                                  child: Ico('music', size: 48, color: P.faint),
+                                ),
+                              )
+                            : Cover(f.cover, w: width - 16, h: 206, r: 0),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  Text('${f.tracks.length}'),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                tx(f.name, 20, w: w800, f: F.semi, c: fg),
+                                const SizedBox(height: 6),
+                                tx(
+                                  meta,
+                                  12,
+                                  w: w600,
+                                  c: fg.withValues(alpha: 0.7),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Tap(
+                            key: ValueKey('folder-play-${f.path}'),
+                            tip: l.actionPlay,
+                            onTap: playFolder,
+                            builder: (_, hh, pp) => PressScale(
+                              pressed: pp,
+                              hover: hh,
+                              up: 1.1,
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: pal.darkText ? darkInk : white,
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Ico(
+                                  'play',
+                                  size: 20,
+                                  color: pal.darkText ? white : darkInk,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
-        ],
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -139,18 +300,28 @@ class FolderDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = context.appRead;
-    final folders = localMusicFolders(app.musicFolders, app.library?.tracks ?? const []);
+    final app = context.app;
+    final folders = localMusicFolders(
+      app.musicFolders,
+      app.library?.tracks ?? const [],
+    );
     final folder = folders.firstWhere(
       (f) => f.path == path,
-      orElse: () => LocalMusicFolder(path: path, name: p.basename(path), cover: '', tracks: const []),
+      orElse: () => LocalMusicFolder(
+        path: path,
+        name: p.basename(path),
+        cover: '',
+        tracks: const [],
+      ),
     );
     final data = PlaylistData(
       name: folder.name,
       owner: '',
       description: '',
       cover: folder.cover,
-      rows: [for (final t in folder.tracks) (track: t, added: '')],
+      rows: [
+        for (final t in folder.tracks) (track: t, added: addedText(t.added)),
+      ],
       from: 'folder:$path',
       source: 'local',
     );

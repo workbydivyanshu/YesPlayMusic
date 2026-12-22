@@ -513,6 +513,15 @@ class _Appearance extends StatelessWidget {
             ],
           ),
         ),
+        _rule(),
+        _row(
+          64,
+          l.settingsLibraryFolders,
+          Toggle(
+            value: app.showLibraryFolders,
+            onChanged: app.setShowLibraryFolders,
+          ),
+        ),
       ],
     );
   }
@@ -610,14 +619,6 @@ class _LyricsCard extends StatelessWidget {
                 onChanged: (v) => app.update(() => app.miniLyric = v),
               ),
             ],
-          ),
-        ),
-        _row(
-          64,
-          l.settingsLibraryFolders,
-          Toggle(
-            value: app.showLibraryFolders,
-            onChanged: app.setShowLibraryFolders,
           ),
         ),
       ],

@@ -33,6 +33,11 @@ class LibraryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    final activeTab =
+        tab == 'folders' &&
+            !(app.showLibraryFolders && app.effectiveSourceId == 'local')
+        ? 'albums'
+        : tab;
     String alphaLabel(String az, String za, LibrarySongSort sort) =>
         app.songSort == sort && app.songSortDescending ? za : az;
     Widget body;
@@ -43,7 +48,7 @@ class LibraryPage extends StatelessWidget {
       // 本地没扫到音乐、也没选插件：整个音乐库为空（定稿 · 空状态 v30）
       body = const _LibraryEmpty();
     } else {
-      switch (tab) {
+      switch (activeTab) {
         case 'songs':
           body = const _SongsBody();
           right = TextTabs(
@@ -83,7 +88,8 @@ class LibraryPage extends StatelessWidget {
           right = _PlaylistTabs();
         case 'artists':
           body = const _ArtistsBody();
-        case 'folders':
+        case 'folders'
+            when app.showLibraryFolders && app.effectiveSourceId == 'local':
           body = const FoldersBody();
         default:
           body = const _AlbumsBody();
@@ -113,10 +119,10 @@ class LibraryPage extends StatelessWidget {
             ),
             layoutBuilder: (cur, prev) =>
                 Stack(fit: StackFit.expand, children: [...prev, ?cur]),
-            child: KeyedSubtree(key: ValueKey(tab), child: body),
+            child: KeyedSubtree(key: ValueKey(activeTab), child: body),
           ),
         ),
-        _LibraryHeader(active: tab, right: right),
+        _LibraryHeader(active: activeTab, right: right),
       ],
     );
   }
