@@ -1,13 +1,15 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yesplaymusic/data.dart';
+import 'package:yesplaymusic/menus.dart';
 import 'package:yesplaymusic/music/eq.dart';
 import 'package:yesplaymusic/music/models.dart' as m;
 import 'package:yesplaymusic/music/player.dart';
 import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/pages/search_results.dart' show resetSearchTab;
 import 'package:yesplaymusic/state.dart';
-import 'package:yesplaymusic/ui/menu.dart';
+import 'package:yesplaymusic/ui.dart';
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
@@ -508,4 +510,85 @@ void main() {
       await _settle(t);
     },
   );
+
+  testWidgets(
+    'npMoreMenu shows song header, actions, and async trackMenu items above lyrics control and sleep timer',
+    (t) async {
+      final src = _NpMenuSource();
+      final app = await boot(t, src);
+
+      app.playList([Track.of(_MenuTestSource._track)]);
+      app.openNowPlaying(NpTab.lyrics);
+      await _settle(t);
+
+      final moreBtn = find.byKey(const ValueKey('np-seg-more'));
+      await t.ensureVisible(moreBtn);
+      await t.tap(moreBtn);
+      await _settle(t);
+
+      // Song header & song actions + async plugin trackMenu item.
+      expect(find.text('Track One'), findsWidgets);
+      expect(find.text('下一首播放'), findsOneWidget);
+      expect(find.text('Plugin Extra'), findsOneWidget);
+      expect(find.text('歌词'), findsOneWidget);
+      expect(find.text('睡眠定时'), findsOneWidget);
+
+      final nextY = t.getCenter(find.text('下一首播放')).dy;
+      final extraY = t.getCenter(find.text('Plugin Extra')).dy;
+      final lyricsY = t.getCenter(find.text('歌词')).dy;
+      final sleepY = t.getCenter(find.text('睡眠定时')).dy;
+      expect(nextY, lessThan(extraY));
+      expect(extraY, lessThan(lyricsY));
+      expect(lyricsY, lessThan(sleepY));
+
+      closeMenu();
+      await _settle(t);
+      await t.pump(const Duration(seconds: 3));
+    },
+  );
+
+  testWidgets('npMoreMenu omits song section when queue is empty', (t) async {
+    final src = _NpMenuSource();
+    final app = await boot(t, src);
+    expect(app.track, same(Track.none));
+
+    late MenuSpec emptySpec;
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pumpWidget(
+      appFor(
+        app,
+        child: Builder(
+          builder: (ctx) {
+            emptySpec = npMoreMenu(ctx, onLyricsControl: () {});
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    expect(emptySpec.title, isNull);
+    expect(emptySpec.subtitle, isNull);
+    expect(emptySpec.cover, isNull);
+    expect(emptySpec.more, isNull);
+    expect(emptySpec.moreAt, isNull);
+    expect(emptySpec.groups, hasLength(1));
+    expect(emptySpec.groups.single.map((m) => m.label).toList(), [
+      '歌词',
+      '睡眠定时',
+    ]);
+  });
+}
+
+class _NpMenuSource extends _MenuTestSource {
+  @override
+  Set<String> get ops => {...super.ops, Op.stream, Op.trackMenu};
+
+  @override
+  Future<m.AudioStream> stream(String id, {String quality = 'high'}) async =>
+      const m.AudioStream(url: 'file:///demo.flac', type: 'flac');
+
+  @override
+  Future<m.TrackMenu> trackMenu(m.Track track, {String playlist = ''}) async =>
+      const m.TrackMenu(
+        items: [m.MenuEntry(id: 'plugin-extra', title: 'Plugin Extra')],
+      );
 }

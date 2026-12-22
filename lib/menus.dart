@@ -529,10 +529,10 @@ MenuSpec npMoreMenu(BuildContext context, {VoidCallback? onLyricsControl}) {
   final app = context.appRead;
   final t = app.track;
   final spec = t.ref != null ? trackMenu(context, t) : null;
-  final groups = <List<MenuItem>>[];
-  if (spec != null) {
-    groups.addAll(spec.groups);
-  }
+  final groups = <List<MenuItem>>[
+    if (spec != null) ...spec.groups.where((g) => g.isNotEmpty),
+  ];
+  final songGroups = groups.length;
   final tail = <MenuItem>[];
   if (onLyricsControl != null) {
     tail.add(
@@ -546,7 +546,7 @@ MenuSpec npMoreMenu(BuildContext context, {VoidCallback? onLyricsControl}) {
     subtitle: spec?.subtitle,
     cover: spec?.cover,
     more: spec?.more,
-    moreAt: spec == null ? null : (spec.moreAt ?? groups.length).clamp(0, groups.length),
+    moreAt: spec == null ? null : (spec.moreAt ?? songGroups).clamp(0, songGroups),
     groups: groups,
   );
 }
