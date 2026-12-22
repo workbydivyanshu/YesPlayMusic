@@ -758,6 +758,7 @@ class AudioStream {
     this.albumPeak = 0,
     this.albumGain = 0,
     this.headers = const {},
+    this.expiresAt,
   });
 
   /// http(s):// 或 file://。
@@ -772,6 +773,26 @@ class AudioStream {
   /// 文件里的 ReplayGain 标签优先；这些是给标签丢失的流（比如服务端转码）用的。
   final double peak, gain, albumPeak, albumGain;
   final Map<String, String> headers;
+
+  /// 源声明的打开期限（Unix 毫秒）；null 表示没有期限。只对 http(s) 地址
+  /// 解析，file:// 永远没有期限。
+  final int? expiresAt;
+
+  bool isExpired([DateTime? now]) =>
+      expiresAt != null &&
+      (now ?? DateTime.now()).millisecondsSinceEpoch >= expiresAt!;
+
+  static int? _parseExpiresAt(Object? v, String url) {
+    if (url.startsWith('file:')) return null;
+    if (v is num &&
+        v.isFinite &&
+        v > 0 &&
+        v <= 9007199254740991 &&
+        v == v.truncateToDouble()) {
+      return v.toInt();
+    }
+    return null;
+  }
 
   factory AudioStream.fromJson(Json j) => AudioStream(
     url: _s(j['url']),
@@ -789,6 +810,7 @@ class AudioStream {
               '${e.key}': '${e.value}',
           }
         : const {},
+    expiresAt: _parseExpiresAt(j['expiresAt'], _s(j['url'])),
   );
 }
 

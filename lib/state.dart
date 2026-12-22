@@ -3228,7 +3228,8 @@ class AppState extends ChangeNotifier {
     _preloadedStreams.removeWhere(
       (key, s) =>
           !upcomingKeys.contains(key) ||
-          DateTime.now().difference(s.at) >= _preloadStreamTtl,
+          DateTime.now().difference(s.at) >= _preloadStreamTtl ||
+          s.stream.isExpired(),
     );
   }
 
@@ -3247,7 +3248,28 @@ class AppState extends ChangeNotifier {
     final p = _preloadedStreams.remove(key);
     if (p == null) return null;
     if (DateTime.now().difference(p.at) >= _preloadStreamTtl) return null;
+    if (p.stream.isExpired()) return null;
     return p.stream;
+  }
+
+  /// 已花掉续签预算的那首歌（key）；成功开播后清空，失败后保留防循环。
+  String? _renewedForKey;
+
+  static bool _isHttpUrl(String url) =>
+      url.startsWith('http://') || url.startsWith('https://');
+
+  /// 过期链接只向源重新要一次地址；续签结果仍过期或已用过预算时返回 null。
+  /// 不动 Scrobbler 也不动播放状态，位置由调用方按原目标打开。
+  Future<m.AudioStream?> _renewExpiredStream(
+    Track t,
+    bool Function() stillCurrent,
+  ) async {
+    final ref = t.ref;
+    if (ref == null || _renewedForKey == t.key) return null;
+    _renewedForKey = t.key;
+    final fresh = await sources.stream(ref);
+    if (!stillCurrent() || fresh.isExpired()) return null;
+    return fresh;
   }
 
   // ───── 无缝播放（gapless） ─────
@@ -3612,7 +3634,8 @@ class AppState extends ChangeNotifier {
         final preloaded = _preloadedStreams[t.key];
         m.AudioStream? s;
         if (preloaded != null &&
-            DateTime.now().difference(preloaded.at) < _preloadStreamTtl) {
+            DateTime.now().difference(preloaded.at) < _preloadStreamTtl &&
+            !preloaded.stream.isExpired()) {
           s = preloaded.stream;
         } else {
           final streamGen = _streamGen(ref.source);
@@ -3717,8 +3740,21 @@ class AppState extends ChangeNotifier {
     _loadLyrics(t);
     final streamGen = _streamGen(ref.source);
     try {
-      final s = cached ?? preloaded ?? await sources.stream(ref);
+      var s = cached ?? preloaded ?? await sources.stream(ref);
       if (_disposed || _loadedKey != t.key) return; // 取地址期间已经切到别的歌
+      // 源给的地址过期了就重新要一次（本地缓存文件没有期限，不走这里）；
+      // 再要仍过期不循环，按加载失败处理。
+      if (cached == null && s.isExpired()) {
+        final fresh = await _renewExpiredStream(
+          t,
+          () => !_disposed && _loadedKey == t.key,
+        );
+        if (_disposed || _loadedKey != t.key) return;
+        if (fresh == null) {
+          throw SourceError(SourceErrorKind.unavailable, '');
+        }
+        s = fresh;
+      }
       final at = position;
       final rg = _rg;
       _engineSeconds = 0;
@@ -3731,6 +3767,7 @@ class AppState extends ChangeNotifier {
         gainDb: streamGainDb(s, rg),
       );
       if (_loadedKey == t.key) {
+        _renewedForKey = null;
         // The load settled: the direct-selection suppression was for this one
         // load, so skipping is armed again for whatever plays next.
         _skipUnavailableOnLoad = true;
@@ -3835,8 +3872,42 @@ class AppState extends ChangeNotifier {
     position = seconds.clamp(0.0, total);
     _playbackSoon(force: true);
     if (_engineOnTrack) {
+      final s = _engineStream;
+      if (s != null && s.isExpired() && _isHttpUrl(s.url)) {
+        unawaited(_renewBeforeSeek());
+        return;
+      }
       _seekEngine(Duration(milliseconds: (position * 1000).round()));
     }
+  }
+
+  /// 跳转目标的地址已过期：向源重新要一次并按目标位置打开新地址；
+  /// 续签不可用（预算用完或仍过期）就按原样 seek，让既有失败处理接管。
+  /// 不结束这一遍（不碰 Scrobbler），位置跳变也不会被算成收听时长。
+  Future<void> _renewBeforeSeek() async {
+    final t = track;
+    final at = Duration(milliseconds: (position * 1000).round());
+    final fresh = await _renewExpiredStream(
+      t,
+      () => !_disposed && _engineOnTrack && track.key == t.key,
+    );
+    if (fresh == null) {
+      if (!_disposed && _engineOnTrack && track.key == t.key) {
+        _seekEngine(at);
+      }
+      return;
+    }
+    _engineStream = fresh;
+    await _eng.open(
+      fresh,
+      key: t.key,
+      play: playing,
+      start: at,
+      rg: _rg,
+      gainDb: streamGainDb(fresh, _rg),
+    );
+    _renewedForKey = null;
+    _engineKey = t.key;
   }
 
   /// 快进 / 快退 [s] 秒。

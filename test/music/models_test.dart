@@ -182,6 +182,54 @@ void main() {
     expect(MenuResult.fromJson('nope').toast, '');
   });
 
+  group('AudioStream.expiresAt', () {
+    AudioStream stream(Object? expiresAt, {String url = 'https://x/a.mp3'}) {
+      final j = <String, Object?>{'url': url, 'type': 'mp3'};
+      if (expiresAt != null) j['expiresAt'] = expiresAt;
+      return AudioStream.fromJson(j);
+    }
+
+    test('accepts finite positive safe-integer millisecond timestamps', () {
+      expect(stream(1700000000000).expiresAt, 1700000000000);
+      expect(stream(1700000000000.0).expiresAt, 1700000000000);
+      expect(stream(9007199254740991).expiresAt, 9007199254740991);
+      expect(stream(null).expiresAt, isNull);
+    });
+
+    test('rejects non-integers, non-positive, overflow, strings, bools', () {
+      for (final v in [
+        0,
+        -5,
+        1.5,
+        '1700000000000',
+        true,
+        9007199254740992,
+        double.infinity,
+        double.nan,
+      ]) {
+        expect(stream(v).expiresAt, isNull, reason: '$v');
+      }
+    });
+
+    test('file URLs never carry an expiry', () {
+      expect(
+        stream(1700000000000, url: 'file:///music/a.mp3').expiresAt,
+        isNull,
+      );
+    });
+
+    test('isExpired is true at and after the deadline', () {
+      final s = stream(1000);
+      expect(s.isExpired(DateTime.fromMillisecondsSinceEpoch(999)), isFalse);
+      expect(s.isExpired(DateTime.fromMillisecondsSinceEpoch(1000)), isTrue);
+      expect(s.isExpired(DateTime.fromMillisecondsSinceEpoch(1001)), isTrue);
+      expect(
+        stream(null).isExpired(DateTime.fromMillisecondsSinceEpoch(0)),
+        isFalse,
+      );
+    });
+  });
+
   test('hot searches from plugins', () {
     final hs = HotSearch.listFrom([
       {'word': '晚风', 'hint': '新歌'},
