@@ -449,6 +449,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get langSystem => '시스템 설정 따르기';
 
   @override
+  String get settingsLyricFont => '가사 글꼴';
+
+  @override
+  String get lyricFontWide => '넓은 폭·매우 굵게 (기본값)';
+
+  @override
+  String get lyricFontStandard => '표준 폭·약간 굵게';
+
+  @override
+  String get lyricFontPreview => '아침 햇살 · Morning light';
+
+  @override
   String get lyricsSource => '가사 출처';
 
   @override

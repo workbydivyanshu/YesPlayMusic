@@ -453,6 +453,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get langSystem => 'Theo hệ thống';
 
   @override
+  String get settingsLyricFont => 'Phông chữ lời bài hát';
+
+  @override
+  String get lyricFontWide => 'Rộng siêu đậm (mặc định)';
+
+  @override
+  String get lyricFontStandard => 'Chuẩn bán đậm';
+
+  @override
+  String get lyricFontPreview => 'Ánh sáng ban mai';
+
+  @override
   String get lyricsSource => 'Nguồn lời bài hát';
 
   @override

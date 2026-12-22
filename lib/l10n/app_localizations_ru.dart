@@ -451,6 +451,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get langSystem => 'Как в системе';
 
   @override
+  String get settingsLyricFont => 'Шрифт текста песни';
+
+  @override
+  String get lyricFontWide => 'Широкий сверхжирный (по умолчанию)';
+
+  @override
+  String get lyricFontStandard => 'Стандартный полужирный';
+
+  @override
+  String get lyricFontPreview => 'Утренний свет · Morning light';
+
+  @override
   String get lyricsSource => 'Источник текстов';
 
   @override

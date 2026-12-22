@@ -453,6 +453,18 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langSystem => 'Systeemtaal';
 
   @override
+  String get settingsLyricFont => 'Lettertype songtekst';
+
+  @override
+  String get lyricFontWide => 'Breed extra vet (standaard)';
+
+  @override
+  String get lyricFontStandard => 'Normaalbreed halfvet';
+
+  @override
+  String get lyricFontPreview => 'Ochtendlicht';
+
+  @override
   String get lyricsSource => 'Songtekstbron';
 
   @override

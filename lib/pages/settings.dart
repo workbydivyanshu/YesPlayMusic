@@ -560,6 +560,44 @@ class _LyricsCard extends StatelessWidget {
           ),
           hint: l.lyricsSourceHint,
         ),
+        _row(
+          66,
+          l.settingsLyricFont,
+          _Pick(
+            label: app.lyricFont == LyricFont.standard
+                ? l.lyricFontStandard
+                : l.lyricFontWide,
+            items: [
+              MenuItem(
+                '',
+                l.lyricFontWide,
+                checked: app.lyricFont == LyricFont.wide,
+                onTap: () => app.setLyricFont(LyricFont.wide),
+              ),
+              MenuItem(
+                '',
+                l.lyricFontStandard,
+                checked: app.lyricFont == LyricFont.standard,
+                onTap: () => app.setLyricFont(LyricFont.standard),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          height: 42,
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: squircle(10, color: P.dark ? wa(0.05) : ba(0.04)),
+          alignment: Alignment.centerLeft,
+          child: Text(
+            l.lyricFontPreview,
+            style: app.lyricFont == LyricFont.standard
+                ? ts(23, w: w600, f: F.body, c: P.ink)
+                : ts(23, w: w900, f: F.wide, c: P.ink),
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+          ),
+        ),
         SizedBox(
           height: 56,
           child: Row(

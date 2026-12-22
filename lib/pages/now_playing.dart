@@ -662,7 +662,9 @@ class _PlainLyrics extends StatelessWidget {
                   child: Text(
                     line.trim(),
                     textAlign: TextAlign.center,
-                    style: ts(22, w: w700, f: F.semi, c: white),
+                    style: context.app.lyricFont == LyricFont.standard
+                        ? ts(22, w: w600, f: F.body, c: white)
+                        : ts(22, w: w900, f: F.wide, c: white),
                   ),
                 ),
             ],
@@ -867,6 +869,7 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   /// 无关，位置 [_abs] 只听手势；正在唱的行照常往下走，只靠高亮区分。
   /// 停手 3 秒后回到跟随，当前行重新放大。
   bool _scrolling = false;
+  LyricsGeometry? _prevGeometry;
   double _abs = 0;
   Timer? _back;
 
@@ -945,7 +948,9 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
   bool get _untimed {
     final ls = _posApp?.lyricLines ?? const [];
     if (ls.isEmpty) return true;
-    if (ls.length >= 2 && ls.every((l) => l.start == ls.first.start)) return true;
+    if (ls.length >= 2 && ls.every((l) => l.start == ls.first.start)) {
+      return true;
+    }
     return false;
   }
 
@@ -1190,6 +1195,7 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
           textScaler: MediaQuery.textScalerOf(context),
           locale: Localizations.maybeLocaleOf(context),
           showRomanization: app.showRomanization,
+          lyricFont: app.lyricFont,
         );
         final geometry = lyricsGeometryFor(spec);
         final activeRow = _scrolling ? -1 : playing;
@@ -1204,6 +1210,19 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
           minOff,
           geometry.top(geometry.lineCount - 1, activeRow: -1) - anchor,
         );
+        final prevGeometry = _prevGeometry;
+        if (_scrolling &&
+            prevGeometry != null &&
+            identical(spec.lines, prevGeometry.spec.lines) &&
+            prevGeometry.spec != spec) {
+          _abs = relayoutBrowseOffset(
+            prev: prevGeometry,
+            next: geometry,
+            prevOffset: _abs,
+            viewportHeight: box.maxHeight,
+          ).clamp(minOff, maxOff).toDouble();
+        }
+        _prevGeometry = geometry;
         final offset = _scrolling ? _abs : follow;
         // 开始滚动时当前行缩小，但位置不动，下面的行往上收
         void scroll(double dy) => _scrollBy(
@@ -1240,8 +1259,7 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
                 ? ls.first.start >= 3500
                 : dotAnchor + 1 < ls.length &&
                       ls[dotAnchor].clearAt != null &&
-                      ls[dotAnchor + 1].start - ls[dotAnchor].clearAt! >=
-                          4000);
+                      ls[dotAnchor + 1].start - ls[dotAnchor].clearAt! >= 4000);
         final double? dotsTop = !hasInterludeGap
             ? null
             : dotAnchor < 0
@@ -1313,13 +1331,15 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
                         // 逐字扫光给「正在唱」以及刚唱完正在 500ms 退场的那一行
                         // （非浏览、显示原文、带逐字时间）；其余行保持 Text 路径。
                         // 退场行保留 _WordSweep，让 _activeGlow 把辉光/抬升平滑熄灭。
-                        words: lyricRowUsesSweep(
-                          active: i == playing,
-                          exiting: _exitActive && _exitRow == i,
-                          scrolling: _scrolling,
-                          mode: mode,
-                          hasWords: ls[i].words.isNotEmpty,
-                        )
+                        font: spec.lyricFont,
+                        words:
+                            lyricRowUsesSweep(
+                              active: i == playing,
+                              exiting: _exitActive && _exitRow == i,
+                              scrolling: _scrolling,
+                              mode: mode,
+                              hasWords: ls[i].words.isNotEmpty,
+                            )
                             ? ls[i].words
                             : const <m.LyricWord>[],
                         liveMs: _liveMs,
@@ -1428,6 +1448,7 @@ class _LyricRow extends StatelessWidget {
     required this.small,
     required this.subSmall,
     required this.mainHeight,
+    required this.font,
     required this.roman,
     required this.romanHeight,
     required this.subGap,
@@ -1460,6 +1481,7 @@ class _LyricRow extends StatelessWidget {
   /// are present), stacked using [romanHeight] and [subGap] at the current scale.
   final String? roman;
   final double romanHeight, subGap;
+  final LyricFont font;
 
   /// 非空表示这一行要显示逐字扫光（仅当前行、非浏览、显示原文时）。
   final List<m.LyricWord> words;
@@ -1501,8 +1523,8 @@ class _LyricRow extends StatelessWidget {
     final letterSpacing = joined ? 0.0 : null;
     final style = ts(
       size,
-      w: w900,
-      f: F.wide,
+      w: font == LyricFont.standard ? w600 : w900,
+      f: font == LyricFont.standard ? F.body : F.wide,
       c: white,
       h: 1.1,
       ls: letterSpacing,
@@ -1527,6 +1549,7 @@ class _LyricRow extends StatelessWidget {
               alignment: scaleAlignment,
               child: words.isNotEmpty
                   ? _WordSweep(
+                      font: font,
                       text: main,
                       words: words,
                       liveMs: liveMs,
@@ -1543,7 +1566,9 @@ class _LyricRow extends StatelessWidget {
                     )
                   : Text(
                       main,
-                      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                      textDirection: rtl
+                          ? TextDirection.rtl
+                          : TextDirection.ltr,
                       textAlign: effectiveAlign,
                       style: style,
                     ),
@@ -1551,7 +1576,9 @@ class _LyricRow extends StatelessWidget {
             final s = sub;
             final r = roman;
             if (s == null && r == null) return lyric;
-            final double? romanTop = r == null ? null : mainHeight * km + subGap;
+            final double? romanTop = r == null
+                ? null
+                : mainHeight * km + subGap;
             final double subTop = r == null
                 ? mainHeight * km + subGap
                 : romanTop! + romanHeight * ks + subGap;
@@ -1573,12 +1600,7 @@ class _LyricRow extends StatelessWidget {
                             ? TextDirection.rtl
                             : TextDirection.ltr,
                         textAlign: effectiveAlign,
-                        style: ts(
-                          subSize * 0.85,
-                          w: w600,
-                          c: wa(0.7),
-                          h: 1.25,
-                        ),
+                        style: ts(subSize * 0.85, w: w600, c: wa(0.7), h: 1.25),
                       ),
                     ),
                   ),
@@ -1638,6 +1660,7 @@ class LyricCharRange {
 /// [RepaintBoundary] so 60 Hz ticks never repaint sibling rows.
 class _WordSweep extends StatefulWidget {
   const _WordSweep({
+    required this.font,
     required this.text,
     required this.words,
     required this.liveMs,
@@ -1653,6 +1676,7 @@ class _WordSweep extends StatefulWidget {
     required this.locale,
   });
 
+  final LyricFont font;
   final String text;
   final List<m.LyricWord> words;
   final ValueListenable<int> liveMs;
@@ -1695,6 +1719,7 @@ class _WordSweepState extends State<_WordSweep> {
         old.align != widget.align ||
         old.textScaler != widget.textScaler ||
         old.locale != widget.locale ||
+        old.font != widget.font ||
         !listEquals(old.words, widget.words)) {
       _layout();
     }
@@ -1703,10 +1728,12 @@ class _WordSweepState extends State<_WordSweep> {
   void _layout() {
     final scale = widget.textScaler;
     ui.TextStyle textStyle(Color color) => ui.TextStyle(
-      fontFamily: 'ArchivoWide',
+      fontFamily: widget.font == LyricFont.standard ? 'Archivo' : 'ArchivoWide',
       fontFamilyFallback: _lyricFontFallback,
       fontSize: scale.scale(widget.size),
-      fontWeight: FontWeight.w900,
+      fontWeight: widget.font == LyricFont.standard
+          ? FontWeight.w600
+          : FontWeight.w900,
       letterSpacing: widget.letterSpacing ?? 0,
       height: 1.1,
       color: color,
@@ -1721,7 +1748,8 @@ class _WordSweepState extends State<_WordSweep> {
       final pb = ui.ParagraphBuilder(paragraphStyle())
         ..pushStyle(textStyle(color))
         ..addText(widget.text);
-      return pb.build()..layout(ui.ParagraphConstraints(width: widget.maxWidth));
+      return pb.build()
+        ..layout(ui.ParagraphConstraints(width: widget.maxWidth));
     }
 
     final lit = build(white);
@@ -1743,7 +1771,10 @@ class _WordSweepState extends State<_WordSweep> {
 
   Widget _content(int ms, double glow) {
     Widget painted = CustomPaint(
-      size: Size(widget.maxWidth, _paraHeight > 0 ? _paraHeight : widget.mainHeight),
+      size: Size(
+        widget.maxWidth,
+        _paraHeight > 0 ? _paraHeight : widget.mainHeight,
+      ),
       painter: _SweepPainter(
         lit: _lit!,
         dim: _dim!,
@@ -2059,7 +2090,9 @@ class _SweepPainter extends CustomPainter {
       );
       canvas.drawRect(
         rect,
-        Paint()..shader = shader..blendMode = BlendMode.plus,
+        Paint()
+          ..shader = shader
+          ..blendMode = BlendMode.plus,
       );
     }
   }
@@ -2647,7 +2680,10 @@ class _LyricsControlDialogState extends State<_LyricsControlDialog> {
               children: [
                 Text(syncLabel, style: ts(14, c: P.muted)),
                 const SizedBox(height: 16),
-                Text(l.lyricsModeTitle, style: ts(15, w: w700, f: F.semi)),
+                Text(
+                  l.lyricsModeTitle,
+                  style: ts(15, w: w700, f: F.semi),
+                ),
                 const SizedBox(height: 8),
                 LayoutBuilder(
                   builder: (context, box) => Segmented(

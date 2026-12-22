@@ -452,6 +452,18 @@ class AppLocalizationsTh extends AppLocalizations {
   String get langSystem => 'ตามระบบ';
 
   @override
+  String get settingsLyricFont => 'แบบอักษรเนื้อเพลง';
+
+  @override
+  String get lyricFontWide => 'กว้างหนาพิเศษ (ค่าเริ่มต้น)';
+
+  @override
+  String get lyricFontStandard => 'มาตรฐานกึ่งหนา';
+
+  @override
+  String get lyricFontPreview => 'แสงยามเช้า · Morning light';
+
+  @override
   String get lyricsSource => 'แหล่งเนื้อเพลง';
 
   @override

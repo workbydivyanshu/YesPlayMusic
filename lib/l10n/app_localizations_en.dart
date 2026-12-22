@@ -453,6 +453,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get langSystem => 'Follow System';
 
   @override
+  String get settingsLyricFont => 'Lyric font';
+
+  @override
+  String get lyricFontWide => 'Wide Extra Bold (default)';
+
+  @override
+  String get lyricFontStandard => 'Standard Semi Bold';
+
+  @override
+  String get lyricFontPreview => 'Morning light';
+
+  @override
   String get lyricsSource => 'Lyrics source';
 
   @override

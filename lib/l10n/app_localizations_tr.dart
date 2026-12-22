@@ -452,6 +452,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get langSystem => 'Sistemi İzle';
 
   @override
+  String get settingsLyricFont => 'Şarkı sözü yazı tipi';
+
+  @override
+  String get lyricFontWide => 'Geniş ekstra kalın (varsayılan)';
+
+  @override
+  String get lyricFontStandard => 'Standart yarı kalın';
+
+  @override
+  String get lyricFontPreview => 'Sabah ışığı';
+
+  @override
   String get lyricsSource => 'Şarkı sözü kaynağı';
 
   @override

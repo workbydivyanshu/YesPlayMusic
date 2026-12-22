@@ -452,6 +452,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get langSystem => 'Ikuti sistem';
 
   @override
+  String get settingsLyricFont => 'Font lirik';
+
+  @override
+  String get lyricFontWide => 'Lebar ekstra tebal (bawaan)';
+
+  @override
+  String get lyricFontStandard => 'Standar semi tebal';
+
+  @override
+  String get lyricFontPreview => 'Cahaya pagi';
+
+  @override
   String get lyricsSource => 'Sumber lirik';
 
   @override

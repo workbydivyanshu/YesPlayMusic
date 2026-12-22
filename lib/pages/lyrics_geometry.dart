@@ -25,6 +25,7 @@ class LyricsGeometrySpec {
     this.gap = 34,
     this.subGap = 8,
     this.showRomanization = false,
+    this.lyricFont = LyricFont.wide,
   });
 
   final List<LyricLine> lines;
@@ -44,6 +45,10 @@ class LyricsGeometrySpec {
   /// Whether inline romanization is measured/rendered between the main line
   /// and its translation. Off by default; zero layout change when off.
   final bool showRomanization;
+
+  /// Main lyric typeface: wide extra-bold (default) or standard semi-bold.
+  /// Only main lines change; translation/romanization keep their styles.
+  final LyricFont lyricFont;
 
   String mainText(int row) =>
       mode == LyricMode.trans && lines[row].trans.isNotEmpty
@@ -79,7 +84,8 @@ class LyricsGeometrySpec {
       subSmall == other.subSmall &&
       gap == other.gap &&
       subGap == other.subGap &&
-      showRomanization == other.showRomanization;
+      showRomanization == other.showRomanization &&
+      lyricFont == other.lyricFont;
 
   @override
   int get hashCode => Object.hash(
@@ -95,6 +101,7 @@ class LyricsGeometrySpec {
     gap,
     subGap,
     showRomanization,
+    lyricFont,
   );
 }
 
@@ -164,7 +171,9 @@ class LyricsGeometry {
     var maxBrowse = 0.0;
     for (var i = 0; i < count; i++) {
       tops[i] = y;
-      final mainHeight = measure(spec.mainText(i), spec.big, w900, F.wide, 1.1);
+      final mainHeight = spec.lyricFont == LyricFont.standard
+          ? measure(spec.mainText(i), spec.big, w600, F.body, 1.1)
+          : measure(spec.mainText(i), spec.big, w900, F.wide, 1.1);
       mainHeights[i] = mainHeight;
       final sub = spec.subText(i);
       final subHeight = sub == null
@@ -177,9 +186,7 @@ class LyricsGeometry {
       romanHeights[i] = romanHeight;
       final browse =
           mainHeight * spec.small +
-          (roman == null
-              ? 0.0
-              : spec.subGap + romanHeight * spec.subSmall) +
+          (roman == null ? 0.0 : spec.subGap + romanHeight * spec.subSmall) +
           (sub == null ? 0.0 : spec.subGap + subHeight * spec.subSmall);
       final active =
           mainHeight +
@@ -286,6 +293,33 @@ class LyricsGeometry {
     }
     return LyricsWindow(start, math.max(start, lo));
   }
+}
+
+/// Browsing offset in [next] that keeps the row under the anchor point
+/// (30% of the viewport) at the same screen spot as [prevOffset] in [prev].
+/// Used when the same lyric list reflows (font/mode/romanization change)
+/// while the user is scrolled into a browsed position.
+double relayoutBrowseOffset({
+  required LyricsGeometry prev,
+  required LyricsGeometry next,
+  required double prevOffset,
+  required double viewportHeight,
+}) {
+  if (prev.lineCount == 0 || next.lineCount == 0) return prevOffset;
+  final anchorY = prevOffset + viewportHeight * 0.3;
+  var lo = 0, hi = prev.lineCount;
+  while (lo < hi) {
+    final mid = (lo + hi) >> 1;
+    if (prev.top(mid, activeRow: -1) <= anchorY) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  final row = (lo - 1).clamp(0, prev.lineCount - 1);
+  final capped = row.clamp(0, next.lineCount - 1);
+  return prevOffset +
+      (next.top(capped, activeRow: -1) - prev.top(row, activeRow: -1));
 }
 
 class _BoundedCache<K, V> {

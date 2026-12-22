@@ -54,6 +54,10 @@ enum NpTab { lyrics, queue, similar, comments }
 
 enum LyricMode { original, both, trans }
 
+/// 主歌词字体：wide 是原来的宽体特粗，standard 是标准半粗。
+/// 设置里没存或存了未知值时用 wide。
+enum LyricFont { wide, standard }
+
 enum RepeatMode { off, all, one }
 
 /// Default tab opened when entering the Library page.
@@ -318,6 +322,16 @@ class AppState extends ChangeNotifier {
   void setLyricMode(LyricMode mode) {
     lyricMode = mode;
     _savePrefs({'lyricMode': mode.name});
+    notifyListeners();
+  }
+
+  LyricFont lyricFont = _prefs()['lyricFont'] == LyricFont.standard.name
+      ? LyricFont.standard
+      : LyricFont.wide;
+
+  void setLyricFont(LyricFont font) {
+    lyricFont = font;
+    _savePrefs({'lyricFont': font.name});
     notifyListeners();
   }
 
@@ -1015,7 +1029,9 @@ class AppState extends ChangeNotifier {
     if (current == null ||
         (expectedManifest != null && !identical(current, expectedManifest)) ||
         !current.player.contains('control')) {
-      throw StateError('player control: permission not granted for this plugin');
+      throw StateError(
+        'player control: permission not granted for this plugin',
+      );
     }
     if (isPlaybackAllowed(id) == on && !_playbackBlocked.contains(id)) return;
     _bumpPlaybackGen(id);
@@ -1029,7 +1045,9 @@ class AppState extends ChangeNotifier {
     }
     if (allowPlayback.contains(id) != on) {
       if (!on) _playbackBlocked.add(id);
-      throw StateError('player control: permission not granted for this plugin');
+      throw StateError(
+        'player control: permission not granted for this plugin',
+      );
     }
     _playbackBlocked.remove(id);
   }
@@ -2084,10 +2102,9 @@ class AppState extends ChangeNotifier {
     ]);
     if (stale()) return;
     // followedArtists 时只列关注的艺人：空名单就空（不回落派生），老插件不变。
-    lib.artists =
-        s.can(Op.followedArtists) && artists.isEmpty
-            ? const []
-            : _libraryArtists(s.id, lib, artists);
+    lib.artists = s.can(Op.followedArtists) && artists.isEmpty
+        ? const []
+        : _libraryArtists(s.id, lib, artists);
     notifyListeners();
   }
 
@@ -2104,10 +2121,9 @@ class AppState extends ChangeNotifier {
     // 老插件继续走后面的 Op.library 目录派生，艺人页和关注按钮都不丢。
     final useFollowed = s.can(Op.followedArtists);
     void artistsChanged() {
-      lib.artists =
-          useFollowed && artists.isEmpty
-              ? const []
-              : _libraryArtists(s.id, lib, artists);
+      lib.artists = useFollowed && artists.isEmpty
+          ? const []
+          : _libraryArtists(s.id, lib, artists);
     }
 
     m.Artist followed(m.Artist a) => a.following
@@ -2810,6 +2826,7 @@ class AppState extends ChangeNotifier {
 
   /// 播放进度（秒）。单独做成 ValueNotifier，只让进度相关的组件每帧重建。
   final ValueNotifier<double> pos = ValueNotifier(0);
+
   /// 每次跳转、切歌、播放/暂停都加一；歌词平滑时钟用它判断是否要硬重锚。
   int seekRevision = 0;
   double get position => pos.value;
@@ -3031,7 +3048,9 @@ class AppState extends ChangeNotifier {
         !isPlaybackAllowed(id) ||
         _playbackGen[id] != gen;
     if (denied()) {
-      throw StateError('player control: permission not granted for this plugin');
+      throw StateError(
+        'player control: permission not granted for this plugin',
+      );
     }
     if (!hasQueue) return null;
     if (on && !playing) {
@@ -3131,8 +3150,7 @@ class AppState extends ChangeNotifier {
   /// 不重置听歌会话、不动队列。预算用完或恢复失败就按正常播完处理。
   Future<void> _reopenInterruptedStream(int interruptedAtMs) async {
     final t = track;
-    bool current() =>
-        !_disposed && _engineOnTrack && track.key == t.key;
+    bool current() => !_disposed && _engineOnTrack && track.key == t.key;
     if (!current()) return;
     if (_interruptRetriedForKey == t.key) {
       _handleCompleted(natural: false);

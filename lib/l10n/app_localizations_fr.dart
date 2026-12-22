@@ -453,6 +453,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get langSystem => 'Suivre le système';
 
   @override
+  String get settingsLyricFont => 'Police des paroles';
+
+  @override
+  String get lyricFontWide => 'Large extra-gras (par défaut)';
+
+  @override
+  String get lyricFontStandard => 'Standard demi-gras';
+
+  @override
+  String get lyricFontPreview => 'Lumière du matin';
+
+  @override
   String get lyricsSource => 'Source des paroles';
 
   @override

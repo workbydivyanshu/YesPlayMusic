@@ -452,6 +452,18 @@ class AppLocalizationsPl extends AppLocalizations {
   String get langSystem => 'Język systemu';
 
   @override
+  String get settingsLyricFont => 'Krój tekstu piosenki';
+
+  @override
+  String get lyricFontWide => 'Szeroki bardzo gruby (domyślny)';
+
+  @override
+  String get lyricFontStandard => 'Standardowy półgruby';
+
+  @override
+  String get lyricFontPreview => 'Poranne światło';
+
+  @override
   String get lyricsSource => 'Źródło tekstów';
 
   @override

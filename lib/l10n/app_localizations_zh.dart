@@ -449,6 +449,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get langSystem => '跟随系统';
 
   @override
+  String get settingsLyricFont => '歌词字体';
+
+  @override
+  String get lyricFontWide => '宽体特粗（默认）';
+
+  @override
+  String get lyricFontStandard => '标准半粗';
+
+  @override
+  String get lyricFontPreview => '晨光 · Morning light';
+
+  @override
   String get lyricsSource => '歌词来源';
 
   @override
@@ -2660,6 +2672,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get langSystem => '跟隨系統';
+
+  @override
+  String get settingsLyricFont => '歌詞字型';
+
+  @override
+  String get lyricFontWide => '寬體特粗（預設）';
+
+  @override
+  String get lyricFontStandard => '標準半粗';
+
+  @override
+  String get lyricFontPreview => '晨光 · Morning light';
 
   @override
   String get lyricsSource => '歌詞來源';

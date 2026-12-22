@@ -452,6 +452,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get langSystem => 'Seguir al sistema';
 
   @override
+  String get settingsLyricFont => 'Fuente de las letras';
+
+  @override
+  String get lyricFontWide => 'Ancha extranegrita (predeterminada)';
+
+  @override
+  String get lyricFontStandard => 'Estándar seminegrita';
+
+  @override
+  String get lyricFontPreview => 'Luz matinal';
+
+  @override
   String get lyricsSource => 'Fuente de letras';
 
   @override

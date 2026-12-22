@@ -449,6 +449,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get langSystem => 'システムに従う';
 
   @override
+  String get settingsLyricFont => '歌詞のフォント';
+
+  @override
+  String get lyricFontWide => '幅広・極太（既定）';
+
+  @override
+  String get lyricFontStandard => '標準幅・セミボールド';
+
+  @override
+  String get lyricFontPreview => '朝の光 · Morning light';
+
+  @override
   String get lyricsSource => '歌詞の取得元';
 
   @override

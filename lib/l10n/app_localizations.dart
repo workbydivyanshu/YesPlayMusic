@@ -997,6 +997,30 @@ abstract class AppLocalizations {
   /// **'跟随系统'**
   String get langSystem;
 
+  /// Label for the main lyrics font selector.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌词字体'**
+  String get settingsLyricFont;
+
+  /// Default wide extra-bold main lyric font option.
+  ///
+  /// In zh, this message translates to:
+  /// **'宽体特粗（默认）'**
+  String get lyricFontWide;
+
+  /// Standard-width semi-bold main lyric font option.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准半粗'**
+  String get lyricFontStandard;
+
+  /// A neutral one-line lyric font sample. Include Latin letters if the translation uses a non-Latin script, to demonstrate the Archivo font change.
+  ///
+  /// In zh, this message translates to:
+  /// **'晨光 · Morning light'**
+  String get lyricFontPreview;
+
   /// No description provided for @lyricsSource.
   ///
   /// In zh, this message translates to:
