@@ -72,11 +72,17 @@ void _syncWindowPrefs(bool keepRunning, AppLocalizations l) {
 /// Window state the native side reports (Windows only).
 final _maximized = ValueNotifier(false);
 final _active = ValueNotifier(true);
+final _fullscreen = ValueNotifier(false);
+
+/// App-wide fullscreen notifier: the native runners report it on every platform,
+/// and the app observes it for the whole lifetime (not just the caption buttons).
+final windowFullScreen = _fullscreen;
 
 void _applyWindowState(Object? state) {
   if (state is! Map) return;
   _maximized.value = state['maximized'] == true;
   _active.value = state['active'] != false;
+  _fullscreen.value = state['fullscreen'] == true;
 }
 
 /// Minimize, maximize and close for Windows, where the app draws its own title bar.
@@ -497,6 +503,12 @@ class _PageTransitionSwitcherState extends State<PageTransitionSwitcher>
   @override
   void initState() {
     super.initState();
+    // Observe the native window state for the whole app lifetime on every
+    // platform, so fullscreen (and maximize/active) changes reach the UI.
+    _window.setMethodCallHandler((call) async {
+      if (call.method == 'state') _applyWindowState(call.arguments);
+    });
+    _window.invokeMethod('state').then(_applyWindowState).catchError((_) => null);
     assert(widget.child.key != null);
     _controller = AnimationController(
       duration: widget.duration,
@@ -651,6 +663,7 @@ class _PageTransitionSwitcherState extends State<PageTransitionSwitcher>
   @override
   void dispose() {
     _controller.dispose();
+    _window.setMethodCallHandler(null);
     super.dispose();
   }
 }

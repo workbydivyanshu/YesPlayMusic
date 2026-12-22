@@ -496,6 +496,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsDynamicIsland => 'Île dynamique';
 
   @override
+  String get islandDisplay => 'Écran de l’île dynamique';
+
+  @override
+  String get islandPrimary => 'Écran principal';
+
+  @override
+  String get islandPreferNotch => 'Préférer l’encoche intégrée';
+
+  @override
   String get settingsDynamicIslandHint =>
       'Affiche la lecture en cours autour de l\'encoche en haut de l\'écran ; survolez pour afficher les commandes';
 
@@ -2237,6 +2246,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get shortcutUnset => 'Non défini';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => 'Afficher la fenêtre principale';

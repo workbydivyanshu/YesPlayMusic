@@ -166,6 +166,9 @@
   "trayShowWindow": "Pencereyi göster",
   "trayQuit": "Çıkış",
   "settingsDynamicIsland": "Dynamic Island",
+  "islandDisplay": "Dinamik Ada ekranı",
+  "islandPrimary": "Ana ekran",
+  "islandPreferNotch": "Yerleşik çentiği tercih et",
   "settingsDynamicIslandHint": "Üst çentik çevresinde çalan parçayı gösterir; kontrolleri açmak için üzerine gelin",
   "settingsDockArt": "Çalarken Dock simgesi olarak albüm kapağını kullan",
 
@@ -645,6 +648,7 @@
   "shortcutScopeApp": "Uygulama İçi",
   "shortcutScopeGlobal": "Genel",
   "shortcutUnset": "Atanmadı",
+  "shortcutFullscreen": "Full screen",
   "shortcutShowMainWindow": "Ana pencereyi göster",
   "shortcutOpenSearch": "Aramayı Aç",
   "shortcutModifiers": "Değiştiriciler",

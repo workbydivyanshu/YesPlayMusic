@@ -166,6 +166,9 @@
   "trayShowWindow": "Mostra finestra",
   "trayQuit": "Esci",
   "settingsDynamicIsland": "Dynamic Island",
+  "islandDisplay": "Schermo dell’isola dinamica",
+  "islandPrimary": "Schermo principale",
+  "islandPreferNotch": "Preferisci il notch integrato",
   "settingsDynamicIslandHint": "Mostra il brano in riproduzione attorno al notch superiore; passa il mouse per espandere i controlli",
   "settingsDockArt": "Usa la copertina dell'album come icona del Dock",
 
@@ -645,6 +648,7 @@
   "shortcutScopeApp": "Nell'app",
   "shortcutScopeGlobal": "Globale",
   "shortcutUnset": "Non assegnato",
+  "shortcutFullscreen": "Full screen",
   "shortcutShowMainWindow": "Mostra la finestra principale",
   "shortcutOpenSearch": "Apri ricerca",
   "shortcutModifiers": "Modificatori",

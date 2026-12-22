@@ -219,6 +219,9 @@
     "description": "Windows/Linux tray icon menu item that quits the app"
   },
   "settingsDynamicIsland": "灵动岛",
+  "islandDisplay": "灵动岛显示位置",
+  "islandPrimary": "主显示器",
+  "islandPreferNotch": "优先内建刘海屏",
   "settingsDynamicIslandHint": "在屏幕顶部的刘海处显示正在播放，鼠标移上去展开控制",
   "settingsDockArt": "播放时将 Dock 图标显示为专辑封面",
   "@settingsDockArt": {
@@ -1540,6 +1543,7 @@
   "shortcutScopeGlobal": "全局",
   "@shortcutScopeGlobal": { "description": "Shortcuts column header and popover scope label for global shortcuts" },
   "shortcutUnset": "未设置",
+  "shortcutFullscreen": "全屏",
   "shortcutShowMainWindow": "显示主窗口",
   "@shortcutUnset": { "description": "Placeholder text for an unbound shortcut slot" },
   "shortcutOpenSearch": "打开搜索",

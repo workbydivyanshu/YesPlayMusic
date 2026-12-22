@@ -166,6 +166,9 @@
   "trayShowWindow": "Venster tonen",
   "trayQuit": "Afsluiten",
   "settingsDynamicIsland": "Dynamic Island",
+  "islandDisplay": "Scherm voor Dynamic Island",
+  "islandPrimary": "Hoofdscherm",
+  "islandPreferNotch": "Ingebouwde inkeping eerst",
   "settingsDynamicIslandHint": "Toont wat er speelt rond de inkeping bovenaan; beweeg de muis erover voor bediening",
   "settingsDockArt": "Albumhoes als Dock-icoon tonen tijdens afspelen",
 
@@ -645,6 +648,7 @@
   "shortcutScopeApp": "In app",
   "shortcutScopeGlobal": "Globaal",
   "shortcutUnset": "Niet ingesteld",
+  "shortcutFullscreen": "Full screen",
   "shortcutShowMainWindow": "Hoofdvenster tonen",
   "shortcutOpenSearch": "Zoeken openen",
   "shortcutModifiers": "Modificatietoetsen",

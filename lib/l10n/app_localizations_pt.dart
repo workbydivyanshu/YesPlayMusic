@@ -494,6 +494,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsDynamicIsland => 'Ilha Dinâmica';
 
   @override
+  String get islandDisplay => 'Tela da ilha dinâmica';
+
+  @override
+  String get islandPrimary => 'Tela principal';
+
+  @override
+  String get islandPreferNotch => 'Preferir o entalhe integrado';
+
+  @override
   String get settingsDynamicIslandHint =>
       'Mostra o que está tocando ao redor do entalhe superior; passe o mouse para expandir os controles';
 
@@ -2224,6 +2233,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get shortcutUnset => 'Não definido';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => 'Mostrar a janela principal';

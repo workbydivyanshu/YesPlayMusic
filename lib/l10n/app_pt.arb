@@ -166,6 +166,9 @@
   "trayShowWindow": "Mostrar janela",
   "trayQuit": "Sair",
   "settingsDynamicIsland": "Ilha Dinâmica",
+  "islandDisplay": "Tela da ilha dinâmica",
+  "islandPrimary": "Tela principal",
+  "islandPreferNotch": "Preferir o entalhe integrado",
   "settingsDynamicIslandHint": "Mostra o que está tocando ao redor do entalhe superior; passe o mouse para expandir os controles",
   "settingsDockArt": "Usar capa do álbum no ícone do Dock ao reproduzir",
 
@@ -645,6 +648,7 @@
   "shortcutScopeApp": "No app",
   "shortcutScopeGlobal": "Global",
   "shortcutUnset": "Não definido",
+  "shortcutFullscreen": "Full screen",
   "shortcutShowMainWindow": "Mostrar a janela principal",
   "shortcutOpenSearch": "Abrir busca",
   "shortcutModifiers": "Modificadores",

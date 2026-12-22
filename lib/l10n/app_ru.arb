@@ -166,6 +166,9 @@
   "trayShowWindow": "Показать окно",
   "trayQuit": "Выход",
   "settingsDynamicIsland": "Динамический остров",
+  "islandDisplay": "Экран динамического острова",
+  "islandPrimary": "Основной экран",
+  "islandPreferNotch": "Предпочитать встроенный экран с вырезом",
   "settingsDynamicIslandHint": "Показывать текущий трек у выреза вверху экрана; наведите курсор, чтобы открыть управление",
   "settingsDockArt": "Показывать обложку альбома вместо значка в Dock во время воспроизведения",
 
@@ -656,6 +659,7 @@
   "shortcutScopeApp": "В приложении",
   "shortcutScopeGlobal": "Глобальные",
   "shortcutUnset": "Не задано",
+  "shortcutFullscreen": "Full screen",
   "shortcutShowMainWindow": "Показать главное окно",
   "shortcutOpenSearch": "Открыть поиск",
   "shortcutModifiers": "Модификаторы",

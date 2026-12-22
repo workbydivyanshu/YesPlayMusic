@@ -209,6 +209,13 @@ bool FlutterWindow::OnCreate() {
           ShowWindow(hwnd, SW_MINIMIZE);
         } else if (method == "show") {
           RestoreWindow();
+        } else if (method == "toggleFullscreen") {
+          fullscreen_ = !fullscreen_;
+          if (fullscreen_) {
+            ShowWindow(hwnd, SW_MAXIMIZE);
+          } else {
+            ShowWindow(hwnd, SW_RESTORE);
+          }
         } else if (method == "close") {
           // Same path as Alt+F4, so minimize-to-tray etc. still apply.
           PostMessage(hwnd, WM_CLOSE, 0, 0);
@@ -242,6 +249,8 @@ bool FlutterWindow::OnCreate() {
                flutter::EncodableValue(maximized_)},
               {flutter::EncodableValue("active"),
                flutter::EncodableValue(active_)},
+              {flutter::EncodableValue("fullscreen"),
+               flutter::EncodableValue(fullscreen_)},
           }));
           return;
         } else {

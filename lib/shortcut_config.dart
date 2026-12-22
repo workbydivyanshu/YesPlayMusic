@@ -390,6 +390,7 @@ class ShortcutConfig {
         ShortcutAction.mute: null,
         ShortcutAction.likeCurrent: null,
         ShortcutAction.search: null,
+        ShortcutAction.showMainWindow: null,
       },
     );
   }

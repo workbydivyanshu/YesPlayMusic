@@ -166,6 +166,9 @@
   "trayShowWindow": "Hiện cửa sổ",
   "trayQuit": "Thoát",
   "settingsDynamicIsland": "Dynamic Island",
+  "islandDisplay": "Màn hình Dynamic Island",
+  "islandPrimary": "Màn hình chính",
+  "islandPreferNotch": "Ưu tiên màn hình tích hợp có tai thỏ",
   "settingsDynamicIslandHint": "Hiển thị bài đang phát quanh phần tai thỏ trên cùng; di chuột vào để mở điều khiển",
   "settingsDockArt": "Dùng ảnh bìa album làm biểu tượng Dock khi phát",
 
@@ -645,6 +648,7 @@
   "shortcutScopeApp": "Trong ứng dụng",
   "shortcutScopeGlobal": "Toàn cục",
   "shortcutUnset": "Chưa đặt",
+  "shortcutFullscreen": "Full screen",
   "shortcutShowMainWindow": "Hiện cửa sổ chính",
   "shortcutOpenSearch": "Mở tìm kiếm",
   "shortcutModifiers": "Phím bổ trợ",

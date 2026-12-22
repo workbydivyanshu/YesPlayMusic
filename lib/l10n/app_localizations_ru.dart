@@ -490,6 +490,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsDynamicIsland => 'Динамический остров';
 
   @override
+  String get islandDisplay => 'Экран динамического острова';
+
+  @override
+  String get islandPrimary => 'Основной экран';
+
+  @override
+  String get islandPreferNotch => 'Предпочитать встроенный экран с вырезом';
+
+  @override
   String get settingsDynamicIslandHint =>
       'Показывать текущий трек у выреза вверху экрана; наведите курсор, чтобы открыть управление';
 
@@ -2219,6 +2228,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get shortcutUnset => 'Не задано';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => 'Показать главное окно';

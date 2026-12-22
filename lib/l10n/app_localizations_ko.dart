@@ -488,6 +488,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsDynamicIsland => '다이내믹 아일랜드';
 
   @override
+  String get islandDisplay => '표시할 디스플레이';
+
+  @override
+  String get islandPrimary => '주 디스플레이';
+
+  @override
+  String get islandPreferNotch => '내장 노치 우선';
+
+  @override
   String get settingsDynamicIslandHint =>
       '화면 상단 노치 주변에 재생 중인 곡을 표시하고, 마우스를 올리면 컨트롤이 펼쳐집니다';
 
@@ -2173,6 +2182,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get shortcutUnset => '미설정';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => '메인 창 표시';

@@ -495,6 +495,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsDynamicIsland => 'Dynamic Island';
 
   @override
+  String get islandDisplay => 'Dinamik Ada ekranı';
+
+  @override
+  String get islandPrimary => 'Ana ekran';
+
+  @override
+  String get islandPreferNotch => 'Yerleşik çentiği tercih et';
+
+  @override
   String get settingsDynamicIslandHint =>
       'Üst çentik çevresinde çalan parçayı gösterir; kontrolleri açmak için üzerine gelin';
 
@@ -2214,6 +2223,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get shortcutUnset => 'Atanmadı';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => 'Ana pencereyi göster';

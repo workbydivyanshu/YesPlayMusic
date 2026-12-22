@@ -166,6 +166,9 @@
   "trayShowWindow": "Pokaż okno",
   "trayQuit": "Zakończ",
   "settingsDynamicIsland": "Dynamic Island",
+  "islandDisplay": "Ekran dynamicznej wyspy",
+  "islandPrimary": "Ekran główny",
+  "islandPreferNotch": "Preferuj wbudowane wycięcie",
   "settingsDynamicIslandHint": "Wyświetla bieżący utwór przy górnym wycięciu; najedź kursorem, aby rozwinąć sterowanie",
   "settingsDockArt": "Używaj okładki albumu jako ikony w Docku",
 
@@ -645,6 +648,7 @@
   "shortcutScopeApp": "W aplikacji",
   "shortcutScopeGlobal": "Globalne",
   "shortcutUnset": "Nie ustawiono",
+  "shortcutFullscreen": "Full screen",
   "shortcutShowMainWindow": "Pokaż główne okno",
   "shortcutOpenSearch": "Otwórz szukanie",
   "shortcutModifiers": "Modyfikatory",

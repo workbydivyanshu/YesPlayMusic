@@ -492,6 +492,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsDynamicIsland => 'Dynamic Island';
 
   @override
+  String get islandDisplay => 'Layar Dynamic Island';
+
+  @override
+  String get islandPrimary => 'Layar utama';
+
+  @override
+  String get islandPreferNotch => 'Utamakan takik bawaan';
+
+  @override
   String get settingsDynamicIslandHint =>
       'Tampilkan lagu yang diputar di sekitar takik atas layar; arahkan kursor untuk membuka kontrol';
 
@@ -2211,6 +2220,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get shortcutUnset => 'Belum diatur';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => 'Tampilkan jendela utama';

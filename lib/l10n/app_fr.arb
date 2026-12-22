@@ -166,6 +166,9 @@
   "trayShowWindow": "Afficher la fenêtre",
   "trayQuit": "Quitter",
   "settingsDynamicIsland": "Île dynamique",
+  "islandDisplay": "Écran de l’île dynamique",
+  "islandPrimary": "Écran principal",
+  "islandPreferNotch": "Préférer l’encoche intégrée",
   "settingsDynamicIslandHint": "Affiche la lecture en cours autour de l'encoche en haut de l'écran ; survolez pour afficher les commandes",
   "settingsDockArt": "Afficher la pochette d'album comme icône du Dock pendant la lecture",
 
@@ -656,6 +659,7 @@
   "shortcutScopeApp": "Dans l’app",
   "shortcutScopeGlobal": "Global",
   "shortcutUnset": "Non défini",
+  "shortcutFullscreen": "Full screen",
   "shortcutShowMainWindow": "Afficher la fenêtre principale",
   "shortcutOpenSearch": "Ouvrir la recherche",
   "shortcutModifiers": "Modificateurs",

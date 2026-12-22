@@ -495,6 +495,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsDynamicIsland => 'Isla dinámica';
 
   @override
+  String get islandDisplay => 'Pantalla de la isla dinámica';
+
+  @override
+  String get islandPrimary => 'Pantalla principal';
+
+  @override
+  String get islandPreferNotch => 'Preferir la muesca integrada';
+
+  @override
   String get settingsDynamicIslandHint =>
       'Muestra lo que suena junto al notch en la parte superior de la pantalla; pasa el ratón para ver los controles';
 
@@ -2227,6 +2236,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get shortcutUnset => 'Sin asignar';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => 'Mostrar la ventana principal';

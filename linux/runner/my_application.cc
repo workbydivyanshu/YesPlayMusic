@@ -295,6 +295,15 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                              gpointer user_data) {
   MyApplication* self = MY_APPLICATION(user_data);
   const gchar* method = fl_method_call_get_name(call);
+  if (g_strcmp0(method, "toggleFullscreen") == 0) {
+    if ((gdk_window_get_state(gtk_widget_get_window(GTK_WIDGET(self->window))) & GDK_WINDOW_STATE_FULLSCREEN) != 0) {
+      gtk_window_unfullscreen(self->window);
+    } else {
+      gtk_window_fullscreen(self->window);
+    }
+    fl_method_call_respond_success(call, nullptr, nullptr);
+    return;
+  }
   if (g_strcmp0(method, "show") == 0) {
     restore_main_window(self, "", TRUE);
     fl_method_call_respond_success(call, nullptr, nullptr);
@@ -307,6 +316,17 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
     // (hide to tray / iconify / destroy) exactly like the close button.
     gtk_window_close(self->window);
     fl_method_call_respond_success(call, nullptr, nullptr);
+    return;
+  }
+  if (g_strcmp0(method, "state") == 0) {
+    FlValue* m = fl_value_new_map();
+    fl_value_set_string_take(m, "maximized",
+                            fl_value_new_bool(gtk_window_is_maximized(self->window)));
+    fl_value_set_string_take(m, "active",
+                            fl_value_new_bool(gtk_window_is_active(self->window)));
+    fl_value_set_string_take(m, "fullscreen",
+                            fl_value_new_bool((gdk_window_get_state(gtk_widget_get_window(GTK_WIDGET(self->window))) & GDK_WINDOW_STATE_FULLSCREEN) != 0));
+    fl_method_call_respond_success(call, m, nullptr);
     return;
   }
   if (g_strcmp0(method, "prefs") != 0) {

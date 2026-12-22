@@ -492,6 +492,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDynamicIsland => 'Dynamic Island';
 
   @override
+  String get islandDisplay => 'Dynamic Island display';
+
+  @override
+  String get islandPrimary => 'Primary display';
+
+  @override
+  String get islandPreferNotch => 'Prefer built-in notch';
+
+  @override
   String get settingsDynamicIslandHint =>
       'Show what\'s playing around the notch at the top of the screen; hover to expand the controls';
 
@@ -2213,6 +2222,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortcutUnset => 'Unset';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => 'Show Main Window';

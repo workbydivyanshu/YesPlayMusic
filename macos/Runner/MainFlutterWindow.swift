@@ -9,6 +9,7 @@ class MainFlutterWindow: NSWindow {
   /// Settings → "keep running after closing the window", sent by Dart (prefs).
   /// On, closing (red button, ⌘W) only hides the window; clicking the Dock icon brings it back.
   static var keepRunning = true
+  static var windowChannel: FlutterMethodChannel?
 
   override func close() {
     guard MainFlutterWindow.keepRunning else { return super.close() }
@@ -73,6 +74,7 @@ class MainFlutterWindow: NSWindow {
 
     let channel = FlutterMethodChannel(
       name: "yesplaymusic/window", binaryMessenger: flutterViewController.engine.binaryMessenger)
+    MainFlutterWindow.windowChannel = channel
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self = self else { return result(nil) }
       switch call.method {
@@ -83,11 +85,6 @@ class MainFlutterWindow: NSWindow {
         result(nil)
       case "zoom":
         self.zoom(nil)
-        result(nil)
-      case "show":
-        NSApp.activate(ignoringOtherApps: true)
-        if self.isMiniaturized { self.deminiaturize(nil) }
-        self.makeKeyAndOrderFront(nil)
         result(nil)
       case "close":
         // ⌘W over the same channel as the Windows close button: native
@@ -101,9 +98,39 @@ class MainFlutterWindow: NSWindow {
         let a = call.arguments as? [String: Any]
         MainFlutterWindow.keepRunning = a?["keepRunning"] as? Bool ?? false
         result(nil)
+      case "show":
+        NSApp.activate(ignoringOtherApps: true)
+        if self.isMiniaturized { self.deminiaturize(nil) }
+        self.makeKeyAndOrderFront(nil)
+        result(nil)
+      case "toggleFullscreen":
+        self.toggleFullScreen(nil)
+        result(nil)
+      case "state":
+        result([
+          "maximized": self.isZoomed,
+          "active": self.isKeyWindow,
+          "fullscreen": self.styleMask.contains(.fullScreen),
+        ])
       default:
         result(FlutterMethodNotImplemented)
       }
+    }
+    NotificationCenter.default.addObserver(forName: NSWindow.didEnterFullScreenNotification, object: self, queue: .main) { [weak self] _ in
+      guard let self = self else { return }
+      MainFlutterWindow.windowChannel?.invokeMethod("state", [
+        "maximized": self.isZoomed,
+        "active": self.isKeyWindow,
+        "fullscreen": true,
+      ])
+    }
+    NotificationCenter.default.addObserver(forName: NSWindow.didExitFullScreenNotification, object: self, queue: .main) { [weak self] _ in
+      guard let self = self else { return }
+      MainFlutterWindow.windowChannel?.invokeMethod("state", [
+        "maximized": self.isZoomed,
+        "active": self.isKeyWindow,
+        "fullscreen": false,
+      ])
     }
 
     // 系统的「正在播放」和媒体键：见 MediaSession。

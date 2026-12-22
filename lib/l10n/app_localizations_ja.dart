@@ -488,6 +488,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsDynamicIsland => 'ダイナミックアイランド';
 
   @override
+  String get islandDisplay => '表示先のディスプレイ';
+
+  @override
+  String get islandPrimary => 'メインディスプレイ';
+
+  @override
+  String get islandPreferNotch => '内蔵ノッチを優先';
+
+  @override
   String get settingsDynamicIslandHint =>
       '画面上部のノッチ周りに再生中の曲を表示。マウスを重ねると操作パネルが開きます';
 
@@ -2173,6 +2182,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get shortcutUnset => '未設定';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => 'メインウィンドウを表示';

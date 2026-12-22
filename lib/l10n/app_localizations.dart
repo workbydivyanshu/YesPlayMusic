@@ -1075,6 +1075,24 @@ abstract class AppLocalizations {
   /// **'灵动岛'**
   String get settingsDynamicIsland;
 
+  /// No description provided for @islandDisplay.
+  ///
+  /// In zh, this message translates to:
+  /// **'灵动岛显示位置'**
+  String get islandDisplay;
+
+  /// No description provided for @islandPrimary.
+  ///
+  /// In zh, this message translates to:
+  /// **'主显示器'**
+  String get islandPrimary;
+
+  /// No description provided for @islandPreferNotch.
+  ///
+  /// In zh, this message translates to:
+  /// **'优先内建刘海屏'**
+  String get islandPreferNotch;
+
   /// No description provided for @settingsDynamicIslandHint.
   ///
   /// In zh, this message translates to:
@@ -3894,6 +3912,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'未设置'**
   String get shortcutUnset;
+
+  /// No description provided for @shortcutFullscreen.
+  ///
+  /// In zh, this message translates to:
+  /// **'全屏'**
+  String get shortcutFullscreen;
 
   /// No description provided for @shortcutShowMainWindow.
   ///

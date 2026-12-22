@@ -488,6 +488,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDynamicIsland => '灵动岛';
 
   @override
+  String get islandDisplay => '灵动岛显示位置';
+
+  @override
+  String get islandPrimary => '主显示器';
+
+  @override
+  String get islandPreferNotch => '优先内建刘海屏';
+
+  @override
   String get settingsDynamicIslandHint => '在屏幕顶部的刘海处显示正在播放，鼠标移上去展开控制';
 
   @override
@@ -2164,6 +2173,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shortcutUnset => '未设置';
 
   @override
+  String get shortcutFullscreen => '全屏';
+
+  @override
   String get shortcutShowMainWindow => '显示主窗口';
 
   @override
@@ -2726,6 +2738,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsDynamicIsland => '動態島';
+
+  @override
+  String get islandDisplay => '動態島顯示位置';
+
+  @override
+  String get islandPrimary => '主顯示器';
+
+  @override
+  String get islandPreferNotch => '優先使用內建瀏海螢幕';
 
   @override
   String get settingsDynamicIslandHint => '在螢幕頂部的瀏海處顯示正在播放，滑鼠移上去展開控制';
@@ -4402,6 +4423,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get shortcutUnset => '未設定';
+
+  @override
+  String get shortcutFullscreen => '全屏';
 
   @override
   String get shortcutShowMainWindow => '顯示主視窗';

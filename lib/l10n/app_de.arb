@@ -166,6 +166,9 @@
   "trayShowWindow": "Fenster anzeigen",
   "trayQuit": "Beenden",
   "settingsDynamicIsland": "Dynamic Island",
+  "islandDisplay": "Display für Dynamic Island",
+  "islandPrimary": "Hauptdisplay",
+  "islandPreferNotch": "Integrierte Notch bevorzugen",
   "settingsDynamicIslandHint": "Zeigt die aktuelle Wiedergabe an der Notch oben am Bildschirm; zum Aufklappen mit der Maus darüberfahren",
   "settingsDockArt": "Dock-Symbol während der Wiedergabe als Albumcover anzeigen",
 
@@ -656,6 +659,7 @@
   "shortcutScopeApp": "In der App",
   "shortcutScopeGlobal": "Global",
   "shortcutUnset": "Nicht festgelegt",
+  "shortcutFullscreen": "Full screen",
   "shortcutShowMainWindow": "Hauptfenster anzeigen",
   "shortcutOpenSearch": "Suche öffnen",
   "shortcutModifiers": "Sondertasten",

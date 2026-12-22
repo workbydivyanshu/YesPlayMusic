@@ -491,6 +491,15 @@ class AppLocalizationsPl extends AppLocalizations {
   String get settingsDynamicIsland => 'Dynamic Island';
 
   @override
+  String get islandDisplay => 'Ekran dynamicznej wyspy';
+
+  @override
+  String get islandPrimary => 'Ekran główny';
+
+  @override
+  String get islandPreferNotch => 'Preferuj wbudowane wycięcie';
+
+  @override
   String get settingsDynamicIslandHint =>
       'Wyświetla bieżący utwór przy górnym wycięciu; najedź kursorem, aby rozwinąć sterowanie';
 
@@ -2230,6 +2239,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get shortcutUnset => 'Nie ustawiono';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => 'Pokaż główne okno';

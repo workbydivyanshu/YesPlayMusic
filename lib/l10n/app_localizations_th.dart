@@ -491,6 +491,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get settingsDynamicIsland => 'Dynamic Island';
 
   @override
+  String get islandDisplay => 'จอแสดงผลของ Dynamic Island';
+
+  @override
+  String get islandPrimary => 'จอหลัก';
+
+  @override
+  String get islandPreferNotch => 'ใช้จอในตัวที่มีรอยบากก่อน';
+
+  @override
   String get settingsDynamicIslandHint =>
       'แสดงเพลงที่กำลังเล่นรอบรอยบากด้านบนหน้าจอ ชี้เมาส์เพื่อขยายปุ่มควบคุม';
 
@@ -2196,6 +2205,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get shortcutUnset => 'ยังไม่ตั้งค่า';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => 'แสดงหน้าต่างหลัก';

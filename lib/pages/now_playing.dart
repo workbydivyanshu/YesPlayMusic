@@ -23,8 +23,59 @@ import 'common.dart';
 import 'links.dart';
 import 'lyrics_geometry.dart';
 
-class NowPlayingPage extends StatelessWidget {
+class NowPlayingPage extends StatefulWidget {
   const NowPlayingPage({super.key});
+
+  @override
+  State<NowPlayingPage> createState() => _NowPlayingPageState();
+}
+
+class _NowPlayingPageState extends State<NowPlayingPage> {
+  final ValueNotifier<bool> _controlsVisible = ValueNotifier(true);
+  Timer? _hideTimer;
+
+  static Duration controlsRestDelay = const Duration(seconds: 3);
+  static Duration controlsFadeDuration = const Duration(milliseconds: 240);
+
+  @override
+  void initState() {
+    super.initState();
+    windowFullScreen.addListener(_onFullScreenChanged);
+    _onFullScreenChanged();
+  }
+
+  void _onFullScreenChanged() {
+    if (!windowFullScreen.value) {
+      _hideTimer?.cancel();
+      _controlsVisible.value = true;
+    } else {
+      _armHide();
+    }
+  }
+
+  void _armHide() {
+    _hideTimer?.cancel();
+    _controlsVisible.value = true;
+    _hideTimer = Timer(controlsRestDelay, () {
+      if (mounted && windowFullScreen.value) {
+        _controlsVisible.value = false;
+      }
+    });
+  }
+
+  void _wake() {
+    if (!windowFullScreen.value) return;
+    if (!_controlsVisible.value) _controlsVisible.value = true;
+    _armHide();
+  }
+
+  @override
+  void dispose() {
+    windowFullScreen.removeListener(_onFullScreenChanged);
+    _hideTimer?.cancel();
+    _controlsVisible.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,11 +178,15 @@ class NowPlayingPage extends StatelessWidget {
       builder: (context, pal) => ColoredBox(
         color: pal.deep,
         child: ClipRect(
-          child: LayoutBuilder(
-            builder: (context, box) => Stack(
-              children: [
-                // 右侧斜放的封面 / MV 画面（随窗口宽高缩放，不侵入左侧歌词区，垂直居中）
-                _Art(
+          child: Listener(
+            onPointerMove: (_) => _wake(),
+            onPointerHover: (_) => _wake(),
+            behavior: HitTestBehavior.translucent,
+            child: LayoutBuilder(
+              builder: (context, box) => Stack(
+                children: [
+                  // 右侧斜放的封面 / MV 画面（随窗口宽高缩放，不侵入左侧歌词区，垂直居中）
+                  _Art(
                   track: t,
                   playing: app.playing,
                   back: app.skippedBack,
@@ -153,17 +208,33 @@ class NowPlayingPage extends StatelessWidget {
                   child: left,
                 ),
                 const _TopBar(),
-                const Positioned(
+                Positioned(
                   left: 40,
                   right: 40,
                   bottom: 32,
                   height: 240,
-                  child: TipScope(child: _BottomBar()),
+                  child: TipScope(
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: _controlsVisible,
+                      builder: (_, visible, _) => AnimatedOpacity(
+                        opacity: visible ? 1 : 0,
+                        duration: controlsFadeDuration,
+                        child: IgnorePointer(
+                          ignoring: !visible,
+                          child: ExcludeSemantics(
+                            excluding: !visible,
+                            child: const _BottomBar(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
-          ),
-        ),
+          ), // LayoutBuilder
+          ), // Listener
+        ), // ClipRect
       ),
     );
   }

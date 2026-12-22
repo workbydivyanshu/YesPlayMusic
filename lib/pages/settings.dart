@@ -661,6 +661,30 @@ class _Playback extends StatelessWidget {
         if (Platform.isMacOS)
           _row(
             66,
+            l.islandDisplay,
+            _Pick(
+              label: app.islandPrimaryDisplay
+                  ? l.islandPrimary
+                  : l.islandPreferNotch,
+              items: [
+                MenuItem(
+                  '',
+                  l.islandPreferNotch,
+                  checked: !app.islandPrimaryDisplay,
+                  onTap: () => app.setIslandPrimaryDisplay(false),
+                ),
+                MenuItem(
+                  '',
+                  l.islandPrimary,
+                  checked: app.islandPrimaryDisplay,
+                  onTap: () => app.setIslandPrimaryDisplay(true),
+                ),
+              ],
+            ),
+          ),
+        if (Platform.isMacOS)
+          _row(
+            66,
             l.settingsDockArt,
             Toggle(value: app.dockArt, onChanged: app.setDockArt),
           ),

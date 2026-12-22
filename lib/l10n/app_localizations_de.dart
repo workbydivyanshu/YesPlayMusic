@@ -493,6 +493,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsDynamicIsland => 'Dynamic Island';
 
   @override
+  String get islandDisplay => 'Display für Dynamic Island';
+
+  @override
+  String get islandPrimary => 'Hauptdisplay';
+
+  @override
+  String get islandPreferNotch => 'Integrierte Notch bevorzugen';
+
+  @override
   String get settingsDynamicIslandHint =>
       'Zeigt die aktuelle Wiedergabe an der Notch oben am Bildschirm; zum Aufklappen mit der Maus darüberfahren';
 
@@ -2234,6 +2243,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get shortcutUnset => 'Nicht festgelegt';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => 'Hauptfenster anzeigen';

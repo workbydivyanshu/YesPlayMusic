@@ -166,6 +166,9 @@
   "trayShowWindow": "Tampilkan jendela",
   "trayQuit": "Keluar",
   "settingsDynamicIsland": "Dynamic Island",
+  "islandDisplay": "Layar Dynamic Island",
+  "islandPrimary": "Layar utama",
+  "islandPreferNotch": "Utamakan takik bawaan",
   "settingsDynamicIslandHint": "Tampilkan lagu yang diputar di sekitar takik atas layar; arahkan kursor untuk membuka kontrol",
   "settingsDockArt": "Tampilkan sampul album di ikon Dock saat memutar",
 
@@ -645,6 +648,7 @@
   "shortcutScopeApp": "Di aplikasi",
   "shortcutScopeGlobal": "Global",
   "shortcutUnset": "Belum diatur",
+  "shortcutFullscreen": "Full screen",
   "shortcutShowMainWindow": "Tampilkan jendela utama",
   "shortcutOpenSearch": "Buka pencarian",
   "shortcutModifiers": "Pengubah",

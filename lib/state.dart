@@ -5625,6 +5625,17 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// macOS only: whether the Dynamic Island follows the system primary display
+  /// instead of preferring the built-in notch. Default off (prefer notch).
+  bool islandPrimaryDisplay = _prefs()['islandPrimaryDisplay'] == true;
+
+  void setIslandPrimaryDisplay(bool v) {
+    if (islandPrimaryDisplay == v) return;
+    islandPrimaryDisplay = v;
+    _savePrefs({'islandPrimaryDisplay': v});
+    notifyListeners();
+  }
+
   /// macOS only: while playing, the Dock icon shows the current track's album
   /// art; anything else (paused, no art, off) restores the app icon. Default
   /// on; an explicit choice of either value is kept in prefs. The native side

@@ -169,6 +169,9 @@
   "trayShowWindow": "Show window",
   "trayQuit": "Quit",
   "settingsDynamicIsland": "Dynamic Island",
+  "islandDisplay": "Dynamic Island display",
+  "islandPrimary": "Primary display",
+  "islandPreferNotch": "Prefer built-in notch",
   "settingsDynamicIslandHint": "Show what's playing around the notch at the top of the screen; hover to expand the controls",
   "settingsDockArt": "Use album art as Dock icon while playing",
 
@@ -734,6 +737,7 @@
   "shortcutScopeApp": "In-App",
   "shortcutScopeGlobal": "Global",
   "shortcutUnset": "Unset",
+  "shortcutFullscreen": "Full screen",
   "shortcutShowMainWindow": "Show Main Window",
   "shortcutOpenSearch": "Open Search",
   "shortcutModifiers": "Modifiers",

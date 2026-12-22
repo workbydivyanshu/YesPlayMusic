@@ -57,6 +57,7 @@ class FlutterWindow : public Win32Window {
   // Last state sent over |window_channel_|, so it's only sent on change.
   bool maximized_ = false;
   bool active_ = true;
+  bool fullscreen_ = false;
 
   void SendWindowState(bool active);
   void OnPlaybackStateChanged(const MediaPlaybackState& state);

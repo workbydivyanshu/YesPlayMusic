@@ -495,6 +495,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsDynamicIsland => 'Dynamic Island';
 
   @override
+  String get islandDisplay => 'Scherm voor Dynamic Island';
+
+  @override
+  String get islandPrimary => 'Hoofdscherm';
+
+  @override
+  String get islandPreferNotch => 'Ingebouwde inkeping eerst';
+
+  @override
   String get settingsDynamicIslandHint =>
       'Toont wat er speelt rond de inkeping bovenaan; beweeg de muis erover voor bediening';
 
@@ -2229,6 +2238,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get shortcutUnset => 'Niet ingesteld';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => 'Hoofdvenster tonen';

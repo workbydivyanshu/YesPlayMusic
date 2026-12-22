@@ -166,6 +166,17 @@ final List<AppShortcut> builtInShortcuts = [
     whileTyping: true,
   ),
   AppShortcut(
+    id: 'fullscreen',
+    group: ShortcutGroup.ui,
+    label: (l) => l.shortcutFullscreen,
+    keys: const ['F11'],
+    activators: const [SingleActivator(LogicalKeyboardKey.f11)],
+    run: (a) => _do(
+      () => _window.invokeMethod('toggleFullscreen').catchError((_) => null),
+    ),
+    whileTyping: true,
+  ),
+  AppShortcut(
     id: 'switchTab',
     group: ShortcutGroup.ui,
     label: (l) => l.shortcutSwitchTab,

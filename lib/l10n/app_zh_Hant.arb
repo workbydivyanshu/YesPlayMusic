@@ -166,6 +166,9 @@
   "trayShowWindow": "顯示視窗",
   "trayQuit": "結束",
   "settingsDynamicIsland": "動態島",
+  "islandDisplay": "動態島顯示位置",
+  "islandPrimary": "主顯示器",
+  "islandPreferNotch": "優先使用內建瀏海螢幕",
   "settingsDynamicIslandHint": "在螢幕頂部的瀏海處顯示正在播放，滑鼠移上去展開控制",
   "settingsDockArt": "播放時將 Dock 圖像顯示為專輯封面",
 
@@ -656,6 +659,7 @@
   "shortcutScopeApp": "應用程式內",
   "shortcutScopeGlobal": "全域",
   "shortcutUnset": "未設定",
+  "shortcutFullscreen": "全屏",
   "shortcutShowMainWindow": "顯示主視窗",
   "shortcutOpenSearch": "開啟搜尋",
   "shortcutModifiers": "修飾鍵",

@@ -493,6 +493,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsDynamicIsland => 'Dynamic Island';
 
   @override
+  String get islandDisplay => 'Màn hình Dynamic Island';
+
+  @override
+  String get islandPrimary => 'Màn hình chính';
+
+  @override
+  String get islandPreferNotch => 'Ưu tiên màn hình tích hợp có tai thỏ';
+
+  @override
   String get settingsDynamicIslandHint =>
       'Hiển thị bài đang phát quanh phần tai thỏ trên cùng; di chuột vào để mở điều khiển';
 
@@ -2210,6 +2219,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get shortcutUnset => 'Chưa đặt';
+
+  @override
+  String get shortcutFullscreen => 'Full screen';
 
   @override
   String get shortcutShowMainWindow => 'Hiện cửa sổ chính';
