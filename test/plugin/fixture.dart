@@ -104,6 +104,12 @@ export function escape() { return import("../../outside.js"); }
 export function nowPlaying({ track }) { host.storage.set("k", ["now", track]); }
 export function scrobble(args) { host.storage.set("k", ["scrobble", args]); }
 export function playEnded(args) { host.storage.set("k", ["playEnded", args]); }
+export function lookupLyrics({ title, artists, album, duration }) {
+  host.storage.set("k", ["lookup", { title, artists, album, duration }]);
+  if (title === "plain") return { format: "text", text: "line one\nline two" };
+  if (title === "big") return { format: "text", text: "x".repeat(300000) };
+  return null;
+}
 export function followedArtists({ offset }) {
   if (offset === 99) return { bogus: true };
   if (offset === 0) return [{ id: "fa1", name: "Followed One" }, { id: "fa2", name: "Followed Two", imageUrl: "https://example.com/2.jpg" }];

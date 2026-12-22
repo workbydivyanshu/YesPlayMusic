@@ -451,6 +451,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get langSystem => 'Как в системе';
 
   @override
+  String get lyricsSource => 'Источник текстов';
+
+  @override
+  String get lyricsOriginal => 'Исходный текст';
+
+  @override
+  String get lyricsSourceHint => 'Выбранный плагин получает метаданные трека.';
+
+  @override
   String get settingsMiniLyric => 'Всегда показывать текст песни в мини-плеере';
 
   @override

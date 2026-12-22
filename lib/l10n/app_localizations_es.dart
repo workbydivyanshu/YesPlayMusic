@@ -452,6 +452,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get langSystem => 'Seguir al sistema';
 
   @override
+  String get lyricsSource => 'Fuente de letras';
+
+  @override
+  String get lyricsOriginal => 'Letra original';
+
+  @override
+  String get lyricsSourceHint =>
+      'El complemento seleccionado recibe los datos de la canción.';
+
+  @override
   String get settingsMiniLyric =>
       'Mostrar siempre la letra en el mini reproductor';
 

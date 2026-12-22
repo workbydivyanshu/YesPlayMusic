@@ -453,6 +453,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get langSystem => 'Theo hệ thống';
 
   @override
+  String get lyricsSource => 'Nguồn lời bài hát';
+
+  @override
+  String get lyricsOriginal => 'Lời bài hát gốc';
+
+  @override
+  String get lyricsSourceHint => 'Tiện ích đã chọn sẽ nhận thông tin bài hát.';
+
+  @override
   String get settingsMiniLyric =>
       'Luôn hiện lời bài hát trên trình phát thu gọn';
 

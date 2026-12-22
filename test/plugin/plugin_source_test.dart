@@ -107,6 +107,50 @@ void main() {
     expect(((ended[1] as Map)['track'] as Map)['id'], '7');
   });
 
+  test('lookupLyrics sends only metadata and bounds the result', () async {
+    final s = await PluginSource.start(writeFixture(plugins), dataRoot: data);
+    addTearDown(s.close);
+    expect(s.can(Op.lookupLyrics), isTrue);
+
+    final hit = await s.lookupLyrics(
+      title: 'plain',
+      artists: ['A', 'B'],
+      album: 'Al',
+      durationMs: 1234,
+    );
+    expect(hit, isNotNull);
+    expect(hit!.untimed, isTrue);
+    expect(hit.lines.map((l) => l.text), ['line one', 'line two']);
+    final sent = await s.invoke('store', {'v': null}) as List;
+    expect(sent[0], 'lookup');
+    expect(sent[1], {
+      'title': 'plain',
+      'artists': ['A', 'B'],
+      'album': 'Al',
+      'duration': 1234,
+    });
+
+    expect(
+      await s.lookupLyrics(
+        title: 'miss',
+        artists: const [],
+        album: '',
+        durationMs: 0,
+      ),
+      isNull,
+    );
+    expect(
+      await s.lookupLyrics(
+        title: 'big',
+        artists: const [],
+        album: '',
+        durationMs: 0,
+      ),
+      isNull,
+      reason: 'over the 256 KiB bound is a miss',
+    );
+  });
+
   test(
     'followedArtists parses array and object forms and tags following',
     () async {

@@ -452,6 +452,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get langSystem => 'Systemsprache';
 
   @override
+  String get lyricsSource => 'Songtextquelle';
+
+  @override
+  String get lyricsOriginal => 'Original-Songtext';
+
+  @override
+  String get lyricsSourceHint => 'Das gewählte Plugin erhält Song-Metadaten.';
+
+  @override
   String get settingsMiniLyric => 'Songtext immer im Mini-Player anzeigen';
 
   @override

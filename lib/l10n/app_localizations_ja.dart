@@ -449,6 +449,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get langSystem => 'システムに従う';
 
   @override
+  String get lyricsSource => '歌詞の取得元';
+
+  @override
+  String get lyricsOriginal => '元の歌詞';
+
+  @override
+  String get lyricsSourceHint => '選択したプラグインに曲の情報を送ります。';
+
+  @override
   String get settingsMiniLyric => 'ミニプレーヤーに常に歌詞を表示';
 
   @override

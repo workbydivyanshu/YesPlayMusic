@@ -452,6 +452,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get langSystem => 'Sistemi İzle';
 
   @override
+  String get lyricsSource => 'Şarkı sözü kaynağı';
+
+  @override
+  String get lyricsOriginal => 'Özgün şarkı sözleri';
+
+  @override
+  String get lyricsSourceHint =>
+      'Seçilen eklentiye parça bilgileri gönderilir.';
+
+  @override
   String get settingsMiniLyric =>
       'Mini oynatıcıda şarkı sözlerini her zaman göster';
 

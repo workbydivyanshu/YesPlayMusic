@@ -452,6 +452,15 @@ class AppLocalizationsPl extends AppLocalizations {
   String get langSystem => 'Język systemu';
 
   @override
+  String get lyricsSource => 'Źródło tekstów';
+
+  @override
+  String get lyricsOriginal => 'Oryginalny tekst';
+
+  @override
+  String get lyricsSourceHint => 'Wybrana wtyczka otrzymuje metadane utworu.';
+
+  @override
   String get settingsMiniLyric => 'Zawsze pokazuj tekst w miniodtwarzaczu';
 
   @override

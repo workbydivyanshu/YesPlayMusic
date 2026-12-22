@@ -453,6 +453,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get langSystem => 'Suivre le système';
 
   @override
+  String get lyricsSource => 'Source des paroles';
+
+  @override
+  String get lyricsOriginal => 'Paroles d’origine';
+
+  @override
+  String get lyricsSourceHint =>
+      'Le plugin choisi reçoit les métadonnées du titre.';
+
+  @override
   String get settingsMiniLyric =>
       'Toujours afficher les paroles dans le mini-lecteur';
 

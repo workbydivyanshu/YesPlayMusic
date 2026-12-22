@@ -453,6 +453,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get langSystem => 'Follow System';
 
   @override
+  String get lyricsSource => 'Lyrics source';
+
+  @override
+  String get lyricsOriginal => 'Original lyrics';
+
+  @override
+  String get lyricsSourceHint => 'The selected plugin receives song metadata.';
+
+  @override
   String get settingsMiniLyric => 'Always show lyrics in mini player';
 
   @override

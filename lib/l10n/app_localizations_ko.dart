@@ -449,6 +449,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get langSystem => '시스템 설정 따르기';
 
   @override
+  String get lyricsSource => '가사 출처';
+
+  @override
+  String get lyricsOriginal => '원래 가사';
+
+  @override
+  String get lyricsSourceHint => '선택한 플러그인으로 곡 정보를 보냅니다.';
+
+  @override
   String get settingsMiniLyric => '미니 플레이어에 항상 가사 표시';
 
   @override

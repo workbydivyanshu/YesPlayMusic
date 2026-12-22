@@ -452,6 +452,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get langSystem => 'ตามระบบ';
 
   @override
+  String get lyricsSource => 'แหล่งเนื้อเพลง';
+
+  @override
+  String get lyricsOriginal => 'เนื้อเพลงต้นฉบับ';
+
+  @override
+  String get lyricsSourceHint => 'ปลั๊กอินที่เลือกจะได้รับข้อมูลเพลง';
+
+  @override
   String get settingsMiniLyric => 'แสดงเนื้อเพลงบนมินิเพลเยอร์ตลอดเวลา';
 
   @override

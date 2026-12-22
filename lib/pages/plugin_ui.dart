@@ -139,7 +139,7 @@ List<String> capabilityLabels(Set<String> ops, [AppLocalizations? l10n]) {
     (l.navSearch, [Op.search]),
     (l.capSuggest, [Op.suggest, Op.hotSearches]),
     (l.actionPlay, [Op.stream]),
-    (l.capLyrics, [Op.lyrics]),
+    (l.capLyrics, [Op.lyrics, Op.lookupLyrics]),
     (l.capPlaylist, [Op.playlists, Op.playlist]),
     (
       l.capEditPlaylist,

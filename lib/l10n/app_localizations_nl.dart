@@ -453,6 +453,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langSystem => 'Systeemtaal';
 
   @override
+  String get lyricsSource => 'Songtekstbron';
+
+  @override
+  String get lyricsOriginal => 'Oorspronkelijke songtekst';
+
+  @override
+  String get lyricsSourceHint =>
+      'De gekozen plug-in ontvangt de metadata van het nummer.';
+
+  @override
   String get settingsMiniLyric => 'Songtekst altijd tonen in minispeler';
 
   @override

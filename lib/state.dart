@@ -330,6 +330,36 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 用户选中的独立歌词提供者插件 id；空表示原有歌词（默认，永不自动选）。
+  String lyricsProvider = _prefs()['lyricsProvider'] as String? ?? '';
+
+  /// 导出了 lookupLyrics 的插件。
+  List<PluginSource> get lyricsProviderPlugins => [
+    for (final s in plugins)
+      if (s.can(Op.lookupLyrics)) s,
+  ];
+
+  PluginSource? _selectedLyricsProvider() {
+    if (lyricsProvider.isEmpty) return null;
+    for (final s in plugins) {
+      if (s.id == lyricsProvider &&
+          s.can(Op.lookupLyrics) &&
+          s.stopped == null) {
+        return s;
+      }
+    }
+    return null;
+  }
+
+  /// 选歌词来源：保存后重取当前歌曲的歌词，不动播放进度。
+  void setLyricsProvider(String id) {
+    if (lyricsProvider == id) return;
+    lyricsProvider = id;
+    _savePrefs({'lyricsProvider': id});
+    notifyListeners();
+    _loadLyrics(track, force: true);
+  }
+
   void openNowPlaying([NpTab? tab]) {
     if (tab != null) npTab = tab;
     npOpen = true;
@@ -2940,6 +2970,7 @@ class AppState extends ChangeNotifier {
   static Map<String, Object?>? _lyricsSnapshot(m.Lyrics lyrics) {
     final lines = lrc.lyricLines(lyrics);
     final out = <String, Object?>{
+      if (lyrics.untimed) 'untimed': true,
       if (lyrics.lrc.isNotEmpty) 'lrc': lyrics.lrc,
       if (lyrics.translation.isNotEmpty) 'translation': lyrics.translation,
       if (lines.isNotEmpty)
@@ -5044,8 +5075,15 @@ class AppState extends ChangeNotifier {
 
   /// 仅测试用：绕过 key 门控，读取原始歌词状态字段。
   @visibleForTesting
-  ({String sourceLabel, bool wordSynced, String plain, String manualTitle,
-      String manualArtist, Set<String> excludes}) get debugLyricsState => (
+  ({
+    String sourceLabel,
+    bool wordSynced,
+    String plain,
+    String manualTitle,
+    String manualArtist,
+    Set<String> excludes,
+  })
+  get debugLyricsState => (
     sourceLabel: _lyricsSourceLabel,
     wordSynced: _lyricsWordSynced,
     plain: _plainLyrics,
@@ -5167,6 +5205,7 @@ class AppState extends ChangeNotifier {
   int get lyricAnchorIndex {
     final ls = lyricLines;
     if (ls.isEmpty) return -1;
+    if (_lyricsRaw?.untimed == true) return -1;
     // 完全没有逐行时间（所有 cue 同一毫秒）：没有可定位的行。
     if (ls.length >= 2 && ls.every((l) => l.start == ls.first.start)) return -1;
     final ms = (position * 1000).round() - currentLyricsOffset;
@@ -5198,6 +5237,7 @@ class AppState extends ChangeNotifier {
   void seekLyric(int i) {
     final ls = lyricLines;
     if (i < 0 || i >= ls.length) return;
+    if (_lyricsRaw?.untimed == true) return;
     final max = playbackDuration > 0 ? playbackDuration : double.infinity;
     final target = ((ls[i].start + currentLyricsOffset) / 1000).clamp(0.0, max);
     seekTo(target);
@@ -5296,7 +5336,10 @@ class AppState extends ChangeNotifier {
   Future<void> _loadLyrics(Track t, {bool force = false}) async {
     final ref = t.ref;
     if (ref == null || (!force && _lyricsKey == t.key)) return;
-    if (!force && _applyCachedLyrics(t)) {
+    // 选中了歌词提供者时它优先于源缓存（本地曲目除外：sidecar 先行）。
+    if (!force &&
+        (ref.source == 'local' || _selectedLyricsProvider() == null) &&
+        _applyCachedLyrics(t)) {
       notifyListeners();
       return;
     }
@@ -5309,8 +5352,42 @@ class AppState extends ChangeNotifier {
     bool currentRequest() =>
         current() && !_disposed && _lyricsRequests[t.key] == request;
     m.Lyrics? sourceLyrics;
+    // 独立歌词提供者只在真正装载时问（这里），预取路径绝不调用它；
+    // 它只收到标题/歌手/专辑/时长，结果只留在内存里。
+    Future<(m.Lyrics, PluginSource)?> tryProvider() async {
+      final provider = _selectedLyricsProvider();
+      if (provider == null) return null;
+      m.Lyrics? found;
+      try {
+        found = await provider.lookupLyrics(
+          title: t.title,
+          artists: [
+            for (final a in ref.artists)
+              if (a.name.isNotEmpty) a.name,
+          ],
+          album: ref.album.name,
+          durationMs: ref.duration,
+        );
+      } catch (_) {
+        return null;
+      }
+      if (found == null || !currentRequest()) return null;
+      return _parseLyrics(found).isEmpty ? null : (found, provider);
+    }
+
     try {
       try {
+        if (ref.source != 'local') {
+          final provided = await tryProvider();
+          if (provided != null) {
+            _settleLyrics(
+              t,
+              provided.$1,
+              sourceLabel: provided.$2.tr(provided.$2.info.name),
+            );
+            return;
+          }
+        }
         final l = src == null || !src.can(Op.lyrics)
             ? const m.Lyrics()
             : await getData(DataReq.lyrics(ref.source, ref.id));
@@ -5326,10 +5403,32 @@ class AppState extends ChangeNotifier {
           );
           return;
         }
+        if (ref.source == 'local') {
+          final provided = await tryProvider();
+          if (provided != null) {
+            _settleLyrics(
+              t,
+              provided.$1,
+              sourceLabel: provided.$2.tr(provided.$2.info.name),
+            );
+            return;
+          }
+        }
       } catch (_) {
         if (!currentRequest()) return;
         sourceLyrics = null;
-        // 源取歌词失败：继续走多来源引擎
+        // 源取歌词失败：本地曲目先问选中的提供者，再走多来源引擎。
+        if (ref.source == 'local') {
+          final provided = await tryProvider();
+          if (provided != null) {
+            _settleLyrics(
+              t,
+              provided.$1,
+              sourceLabel: provided.$2.tr(provided.$2.info.name),
+            );
+            return;
+          }
+        }
       }
       // 源没有歌词：走多来源在线引擎（本地曲目也会匹配在线歌词）。
       // 测试环境下跳过真实网络，避免拖慢/卡住测试（注入了桩仓库时除外）。

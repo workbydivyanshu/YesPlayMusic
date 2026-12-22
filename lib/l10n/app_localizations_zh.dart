@@ -449,6 +449,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get langSystem => '跟随系统';
 
   @override
+  String get lyricsSource => '歌词来源';
+
+  @override
+  String get lyricsOriginal => '歌曲原有歌词';
+
+  @override
+  String get lyricsSourceHint => '所选插件会收到歌名、艺人、专辑和时长。';
+
+  @override
   String get settingsMiniLyric => '在迷你播放器中始终显示歌词';
 
   @override
@@ -2651,6 +2660,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get langSystem => '跟隨系統';
+
+  @override
+  String get lyricsSource => '歌詞來源';
+
+  @override
+  String get lyricsOriginal => '歌曲原有歌詞';
+
+  @override
+  String get lyricsSourceHint => '所選外掛會收到歌名、藝人、專輯和時長。';
 
   @override
   String get settingsMiniLyric => '在迷你播放器中始終顯示歌詞';

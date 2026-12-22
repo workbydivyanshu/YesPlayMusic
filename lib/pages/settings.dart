@@ -531,19 +531,41 @@ class _LyricsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    final l = context.l10n;
+    final selected = app.lyricsProviderPlugins
+        .where((s) => s.id == app.lyricsProvider)
+        .firstOrNull;
     return Column(
       children: [
+        _row(
+          66,
+          l.lyricsSource,
+          _Pick(
+            label: selected?.tr(selected.info.name) ?? l.lyricsOriginal,
+            items: [
+              MenuItem(
+                '',
+                l.lyricsOriginal,
+                checked: app.lyricsProvider.isEmpty || selected == null,
+                onTap: () => app.setLyricsProvider(''),
+              ),
+              for (final s in app.lyricsProviderPlugins)
+                MenuItem(
+                  s.id,
+                  s.tr(s.info.name),
+                  checked: app.lyricsProvider == s.id,
+                  onTap: () => app.setLyricsProvider(s.id),
+                ),
+            ],
+          ),
+          hint: l.lyricsSourceHint,
+        ),
         SizedBox(
           height: 56,
           child: Row(
             children: [
               Expanded(
-                child: tx(
-                  context.l10n.settingsMiniLyric,
-                  13,
-                  w: w600,
-                  c: P.muted,
-                ),
+                child: tx(l.settingsMiniLyric, 13, w: w600, c: P.muted),
               ),
               Toggle(
                 value: app.miniLyric,

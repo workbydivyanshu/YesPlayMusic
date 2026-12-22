@@ -816,9 +816,17 @@ class AudioStream {
 
 /// 歌词：可以是 LRC 文本，也可以是逐行（可逐字）的 [lines]，有 lines 时优先用它。
 class Lyrics {
-  const Lyrics({this.lrc = '', this.translation = '', this.lines = const []});
+  const Lyrics({
+    this.lrc = '',
+    this.translation = '',
+    this.lines = const [],
+    this.untimed = false,
+  });
   final String lrc, translation;
   final List<LyricLine> lines;
+
+  /// 没有时间戳的歌词（纯文本）：界面不高亮任何一行，点歌词不跳转。
+  final bool untimed;
 
   bool get isEmpty => lrc.isEmpty && lines.isEmpty;
 
@@ -826,6 +834,7 @@ class Lyrics {
     lrc: _s(j['lrc']),
     translation: _s(j['translation']),
     lines: _list(j['lines'], LyricLine.fromJson),
+    untimed: _b(j['untimed']),
   );
 }
 

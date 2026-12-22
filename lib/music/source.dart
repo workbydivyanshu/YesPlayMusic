@@ -69,6 +69,10 @@ abstract final class Op {
   static const removeFromPlaylist = 'removeFromPlaylist';
   static const movePlaylistTrack = 'movePlaylistTrack';
   static const lyrics = 'lyrics', stream = 'stream';
+
+  /// 只按元数据（不带歌曲 id/路径）找歌词的独立提供者；用户在设置里选中后
+  /// 才调用，找不到就回落到源自己的 [Op.lyrics] 与在线引擎。
+  static const lookupLyrics = 'lookupLyrics';
   static const similar = 'similar';
   static const station = 'station', dislike = 'dislike';
   static const comments = 'comments', postComment = 'postComment';
@@ -178,6 +182,15 @@ abstract class Source {
   }) async => _no(Op.followedArtists);
   Future<List<Album>> savedAlbums({int offset = 0}) async =>
       _no(Op.savedAlbums);
+
+  /// 只按标题/歌手/专辑/时长找歌词；只传这些字段，不传 id、路径或链接。
+  /// 没有匹配返回 null（未命中，不是错误）。
+  Future<Lyrics?> lookupLyrics({
+    required String title,
+    required List<String> artists,
+    required String album,
+    required int durationMs,
+  }) async => _no(Op.lookupLyrics);
 
   // ── 歌单 ──
   Future<List<Playlist>> playlists() async => _no(Op.playlists);

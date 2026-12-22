@@ -453,6 +453,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get langSystem => 'Seguir sistema';
 
   @override
+  String get lyricsSource => 'Fonte das letras';
+
+  @override
+  String get lyricsOriginal => 'Letra original';
+
+  @override
+  String get lyricsSourceHint =>
+      'O plugin selecionado recebe os metadados da faixa.';
+
+  @override
   String get settingsMiniLyric => 'Sempre mostrar letras no miniplayer';
 
   @override

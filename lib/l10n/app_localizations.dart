@@ -997,6 +997,24 @@ abstract class AppLocalizations {
   /// **'跟随系统'**
   String get langSystem;
 
+  /// No description provided for @lyricsSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌词来源'**
+  String get lyricsSource;
+
+  /// No description provided for @lyricsOriginal.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌曲原有歌词'**
+  String get lyricsOriginal;
+
+  /// No description provided for @lyricsSourceHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'所选插件会收到歌名、艺人、专辑和时长。'**
+  String get lyricsSourceHint;
+
   /// Settings toggle: on, the mini player always shows the current lyric; off, only while hovering its progress bar
   ///
   /// In zh, this message translates to:

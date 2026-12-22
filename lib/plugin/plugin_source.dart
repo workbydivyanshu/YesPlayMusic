@@ -13,6 +13,7 @@ import 'dart:isolate';
 import 'package:path/path.dart' as p;
 
 import '../l10n/l10n.dart';
+import '../lyrics/provider_lyrics.dart' as pl;
 import '../music/models.dart';
 import '../net/proxy.dart';
 import '../music/source.dart';
@@ -236,7 +237,8 @@ class PluginSource extends Source {
     Op.savedAlbums,
     Op.playlists, Op.playlist, Op.savePlaylist, Op.createPlaylist,
     Op.renamePlaylist, Op.deletePlaylist, Op.addToPlaylist,
-    Op.removeFromPlaylist, Op.movePlaylistTrack, Op.lyrics, Op.stream,
+    Op.removeFromPlaylist, Op.movePlaylistTrack, Op.lyrics, Op.lookupLyrics,
+    Op.stream,
     Op.similar, Op.station, Op.dislike, Op.trackMenu, Op.menuAction,
     Op.comments, Op.postComment, Op.likeComment,
     Op.nowPlaying, Op.scrobble, Op.playEnded, Op.playback, Op.lyricsChanged,
@@ -829,6 +831,34 @@ class PluginSource extends Source {
       ],
       more,
     );
+  }
+
+  @override
+  @override
+  Future<Lyrics?> lookupLyrics({
+    required String title,
+    required List<String> artists,
+    required String album,
+    required int durationMs,
+  }) async {
+    // 只给描述元数据：本地歌曲的 id 是绝对文件路径，绝不能随请求发出去。
+    final Object? v;
+    try {
+      v = await invoke(Op.lookupLyrics, {
+        'title': title,
+        'artists': artists,
+        'album': album,
+        'duration': durationMs,
+      });
+    } catch (_) {
+      return null;
+    }
+    if (v is! Map) return null;
+    try {
+      return pl.parseLookupLyricsResult(v.cast<String, Object?>());
+    } catch (_) {
+      return null;
+    }
   }
 
   @override

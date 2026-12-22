@@ -452,6 +452,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get langSystem => 'Ikuti sistem';
 
   @override
+  String get lyricsSource => 'Sumber lirik';
+
+  @override
+  String get lyricsOriginal => 'Lirik asli';
+
+  @override
+  String get lyricsSourceHint => 'Plugin yang dipilih menerima metadata lagu.';
+
+  @override
   String get settingsMiniLyric => 'Selalu tampilkan lirik di pemutar mini';
 
   @override
