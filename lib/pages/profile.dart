@@ -442,13 +442,16 @@ class _TopSongs extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  tx(
+                                  RatedTitle(
                                     t.title,
-                                    14,
-                                    w: w700,
-                                    c: current
-                                        ? accent
-                                        : (off ? P.faint : P.ink),
+                                    t.ref?.contentRating,
+                                    style: ts(
+                                      14,
+                                      w: w700,
+                                      c: current
+                                          ? accent
+                                          : (off ? P.faint : P.ink),
+                                    ),
                                   ),
                                   const SizedBox(height: 2),
                                   tx(t.artist, 12, w: w500, c: P.muted),

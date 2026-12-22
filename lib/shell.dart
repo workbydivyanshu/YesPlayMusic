@@ -1204,7 +1204,11 @@ class _NowSeg extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // 歌名和歌手同一套字体：宽体在这么窄的地方太挤
-                    tx(t.title, 15, w: w700, c: pal.ink),
+                    RatedTitle(
+                      t.title,
+                      t.ref?.contentRating,
+                      style: ts(15, w: w700, c: pal.ink),
+                    ),
                     const SizedBox(height: 4),
                     // 歌手只显示不可点：这里点一下就打开正在播放，做成链接容易误触
                     tx(t.artist, 13, w: w500, c: pal.muted),

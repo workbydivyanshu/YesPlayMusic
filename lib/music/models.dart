@@ -127,6 +127,7 @@ class Album {
       kind: _s(j['kind']),
       trackCount: _i(j['trackCount']),
       copyright: _s(j['copyright']),
+      contentRating: parseContentRating(j['contentRating']),
     );
   }
 

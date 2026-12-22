@@ -558,35 +558,51 @@ class _Link extends StatelessWidget {
     required this.style,
     this.prefix = '',
     this.lines = 1,
+    this.contentRating,
+    this.onCover = false,
   });
   final String text, prefix;
   final String? route;
   final TextStyle style;
   final int lines;
+  final m.ContentRating? contentRating;
+  final bool onCover;
 
   @override
   Widget build(BuildContext context) {
     final r = route;
-    Widget line(bool h) => Text.rich(
-      TextSpan(
+    Widget line(bool h) {
+      final t = Text.rich(
+        TextSpan(
+          children: [
+            if (prefix.isNotEmpty) TextSpan(text: prefix),
+            TextSpan(
+              text: text,
+              style: h
+                  ? const TextStyle(
+                      color: white,
+                      decoration: TextDecoration.underline,
+                      decorationColor: white,
+                    )
+                  : null,
+            ),
+          ],
+        ),
+        style: style,
+        maxLines: lines,
+        overflow: TextOverflow.ellipsis,
+      );
+      if (contentRating != m.ContentRating.explicit) return t;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (prefix.isNotEmpty) TextSpan(text: prefix),
-          TextSpan(
-            text: text,
-            style: h
-                ? const TextStyle(
-                    color: white,
-                    decoration: TextDecoration.underline,
-                    decorationColor: white,
-                  )
-                : null,
-          ),
+          Flexible(child: t),
+          const SizedBox(width: 8),
+          ExplicitBadge(contentRating, onCover: onCover),
         ],
-      ),
-      style: style,
-      maxLines: lines,
-      overflow: TextOverflow.ellipsis,
-    );
+      );
+    }
     if (r == null) return line(false);
     return Tap(
       onTap: () => context.appRead.open(r),
@@ -617,6 +633,8 @@ class _TrackInfo extends StatelessWidget {
             track.title,
             route: app.albumRouteOf(track),
             style: ts(22, w: w900, f: F.wide, c: white),
+            contentRating: track.ref?.contentRating,
+            onCover: true,
           ),
           const SizedBox(height: 6),
           LinkText(
@@ -685,6 +703,8 @@ class _BigInfo extends StatelessWidget {
               route: context.app.albumRouteOf(track),
               style: ts(64, w: w900, f: F.wide, c: white, h: 1.05),
               lines: 2,
+              contentRating: track.ref?.contentRating,
+              onCover: true,
             ),
           ),
           const SizedBox(height: 14),
@@ -2326,7 +2346,12 @@ class _NpRow extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  tx(t.title, 15, w: w700, c: white),
+                  RatedTitle(
+                    t.title,
+                    t.ref?.contentRating,
+                    style: ts(15, w: w700, c: white),
+                    onCover: true,
+                  ),
                   const SizedBox(height: 5),
                   LinkText(
                     [

@@ -283,6 +283,7 @@ MenuSpec remoteAlbumMenu(
       year: al.year ?? 0,
       released: DateTime.tryParse(al.released),
       copyright: al.copyright,
+      contentRating: al.contentRating,
       spine: 42,
       artistImage: first?.imageUrl ?? '',
       artistRoute: first == null || first.id.isEmpty

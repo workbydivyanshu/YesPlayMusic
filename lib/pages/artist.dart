@@ -4,6 +4,7 @@ import '../cover_color.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
 import '../menus.dart';
+import '../music/models.dart' as m;
 import '../shell.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -21,6 +22,7 @@ class ArtistDisc {
     this.kind = '',
     this.date = '',
     this.meta = '',
+    this.contentRating,
     this.menu,
     this.play,
   });
@@ -28,6 +30,7 @@ class ArtistDisc {
 
   /// 「最新发布」卡片上的类型、日期和曲目信息。
   final String kind, date, meta;
+  final m.ContentRating? contentRating;
   final MenuSpec Function(BuildContext context)? menu;
   final void Function(AppState app)? play;
 }
@@ -541,14 +544,18 @@ class _TopState extends State<_Top> {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Expanded(
-                                  child: tx(
+                                  child: RatedTitle(
                                     l.title,
-                                    26,
-                                    w: w900,
-                                    f: F.wide,
-                                    c: white,
-                                    lines: 2,
-                                    h: 28 / 26,
+                                    l.contentRating,
+                                    style: ts(
+                                      26,
+                                      w: w900,
+                                      f: F.wide,
+                                      c: white,
+                                      h: 28 / 26,
+                                    ),
+                                    maxLines: 2,
+                                    onCover: true,
                                   ),
                                 ),
                                 Tap(
@@ -686,11 +693,10 @@ class _HotRow extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        tx(
+                        RatedTitle(
                           track.title,
-                          15,
-                          w: w700,
-                          c: current ? accent : P.ink,
+                          track.ref?.contentRating,
+                          style: ts(15, w: w700, c: current ? accent : P.ink),
                         ),
                         const SizedBox(height: 3),
                         LinkText(
@@ -807,7 +813,11 @@ class _DiscCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          tx(d.title, 14, w: w700, f: F.semi),
+          RatedTitle(
+            d.title,
+            d.contentRating,
+            style: ts(14, w: w700, f: F.semi),
+          ),
           const SizedBox(height: 6),
           tx(d.year, 12, w: w600, c: P.faint),
         ],

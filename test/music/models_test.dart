@@ -241,4 +241,43 @@ void main() {
     expect(hs.first.hint, '新歌');
     expect(HotSearch.listFrom(null), isEmpty);
   });
+
+  group('ContentRating', () {
+    test('parseContentRating only accepts exact clean or explicit', () {
+      expect(parseContentRating('clean'), ContentRating.clean);
+      expect(parseContentRating('explicit'), ContentRating.explicit);
+      for (final v in [null, '', 'Explicit', 'CLEAN', 'unknown', 1, true]) {
+        expect(parseContentRating(v), isNull, reason: '$v');
+      }
+    });
+
+    test('Track and Album round-trip contentRating without affecting availability', () {
+      final track = Track.fromJson({
+        'id': 't1',
+        'name': 'Song [Explicit]',
+        'contentRating': 'explicit',
+      });
+      expect(track.contentRating, ContentRating.explicit);
+      expect(track.unavailable, isFalse);
+      expect(track.toJson()['contentRating'], 'explicit');
+      expect(Track.fromJson(track.toJson()).contentRating, ContentRating.explicit);
+
+      final cleanTitleExplicitText = Track.fromJson({
+        'id': 't2',
+        'name': 'Song [Explicit]',
+      });
+      expect(cleanTitleExplicitText.contentRating, isNull);
+      expect(cleanTitleExplicitText.unavailable, isFalse);
+      expect(cleanTitleExplicitText.toJson().containsKey('contentRating'), isFalse);
+
+      final album = Album.fromJson({
+        'id': 'a1',
+        'name': 'Album',
+        'contentRating': 'clean',
+      });
+      expect(album.contentRating, ContentRating.clean);
+      expect(album.toJson()['contentRating'], 'clean');
+      expect(Album.fromJson(album.toJson()).contentRating, ContentRating.clean);
+    });
+  });
 }

@@ -1108,12 +1108,16 @@ class _ShelfItem extends StatelessWidget {
                                       children: [
                                         Flexible(
                                           flex: 2,
-                                          child: tx(
+                                          child: RatedTitle(
                                             al.title,
-                                            15,
-                                            w: w800,
-                                            f: F.semi,
-                                            c: fg,
+                                            al.contentRating,
+                                            style: ts(
+                                              15,
+                                              w: w800,
+                                              f: F.semi,
+                                              c: fg,
+                                            ),
+                                            onCover: !pal.darkText,
                                           ),
                                         ),
                                         const SizedBox(width: 10),
@@ -1161,7 +1165,12 @@ class _ShelfItem extends StatelessWidget {
                             children: [
                               Cover(al.cover, w: 380, h: 380, r: 10),
                               const SizedBox(height: 10),
-                              tx(al.title, 30, w: w900, f: F.wide, c: fg),
+                              RatedTitle(
+                                al.title,
+                                al.contentRating,
+                                style: ts(30, w: w900, f: F.wide, c: fg),
+                                onCover: !pal.darkText,
+                              ),
                               const SizedBox(height: 6),
                               Padding(
                                 padding: const EdgeInsets.only(left: 2),
@@ -1980,8 +1989,16 @@ class _SongRowsData {
   final int totalSeconds;
 }
 
-SongRow _songRow(int n, Track t) =>
-    SongRow(n, t.title, t.artist, t.album, addedText(t.added), t.dur, t.cover);
+SongRow _songRow(int n, Track t) => SongRow(
+  n,
+  t.title,
+  t.artist,
+  t.album,
+  addedText(t.added),
+  t.dur,
+  t.cover,
+  contentRating: t.ref?.contentRating,
+);
 
 String _alphaKey(Track t, LibrarySongSort sort) => switch (sort) {
   LibrarySongSort.title => t.title,
@@ -2097,12 +2114,15 @@ class _SongRowView extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  tx(
+                  RatedTitle(
                     s.title,
-                    15,
-                    w: w700,
-                    f: F.semi,
-                    c: playing ? accent : (off ? P.faint : P.ink),
+                    track.ref?.contentRating ?? s.contentRating,
+                    style: ts(
+                      15,
+                      w: w700,
+                      f: F.semi,
+                      c: playing ? accent : (off ? P.faint : P.ink),
+                    ),
                   ),
                   const SizedBox(height: 4),
                   LinkText(

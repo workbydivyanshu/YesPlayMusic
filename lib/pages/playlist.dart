@@ -971,11 +971,14 @@ class _PlRowView extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  tx(
+                  RatedTitle(
                     r.title,
-                    15,
-                    w: w700,
-                    c: current ? accent : (off ? P.faint : P.ink),
+                    track.ref?.contentRating,
+                    style: ts(
+                      15,
+                      w: w700,
+                      c: current ? accent : (off ? P.faint : P.ink),
+                    ),
                   ),
                   const SizedBox(height: 5),
                   LinkText(

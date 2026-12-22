@@ -397,11 +397,13 @@ class _Card extends StatelessWidget {
     required this.onTap,
     this.onMenu,
     this.round = false,
+    this.contentRating,
   });
   final String image, title, subtitle;
   final VoidCallback onTap;
   final void Function(Offset)? onMenu;
   final bool round;
+  final m.ContentRating? contentRating;
 
   static const width = 168.0;
 
@@ -422,7 +424,12 @@ class _Card extends StatelessWidget {
             child: Art(image, size: width, round: round),
           ),
           const SizedBox(height: 10),
-          tx(title, 14, w: w700, lines: 2, h: 1.3, c: h ? accent : P.ink),
+          RatedTitle(
+            title,
+            contentRating,
+            style: ts(14, w: w700, h: 1.3, c: h ? accent : P.ink),
+            maxLines: 2,
+          ),
           if (subtitle.isNotEmpty) ...[
             const SizedBox(height: 3),
             tx(subtitle, 12, w: w500, c: P.muted),
@@ -447,6 +454,7 @@ List<Widget> _albumCards(
       image: a.imageUrl,
       title: a.name,
       subtitle: a.artists.map((x) => x.name).join(', '),
+      contentRating: a.contentRating,
       onTap: () {
         hit?.call(
           SearchHit(
@@ -1548,6 +1556,7 @@ ArtistData _artistData(
     kind: _discKind(l, al.kind),
     date: _localDate(l, al.released),
     meta: al.trackCount > 0 ? l.countTracks(al.trackCount) : '',
+    contentRating: al.contentRating,
     menu: (ctx) => remoteAlbumMenu(ctx, src, al, artistFallback: a.name),
     play: (app) => playAlbum(app, al),
   );

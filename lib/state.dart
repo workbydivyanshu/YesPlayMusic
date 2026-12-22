@@ -602,6 +602,7 @@ class AppState extends ChangeNotifier {
           added: DateTime.tryParse(a.added)?.toLocal(),
           released: DateTime.tryParse(a.released),
           copyright: a.copyright,
+          contentRating: a.contentRating,
           // 书脊宽度随曲目数变化，和设计稿的 42~64 区间一致
           spine: 42 + tracks.length.clamp(0, 22).toDouble(),
         ),
@@ -1934,6 +1935,7 @@ class AppState extends ChangeNotifier {
         year: a.year ?? 0,
         released: DateTime.tryParse(a.released),
         copyright: a.copyright,
+        contentRating: a.contentRating,
         spine: 42,
         artistRoute: first == null || first.id.isEmpty
             ? ''
@@ -5003,6 +5005,7 @@ class AppState extends ChangeNotifier {
           kind: al.kind,
           artistRoute: al.artistRoute,
           artistImage: al.artistImage,
+          contentRating: al.contentRating,
           added: DateTime.now(),
           spine: 42 + (al.id.hashCode % 23).abs().toDouble(),
         ),

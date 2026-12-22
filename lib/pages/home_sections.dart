@@ -165,6 +165,7 @@ class _HeroText extends StatelessWidget {
     required this.buttons,
     this.titleLinks,
     this.subLinks,
+    this.contentRating,
   });
   final Widget eyebrow;
   final String title, sub;
@@ -172,6 +173,7 @@ class _HeroText extends StatelessWidget {
 
   /// 给了就用能点的文字代替 [title] / [sub]。
   final List<LinkPart>? titleLinks, subLinks;
+  final m.ContentRating? contentRating;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -181,12 +183,32 @@ class _HeroText extends StatelessWidget {
       children: [
         SizedBox(height: 18, child: eyebrow),
         const SizedBox(height: 4),
-        titleLinks == null
-            ? tx(title, 30, w: w900, f: F.wide, h: 1.2)
-            : LinkText(
-                titleLinks!,
-                style: ts(30, w: w900, f: F.wide, h: 1.2),
+        if (titleLinks == null)
+          RatedTitle(
+            title,
+            contentRating,
+            style: ts(30, w: w900, f: F.wide, h: 1.2),
+          )
+        else if (contentRating == m.ContentRating.explicit)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Flexible(
+                child: LinkText(
+                  titleLinks!,
+                  style: ts(30, w: w900, f: F.wide, h: 1.2),
+                ),
               ),
+              const SizedBox(width: 8),
+              ExplicitBadge(contentRating),
+            ],
+          )
+        else
+          LinkText(
+            titleLinks!,
+            style: ts(30, w: w900, f: F.wide, h: 1.2),
+          ),
         const SizedBox(height: 8),
         subLinks == null
             ? tx(sub, 14, w: w500, c: P.muted)
@@ -445,6 +467,7 @@ class _StationHeroState extends State<_StationHero> {
               ),
               title: t?.title ?? mode.title,
               sub: t?.artist ?? mode.subtitle,
+              contentRating: t?.ref?.contentRating,
               titleLinks: t == null
                   ? null
                   : [(text: t.title, route: app.albumRouteOf(t))],
@@ -692,6 +715,7 @@ class _ShelfState extends State<Shelf> {
           image: a.imageUrl,
           title: a.name,
           sub: a.artists.map((x) => x.name).join('、'),
+          contentRating: a.contentRating,
           onTap: () => app.go(AppState.remoteRoute('album', src, a.id)),
           onMenu: (pos) =>
               showMenu(context, pos, remoteAlbumMenu(context, src, a)),
@@ -702,6 +726,7 @@ class _ShelfState extends State<Shelf> {
           image: ts[i].cover,
           title: ts[i].title,
           sub: ts[i].artist,
+          contentRating: ts[i].ref?.contentRating,
           onTap: () => app.playList(ts, start: i, name: s.title),
           onMenu: (p) => showMenu(context, p, trackMenu(context, ts[i])),
         ),
@@ -820,6 +845,7 @@ class _ShelfCard extends StatelessWidget {
     this.onMenu,
     this.plays = 0,
     this.round = false,
+    this.contentRating,
   });
   final double w;
 
@@ -831,6 +857,7 @@ class _ShelfCard extends StatelessWidget {
 
   /// 播放次数，大于 0 时封面右上角显示耳机胶囊。
   final int plays;
+  final m.ContentRating? contentRating;
 
   @override
   Widget build(BuildContext context) => Tap(
@@ -857,7 +884,12 @@ class _ShelfCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          tx(title, 15, w: w700, c: h ? accent : P.ink, lines: 2),
+          RatedTitle(
+            title,
+            contentRating,
+            style: ts(15, w: w700, c: h ? accent : P.ink),
+            maxLines: 2,
+          ),
           if (sub.isNotEmpty) ...[
             const SizedBox(height: 4),
             tx(sub, 13, w: w500, c: P.faint),
@@ -1258,6 +1290,7 @@ class CardGrid extends StatelessWidget {
                   image: a.imageUrl,
                   title: a.name,
                   sub: a.artists.map((x) => x.name).join('、'),
+                  contentRating: a.contentRating,
                   onTap: () => app.go(AppState.remoteRoute('album', src, a.id)),
                   onMenu: (pos) =>
                       showMenu(context, pos, remoteAlbumMenu(context, src, a)),
@@ -1456,7 +1489,11 @@ class _SongCell extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    tx(t.title, 14, w: w700, c: current ? accent : P.ink),
+                    RatedTitle(
+                      t.title,
+                      t.ref?.contentRating,
+                      style: ts(14, w: w700, c: current ? accent : P.ink),
+                    ),
                     const SizedBox(height: 2),
                     LinkText(
                       joinLinks([artistLinks(app, t)]),

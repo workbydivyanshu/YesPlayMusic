@@ -138,13 +138,16 @@ class _AlbumPageState extends State<AlbumPage> {
                           offset: const Offset(-3, 0),
                           child: SizedBox(
                             width: 440,
-                            child: tx(
+                            child: RatedTitle(
                               al.title,
-                              al.title.length > 9 ? 44 : 72,
-                              w: w900,
-                              f: F.wide,
-                              lines: 2,
-                              h: 1.05,
+                              al.contentRating,
+                              style: ts(
+                                al.title.length > 9 ? 44 : 72,
+                                w: w900,
+                                f: F.wide,
+                                h: 1.05,
+                              ),
+                              maxLines: 2,
                             ),
                           ),
                         ),
@@ -439,11 +442,10 @@ class _AlbumTrackRow extends StatelessWidget {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Flexible(
-                    child: tx(
+                    child: RatedTitle(
                       track.title,
-                      15,
-                      w: w700,
-                      c: current ? accent : P.ink,
+                      track.ref?.contentRating,
+                      style: ts(15, w: w700, c: current ? accent : P.ink),
                     ),
                   ),
                   if (feat.isNotEmpty) ...[

@@ -646,7 +646,11 @@ class _SearchResultsState extends State<SearchResults> {
                 ),
               ),
               const SizedBox(height: 8),
-              tx(a.name, 13, w: w700, f: F.semi),
+              RatedTitle(
+                a.name,
+                a.contentRating,
+                style: ts(13, w: w700, f: F.semi),
+              ),
               if (a.year != null) ...[
                 const SizedBox(height: 2),
                 tx('${a.year}', 12, w: w600, c: P.faint, tnum: true),
@@ -882,12 +886,10 @@ class _SongRow extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    tx(
+                    RatedTitle(
                       t.title,
-                      15,
-                      w: w700,
-                      f: F.semi,
-                      c: current ? accent : P.ink,
+                      t.ref?.contentRating,
+                      style: ts(15, w: w700, f: F.semi, c: current ? accent : P.ink),
                     ),
                     const SizedBox(height: 3),
                     LinkText(

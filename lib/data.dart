@@ -249,10 +249,12 @@ class SongRow {
     this.album,
     this.added,
     this.dur,
-    this.cover,
-  );
+    this.cover, {
+    this.contentRating,
+  });
   final int n;
   final String title, artist, album, added, dur, cover;
+  final m.ContentRating? contentRating;
 }
 
 class SongSection {

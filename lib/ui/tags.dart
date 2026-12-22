@@ -21,25 +21,39 @@ class UiTag extends StatelessWidget {
   final bool selected;
 
   @override
-  Widget build(BuildContext context) {
-    final bg = selected ? P.raised : wa(0.08);
-    final c = selected ? P.ink : P.muted;
-    return Tap(
-      onTap: onTap,
-      builder: (_, h, _) => AnimatedContainer(
+  Widget build(BuildContext context) => Tap(
+    onTap: onTap,
+    builder: (_, h, p) => PressScale(
+      pressed: p,
+      down: 0.95,
+      child: AnimatedContainer(
         duration: fast,
         height: 28,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: squircle(6, color: h ? wa(0.20) : bg),
-        alignment: Alignment.center,
-        child: tx(label, 13, w: w600, c: c),
+        // 不设 alignment：设了会在 Wrap 里撑满整行
+        decoration: squircle(
+          14,
+          color: selected
+              ? P.ink
+              : (P.dark ? wa(h ? 0.2 : 0.08) : ba(h ? 0.12 : 0.05)),
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: tx(
+            label,
+            13,
+            w: w700,
+            f: F.semi,
+            c: selected ? P.ground : null,
+          ),
+        ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// 显式内容徽标：一个紧凑的 "E" 胶囊，仅在分级为 explicit 时显示。
-/// 高 ~17，水平内边距 4-5，squircle(4)，P.raised 底，粗体 'E' 字形；
+/// 高 ~17，水平内边距 4-5，squircle(4)，P.raised 底（封面上用半透明白），粗体 'E' 字形；
 /// tooltip 与语义标签为 l.explicitContent。
 class ExplicitBadge extends StatelessWidget {
   const ExplicitBadge(this.rating, {super.key, this.onCover = false});
@@ -52,16 +66,18 @@ class ExplicitBadge extends StatelessWidget {
     if (rating != m.ContentRating.explicit) return const SizedBox.shrink();
     final l = context.l10n;
     final label = l.explicitContent;
-    final bg = onCover ? P.raised : P.raised;
+    final bg = onCover ? wa(0.2) : P.raised;
+    final fg = onCover ? white : P.ink;
     return Semantics(
       label: label,
       tooltip: label,
+      excludeSemantics: true,
       child: Container(
         height: 17,
         padding: const EdgeInsets.symmetric(horizontal: 5),
         decoration: squircle(4, color: bg),
         alignment: Alignment.center,
-        child: tx('E', 11, w: w800, c: P.ink),
+        child: tx('E', 11, w: w800, c: fg),
       ),
     );
   }
@@ -76,12 +92,14 @@ class RatedTitle extends StatelessWidget {
     super.key,
     this.style,
     this.maxLines = 1,
+    this.onCover = false,
   });
 
   final String title;
   final m.ContentRating? rating;
   final TextStyle? style;
   final int maxLines;
+  final bool onCover;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +109,7 @@ class RatedTitle extends StatelessWidget {
         style: style,
         maxLines: maxLines,
         overflow: TextOverflow.ellipsis,
-        softWrap: false,
+        softWrap: maxLines > 1,
       );
     }
     return Row(
@@ -104,11 +122,11 @@ class RatedTitle extends StatelessWidget {
             style: style,
             maxLines: maxLines,
             overflow: TextOverflow.ellipsis,
-            softWrap: false,
+            softWrap: maxLines > 1,
           ),
         ),
         const SizedBox(width: 6),
-        ExplicitBadge(rating),
+        ExplicitBadge(rating, onCover: onCover),
       ],
     );
   }
