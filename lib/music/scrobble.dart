@@ -15,6 +15,7 @@ class Scrobbler {
   Scrobbler({
     required this.onNowPlaying,
     required this.onScrobble,
+    this.onEnded,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
@@ -24,6 +25,11 @@ class Scrobbler {
   /// A track was listened to long enough. [startedAt] is when playback started,
   /// [playedMs] is how long it was actually listened to.
   final void Function(Track track, DateTime startedAt, int playedMs) onScrobble;
+
+  /// 一遍播放结束（播完、切歌、停止）时调用一次，报实际听到的毫秒数，
+  /// 哪怕没攒够 scrobble 门槛；从未真正开始播放（startedAt 为空或一秒未听）
+  /// 的一遍不报。暂停和拖动不算结束。
+  final void Function(Track track, DateTime startedAt, int playedMs)? onEnded;
 
   final DateTime Function() _now;
 
@@ -48,11 +54,10 @@ class Scrobbler {
   /// (paused) the position is only remembered.
   void position(Track t, double at, {required bool playing}) {
     if (_track?.key != t.key) {
+      // 切到别的歌：上一遍先在这里结束（状态机里没赶上显式 finish 的兜底）。
+      finish();
       _track = t;
-      _startedAt = null;
       _last = at;
-      _played = 0;
-      _done = false;
     }
     final d = at - _last;
     _last = at;
@@ -70,6 +75,20 @@ class Scrobbler {
     }
   }
 
+  /// 结束这一遍：报 onEnded（若已开始且听过），并清掉状态，
+  /// 同一首歌再放算新的一遍。重复调用只报一次。
+  void finish() {
+    final t = _track, at = _startedAt, played = _played;
+    _track = null;
+    _startedAt = null;
+    _last = 0;
+    _played = 0;
+    _done = false;
+    if (t != null && at != null && played > 0) {
+      onEnded?.call(t, at, (played * 1000).round());
+    }
+  }
+
   /// This play finished: playing the same track again counts as a new listen.
-  void reset() => _track = null;
+  void reset() => finish();
 }

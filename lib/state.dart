@@ -2805,6 +2805,10 @@ class AppState extends ChangeNotifier {
         (s) => s.scrobble(t, startedAt: at, playedMs: ms),
       );
     },
+    onEnded: (t, at, ms) => _broadcast(
+      Op.playEnded,
+      (s) => s.playEnded(t, startedAt: at, playedMs: ms),
+    ),
   );
 
   // ── 播放状态（playback） ──
@@ -3843,8 +3847,10 @@ class AppState extends ChangeNotifier {
       playing = play;
     } else {
       playing = false;
-      // 自然放完后引擎会在 play 时从零开始；手动「下一首」停在末尾时倒回开头。
+      // 自然放完后引擎会在 play 时从零开始；手动「下一首」停在末尾时倒回开头，
+      // 这一遍到此结束。
       if (!completed && _engineOnTrack) {
+        _scrobbler.finish();
         _scrubbing = false;
         _seekEngine(Duration.zero);
         _playbackSoon(force: true);
@@ -4036,6 +4042,7 @@ class AppState extends ChangeNotifier {
   }
 
   void clearQueue() {
+    _scrobbler.finish();
     queue = [];
     index = 0;
     position = 0;

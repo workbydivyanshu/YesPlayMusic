@@ -15,6 +15,8 @@ void main() {
       onNowPlaying: (t) => log.add('now ${t.id}'),
       onScrobble: (t, at, ms) =>
           log.add('scrobble ${t.id} ${at.difference(t0).inSeconds} $ms'),
+      onEnded: (t, at, ms) =>
+          log.add('ended ${t.id} ${at.difference(t0).inSeconds} $ms'),
       now: () => clock,
     );
   });
@@ -61,6 +63,46 @@ void main() {
   });
 
   test(
+    'playEnded reports final listened ms once; seeks and pause do not end it',
+    () {
+      final a = song('a', 100);
+      play(a, 0, 3);
+      play(a, 55, 56); // seek jump is not listening: only +1 s
+      play(a, 56, 57, playing: false); // paused position reports do not count
+      expect(log, ['now a']);
+      s.finish();
+      expect(log, ['now a', 'ended a 0 4000']);
+      s.finish();
+      s.reset();
+      expect(log, ['now a', 'ended a 0 4000'], reason: 'never fires twice');
+    },
+  );
+
+  test('short track: no scrobble but playEnded still reports', () {
+    final short = song('s', 20);
+    play(short, 0, 20);
+    s.finish();
+    expect(log, ['now s', 'ended s 0 20000']);
+  });
+
+  test('replay after finish is a distinct listen with its own duration', () {
+    final a = song('a', 60);
+    play(a, 0, 10);
+    s.reset();
+    play(a, 0, 5);
+    s.reset();
+    expect(log, ['now a', 'ended a 0 10000', 'now a', 'ended a 0 5000']);
+  });
+
+  test('switching tracks through position finishes the previous listen', () {
+    final a = song('a', 60);
+    final b = song('b', 60);
+    play(a, 0, 4);
+    play(b, 0, 3);
+    expect(log, ['now a', 'ended a 0 4000', 'now b']);
+  });
+
+  test(
     'short tracks are not scrobbled; a new track or a replay counts again',
     () {
       final short = song('s', 20);
@@ -72,8 +114,10 @@ void main() {
       play(a, 0, 60);
       expect(log, [
         'now s',
+        'ended s 0 20000',
         'now a',
         'scrobble a 0 30000',
+        'ended a 0 60000',
         'now a',
         'scrobble a 0 30000',
       ]);

@@ -238,7 +238,7 @@ class PluginSource extends Source {
     Op.removeFromPlaylist, Op.movePlaylistTrack, Op.lyrics, Op.stream,
     Op.similar, Op.station, Op.dislike, Op.trackMenu, Op.menuAction,
     Op.comments, Op.postComment, Op.likeComment,
-    Op.nowPlaying, Op.scrobble, Op.playback, Op.lyricsChanged,
+    Op.nowPlaying, Op.scrobble, Op.playEnded, Op.playback, Op.lyricsChanged,
   };
 
   @override
@@ -702,16 +702,32 @@ class PluginSource extends Source {
   @override
   Future<void> nowPlaying(Track track) =>
       invoke(Op.nowPlaying, {'track': track.toJson()});
+
+  /// scrobble 与 playEnded 的线缆形状相同，只是事件名不同。
+  Future<void> _listen(
+    String op,
+    Track track, {
+    required DateTime startedAt,
+    required int playedMs,
+  }) => invoke(op, {
+    'track': track.toJson(),
+    'startedAt': startedAt.toUtc().toIso8601String(),
+    'played': playedMs,
+  });
+
   @override
   Future<void> scrobble(
     Track track, {
     required DateTime startedAt,
     required int playedMs,
-  }) => invoke(Op.scrobble, {
-    'track': track.toJson(),
-    'startedAt': startedAt.toUtc().toIso8601String(),
-    'played': playedMs,
-  });
+  }) => _listen(Op.scrobble, track, startedAt: startedAt, playedMs: playedMs);
+
+  @override
+  Future<void> playEnded(
+    Track track, {
+    required DateTime startedAt,
+    required int playedMs,
+  }) => _listen(Op.playEnded, track, startedAt: startedAt, playedMs: playedMs);
   @override
   Future<void> playback(
     Track? track, {

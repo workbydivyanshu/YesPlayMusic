@@ -103,6 +103,7 @@ export function stream({ id, quality }) {
 export function escape() { return import("../../outside.js"); }
 export function nowPlaying({ track }) { host.storage.set("k", ["now", track]); }
 export function scrobble(args) { host.storage.set("k", ["scrobble", args]); }
+export function playEnded(args) { host.storage.set("k", ["playEnded", args]); }
 export function cacheInvalidate({ value }) { host.cache.invalidate(value); }
 export function cacheInvalidateAll() { host.cache.invalidate(); }
 export function diagLog() { console.log("diag visible"); }

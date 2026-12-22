@@ -168,7 +168,7 @@ List<String> capabilityLabels(Set<String> ops, [AppLocalizations? l10n]) {
     (l.capRadio, [Op.station]),
     (l.capSimilar, [Op.similar]),
     (l.capHistory, [Op.recent, Op.played]),
-    (l.capScrobble, [Op.nowPlaying, Op.scrobble]),
+    (l.capScrobble, [Op.nowPlaying, Op.scrobble, Op.playEnded]),
     (l.capPlaybackStatus, [Op.playback]),
     (l.npComments, [Op.comments, Op.postComment, Op.likeComment]),
     (l.navProfile, [Op.profile]),

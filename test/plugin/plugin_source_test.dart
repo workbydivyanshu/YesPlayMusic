@@ -93,6 +93,18 @@ void main() {
     expect((got[1] as Map)['startedAt'], '2026-11-24T08:30:00.000Z');
     expect((got[1] as Map)['played'], 100000);
     expect(((got[1] as Map)['track'] as Map)['source'], 'local');
+
+    expect(s.can(Op.playEnded), isTrue);
+    await s.playEnded(
+      t,
+      startedAt: DateTime.utc(2026, 11, 24, 8, 30),
+      playedMs: 42000,
+    );
+    final ended = await s.invoke('store', {'v': null}) as List;
+    expect(ended[0], 'playEnded');
+    expect((ended[1] as Map)['startedAt'], '2026-11-24T08:30:00.000Z');
+    expect((ended[1] as Map)['played'], 42000);
+    expect(((ended[1] as Map)['track'] as Map)['id'], '7');
   });
 
   // 评论：分页取、发评论带上被回复的 id、点赞；源报错时 CommentFeed 改回去。

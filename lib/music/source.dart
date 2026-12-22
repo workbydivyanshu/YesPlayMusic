@@ -77,6 +77,10 @@ abstract final class Op {
   /// 插件都会收到，不限于歌曲所属的源。
   static const nowPlaying = 'nowPlaying', scrobble = 'scrobble';
 
+  /// 一遍播放结束（播完、切歌、停止）时调用，报实际听到的毫秒数；
+  /// 和 scrobble 一样发给所有导出了它的插件，不限歌曲所属源。
+  static const playEnded = 'playEnded';
+
   /// 播放状态变化（换歌、播放/暂停、拖动、停止），比如用来显示 Discord 状态。
   /// 和 scrobbling 一样发给所有导出了它的插件。
   static const playback = 'playback';
@@ -234,6 +238,14 @@ abstract class Source {
     required DateTime startedAt,
     required int playedMs,
   }) async => _no(Op.scrobble);
+
+  /// 一遍播放已经结束。[startedAt] 是这遍开始播放的时间，[playedMs] 是
+  /// 实际听到的时长（不含拖进度跳过的部分）。暂停和拖动不算结束。
+  Future<void> playEnded(
+    Track track, {
+    required DateTime startedAt,
+    required int playedMs,
+  }) async => _no(Op.playEnded);
 
   /// 播放状态变化。[track] 为空表示当前没有播放；[positionMs] 是当前进度。
   Future<void> playback(
