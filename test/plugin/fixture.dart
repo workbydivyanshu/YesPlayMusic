@@ -104,6 +104,11 @@ export function escape() { return import("../../outside.js"); }
 export function nowPlaying({ track }) { host.storage.set("k", ["now", track]); }
 export function scrobble(args) { host.storage.set("k", ["scrobble", args]); }
 export function playEnded(args) { host.storage.set("k", ["playEnded", args]); }
+export function followedArtists({ offset }) {
+  if (offset === 99) return { bogus: true };
+  if (offset === 0) return [{ id: "fa1", name: "Followed One" }, { id: "fa2", name: "Followed Two", imageUrl: "https://example.com/2.jpg" }];
+  return { artists: [{ id: "fa3", name: "Followed Three" }], more: false };
+}
 export function cacheInvalidate({ value }) { host.cache.invalidate(value); }
 export function cacheInvalidateAll() { host.cache.invalidate(); }
 export function diagLog() { console.log("diag visible"); }

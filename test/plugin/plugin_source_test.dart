@@ -107,6 +107,30 @@ void main() {
     expect(((ended[1] as Map)['track'] as Map)['id'], '7');
   });
 
+  test(
+    'followedArtists parses array and object forms and tags following',
+    () async {
+      final s = await PluginSource.start(writeFixture(plugins), dataRoot: data);
+      addTearDown(s.close);
+      expect(s.can(Op.followedArtists), isTrue);
+
+      final (page1, more1) = await s.followedArtists(offset: 0);
+      expect(page1.map((a) => a.id), ['fa1', 'fa2']);
+      expect(page1.every((a) => a.following), isTrue);
+      expect(more1, isTrue);
+
+      final (page2, more2) = await s.followedArtists(offset: 2);
+      expect(page2.map((a) => a.id), ['fa3']);
+      expect(page2.single.following, isTrue);
+      expect(more2, isFalse);
+
+      await expectLater(
+        s.followedArtists(offset: 99),
+        throwsA(isA<SourceError>()),
+      );
+    },
+  );
+
   // 评论：分页取、发评论带上被回复的 id、点赞；源报错时 CommentFeed 改回去。
   test('comments', () async {
     final s = await PluginSource.start(writeFixture(plugins), dataRoot: data);

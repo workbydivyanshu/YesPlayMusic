@@ -160,6 +160,7 @@ List<String> capabilityLabels(Set<String> ops, [AppLocalizations? l10n]) {
         Op.savedAlbums,
         Op.saveAlbum,
         Op.followArtist,
+        Op.followedArtists,
         Op.savePlaylist,
       ],
     ),

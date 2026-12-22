@@ -213,6 +213,97 @@ class _BoundedSource extends Source {
   }
 }
 
+class _FollowedSource extends Source {
+  _FollowedSource();
+
+  @override
+  final info = const m.SourceInfo(id: 'followed-src', name: 'Followed');
+
+  @override
+  Set<String> get ops => {Op.liked, Op.followedArtists, Op.followArtist};
+
+  var followed = [
+    const m.Artist(id: 'f1', name: 'Followed One', following: true),
+  ];
+  final followCalls = <(String, bool)>[];
+
+  @override
+  Future<m.TrackPage> liked({int offset = 0}) async => offset > 0
+      ? const m.TrackPage(tracks: [], more: false)
+      : const m.TrackPage(
+          tracks: [
+            m.Track(
+              id: 't1',
+              name: 'Ghost Song',
+              source: 'followed-src',
+              artists: [m.Artist(id: 'g1', name: 'Ghost Artist')],
+              album: m.Album(id: 'c1', name: 'Album'),
+              duration: 1000,
+            ),
+            m.Track(
+              id: 't2',
+              name: 'Followed Song',
+              source: 'followed-src',
+              artists: [m.Artist(id: 'f1', name: 'Followed One')],
+              album: m.Album(id: 'c1', name: 'Album'),
+              duration: 1000,
+            ),
+          ],
+          more: false,
+        );
+
+  @override
+  Future<(List<m.Artist>, bool)> followedArtists({
+    int offset = 0,
+    int limit = 50,
+  }) async => (followed, false);
+
+  @override
+  Future<void> followArtist(String id, bool on) async {
+    followCalls.add((id, on));
+    if (!on) followed = followed.where((a) => a.id != id).toList();
+  }
+}
+
+class _LegacySource extends Source {
+  _LegacySource();
+
+  @override
+  final info = const m.SourceInfo(id: 'legacy-src', name: 'Legacy');
+
+  @override
+  Set<String> get ops => {Op.library};
+
+  var catalog = [
+    const m.Artist(
+      id: 'cat1',
+      name: 'Catalog Artist',
+      imageUrl: 'https://example.com/cat.jpg',
+    ),
+  ];
+
+  @override
+  Future<m.SearchResult> library(m.SearchKind kind, {int offset = 0}) async {
+    if (offset > 0) return const m.SearchResult();
+    return switch (kind) {
+      m.SearchKind.artists => m.SearchResult(artists: catalog),
+      m.SearchKind.albums => const m.SearchResult(),
+      _ => const m.SearchResult(
+        tracks: [
+          m.Track(
+            id: 't1',
+            name: 'Derived Song',
+            source: 'legacy-src',
+            artists: [m.Artist(id: 'd1', name: 'Derived Artist')],
+            album: m.Album(id: 'c1', name: 'Album'),
+            duration: 1000,
+          ),
+        ],
+      ),
+    };
+  }
+}
+
 void main() {
   setUpAll(prepareEnv);
 
@@ -507,6 +598,69 @@ void main() {
         'https://example.com/avatar-a0.jpg',
       );
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('followed artists (state)', () {
+    late AppState app;
+
+    setUp(() {
+      app = AppState();
+      app.clearQueue();
+      addTearDown(app.dispose);
+    });
+
+    Future<SourceLibrary> loadAll() async {
+      for (var i = 0; i < 300; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        final lib = app.library;
+        if (lib != null && lib.loading.isEmpty && lib.tracks.isNotEmpty) {
+          return lib;
+        }
+      }
+      fail('library did not finish loading');
+    }
+
+    test(
+      'supported source lists only followed artists, never derived ones',
+      () async {
+        app.sources.add(_FollowedSource());
+        app.setSource('followed-src');
+        final lib = await loadAll();
+        expect(lib.artists.map((a) => a.name), ['Followed One']);
+        expect(lib.artists.single.route, isNotEmpty);
+      },
+    );
+
+    test(
+      'unfollowing refreshes the artists tab to empty (no derived fallback)',
+      () async {
+        final src = _FollowedSource();
+        app.sources.add(src);
+        app.setSource('followed-src');
+        var lib = await loadAll();
+        expect(lib.artists, hasLength(1));
+
+        await src.followArtist('f1', false);
+        await app.artistFollowChanged('followed-src');
+        lib = await loadAll();
+        expect(lib.artists, isEmpty);
+        expect(src.followCalls, [('f1', false)]);
+      },
+    );
+
+    test('legacy source keeps catalog artists and derived fallback', () async {
+      final src = _LegacySource();
+      app.sources.add(src);
+      app.setSource('legacy-src');
+      var lib = await loadAll();
+      expect(lib.artists.map((a) => a.name), ['Catalog Artist']);
+      expect(lib.artists.single.hasAvatar, isTrue);
+
+      src.catalog = [];
+      app.reloadLibrary();
+      lib = await loadAll();
+      expect(lib.artists.map((a) => a.name), ['Derived Artist']);
     });
   });
 }

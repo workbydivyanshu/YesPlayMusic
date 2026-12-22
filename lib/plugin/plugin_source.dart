@@ -232,7 +232,8 @@ class PluginSource extends Source {
     Op.search,
     Op.hotSearches,
     Op.suggest, Op.library, Op.recent, Op.played, Op.liked, Op.isLiked, Op.like,
-    Op.album, Op.artist, Op.saveAlbum, Op.followArtist, Op.savedAlbums,
+    Op.album, Op.artist, Op.saveAlbum, Op.followArtist, Op.followedArtists,
+    Op.savedAlbums,
     Op.playlists, Op.playlist, Op.savePlaylist, Op.createPlaylist,
     Op.renamePlaylist, Op.deletePlaylist, Op.addToPlaylist,
     Op.removeFromPlaylist, Op.movePlaylistTrack, Op.lyrics, Op.stream,
@@ -785,6 +786,51 @@ class PluginSource extends Source {
   @override
   Future<void> followArtist(String id, bool on) =>
       invoke(Op.followArtist, {'id': id, 'on': on});
+
+  @override
+  Future<(List<Artist>, bool)> followedArtists({
+    int offset = 0,
+    int limit = 50,
+  }) async {
+    // 接受 Artist[]（还有下一页当且仅当非空）或 {artists, more}，和 library 一样。
+    final v = await invoke(Op.followedArtists, {
+      'offset': offset,
+      'limit': limit,
+    });
+    final (List<Artist> artists, bool more) = switch (v) {
+      Map() when v['artists'] is List => (
+        SearchResult.fromJson(v.cast()).artists,
+        SearchResult.fromJson(v.cast()).more,
+      ),
+      List() => (
+        [
+          for (final a in v)
+            if (a is Map) Artist.fromJson(a.cast()),
+        ],
+        v.isNotEmpty,
+      ),
+      _ => throw SourceError(
+        SourceErrorKind.failed,
+        L.pluginErrNotArray(info.name, Op.followedArtists),
+      ),
+    };
+    return (
+      [
+        for (final a in artists)
+          a.following
+              ? a
+              : Artist(
+                  id: a.id,
+                  name: a.name,
+                  imageUrl: a.imageUrl,
+                  images: a.images,
+                  following: true,
+                ),
+      ],
+      more,
+    );
+  }
+
   @override
   Future<List<Album>> savedAlbums({int offset = 0}) async {
     // 也接受 {albums, more}，和 library 的返回一样

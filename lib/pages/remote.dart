@@ -1502,7 +1502,7 @@ class RemoteArtistPage extends StatelessWidget {
       builder: (context, page) => ArtistPage(
         key: ValueKey('$source/artist/$id'),
         restorationKey: scrollRestoreKey(['detail', 'artist', source, id]),
-        data: _artistData(context.l10n, s, page),
+        data: _artistData(context.l10n, s, page, app),
       ),
     );
   }
@@ -1523,7 +1523,12 @@ String _localDate(AppLocalizations l, String iso) {
   return l.dateYearMonthDay(p[0]!, p[1]!, p[2]!);
 }
 
-ArtistData _artistData(AppLocalizations l, Source s, m.ArtistPage page) {
+ArtistData _artistData(
+  AppLocalizations l,
+  Source s,
+  m.ArtistPage page,
+  AppState app,
+) {
   final a = page.artist;
   final src = s.id;
   Future<void> playAlbum(AppState app, m.Album al) async {
@@ -1562,7 +1567,12 @@ ArtistData _artistData(AppLocalizations l, Source s, m.ArtistPage page) {
     name: a.name,
     avatar: a.imageUrl,
     following: a.following,
-    follow: s.can(Op.followArtist) ? (on) => s.followArtist(a.id, on) : null,
+    follow: s.can(Op.followArtist)
+        ? (on) async {
+            await s.followArtist(a.id, on);
+            await app.artistFollowChanged(src);
+          }
+        : null,
     hot: _tracks(page.tracks, src),
     latest: albums.isEmpty ? null : disc(albums.first),
     tabs: [(l.tabAlbums, full), (l.artistSinglesAndEps, singles)],

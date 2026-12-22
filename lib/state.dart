@@ -1949,6 +1949,14 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 关注/取关成功后让音乐库艺人页跟上：失效目录与关注两份缓存，
+  /// 当前源正是被改的源时整库重载。
+  Future<void> artistFollowChanged(String source) async {
+    cache.invalidate('${cacheSpace(source)}/library/artists');
+    cache.invalidate('${cacheSpace(source)}/library/followedArtists');
+    if (source == sourceId && _libraries[source] != null) reloadLibrary();
+  }
+
   Future<void> _loadLibrary(Source s, SourceLibrary lib) async {
     bool stale() => _libraries[s.id] != lib;
     Future<void> part(String name, Future<void> Function() load) async {
@@ -2030,7 +2038,13 @@ class AppState extends ChangeNotifier {
           _syncLibraryPlaylists(s.id, lib.playlists);
         }
       }),
-      if (whole)
+      if (s.can(Op.followedArtists))
+        part('artists', () async {
+          artists = await pages<m.Artist>((offset) async {
+            return s.followedArtists(offset: offset);
+          }, (_) {});
+        })
+      else if (whole)
         part('artists', () async {
           artists = await pages<m.Artist>((offset) async {
             final r = await s.library(m.SearchKind.artists, offset: offset);
@@ -2039,7 +2053,11 @@ class AppState extends ChangeNotifier {
         }),
     ]);
     if (stale()) return;
-    lib.artists = _libraryArtists(s.id, lib, artists);
+    // followedArtists 时只列关注的艺人：空名单就空（不回落派生），老插件不变。
+    lib.artists =
+        s.can(Op.followedArtists) && artists.isEmpty
+            ? const []
+            : _libraryArtists(s.id, lib, artists);
     notifyListeners();
   }
 
@@ -2052,9 +2070,25 @@ class AppState extends ChangeNotifier {
     bool Function() stale,
   ) async {
     List<m.Artist> artists = const [];
+    // 源支持 followedArtists 时艺人页只列关注的艺人（空就空，不从歌曲/专辑派生）；
+    // 老插件继续走后面的 Op.library 目录派生，艺人页和关注按钮都不丢。
+    final useFollowed = s.can(Op.followedArtists);
     void artistsChanged() {
-      lib.artists = _libraryArtists(s.id, lib, artists);
+      lib.artists =
+          useFollowed && artists.isEmpty
+              ? const []
+              : _libraryArtists(s.id, lib, artists);
     }
+
+    m.Artist followed(m.Artist a) => a.following
+        ? a
+        : m.Artist(
+            id: a.id,
+            name: a.name,
+            imageUrl: a.imageUrl,
+            images: a.images,
+            following: true,
+          );
 
     List<T> each<T>(List<Object?> raw, T Function(m.Json j) f) =>
         List.unmodifiable([
@@ -2069,11 +2103,12 @@ class AppState extends ChangeNotifier {
       String op, {
       Map<String, Object?> params = const {},
       String? field,
+      String? cacheName,
       bool paged = true,
       required T Function(m.Json j) parse,
       required void Function(List<T> items) show,
     }) async {
-      final key = '${cacheSpace(s.id)}/library/$name';
+      final key = '${cacheSpace(s.id)}/library/${cacheName ?? name}';
       final had = (await cache.read(key, Policies.mine))?.data;
       if (stale()) return;
       lib.errors.remove(name);
@@ -2102,16 +2137,20 @@ class AppState extends ChangeNotifier {
             if (paged) 'offset': all.length,
           });
           if (stale()) return;
-          final items =
-              (field == null ? v : (v as Map?)?[field]) as List? ?? const [];
+          // 返回可以是裸数组，也可以是 {field: [...], more} 的对象（followedArtists 两种都支持）。
+          final (List items, bool more) = switch (v) {
+            List() => (v, paged && v.isNotEmpty),
+            Map() when field != null => (
+              (v[field] as List?) ?? const [],
+              paged && v['more'] == true,
+            ),
+            _ => (const <Object?>[], false),
+          };
           all.addAll(items);
           publisher.addAll([
             for (final x in items)
               if (x is Map) parse(x.cast<String, Object?>()),
           ]);
-          final more =
-              paged &&
-              (field == null ? items.isNotEmpty : (v as Map)['more'] == true);
           if (!more || items.isEmpty) break;
         }
         if (!stale()) {
@@ -2169,7 +2208,17 @@ class AppState extends ChangeNotifier {
             _syncLibraryPlaylists(s.id, items);
           },
         ),
-      if (whole)
+      if (useFollowed)
+        snap(
+          'artists',
+          Op.followedArtists,
+          params: const {'limit': 50},
+          field: 'artists',
+          cacheName: 'followedArtists',
+          parse: (j) => followed(m.Artist.fromJson(j)),
+          show: (items) => artists = items,
+        )
+      else if (whole)
         snap(
           'artists',
           Op.library,

@@ -661,10 +661,12 @@ class _SearchResultsState extends State<SearchResults> {
   // ── 歌手 ──
 
   Future<void> _toggleFollow(Source s, m.Artist a) async {
+    final app = context.appRead;
     final on = _follow[a.id] ?? a.following;
     setState(() => _follow[a.id] = !on);
     try {
       await s.followArtist(a.id, !on);
+      await app.artistFollowChanged(s.id);
     } catch (e) {
       if (mounted) setState(() => _follow[a.id] = on);
       showToast(errorText(e));

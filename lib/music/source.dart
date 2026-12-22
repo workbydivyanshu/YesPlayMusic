@@ -55,6 +55,10 @@ abstract final class Op {
   static const liked = 'liked', isLiked = 'isLiked', like = 'like';
   static const album = 'album', artist = 'artist';
   static const saveAlbum = 'saveAlbum', followArtist = 'followArtist';
+
+  /// 用户关注的艺人列表（不是源的全部艺人目录）。支持时音乐库「艺人」页
+  /// 只列这些；不支持的老插件继续走 [Op.library] 的 artists。
+  static const followedArtists = 'followedArtists';
   static const savedAlbums = 'savedAlbums';
   static const playlists = 'playlists', playlist = 'playlist';
   static const savePlaylist = 'savePlaylist';
@@ -165,6 +169,13 @@ abstract class Source {
   Future<ArtistPage> artist(String id) async => _no(Op.artist);
   Future<void> saveAlbum(String id, bool on) async => _no(Op.saveAlbum);
   Future<void> followArtist(String id, bool on) async => _no(Op.followArtist);
+
+  /// 从 [offset] 起的一页关注艺人，返回（列表，是否还有下一页）。
+  /// 返回的艺人 [Artist.following] 应为 true（由源实现保证或解析时标记）。
+  Future<(List<Artist>, bool)> followedArtists({
+    int offset = 0,
+    int limit = 50,
+  }) async => _no(Op.followedArtists);
   Future<List<Album>> savedAlbums({int offset = 0}) async =>
       _no(Op.savedAlbums);
 
