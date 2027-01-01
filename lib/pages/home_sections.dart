@@ -1443,7 +1443,7 @@ class _SongCell extends StatelessWidget {
     final current = app.track.key == t.key;
     final liked = app.liked.contains(t.key);
     return Tap(
-      onDoubleTap: off ? null : onPlay,
+      onTap: off ? null : onPlay,
       onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
       builder: (_, h, _) => Opacity(
         opacity: off ? 0.4 : 1,

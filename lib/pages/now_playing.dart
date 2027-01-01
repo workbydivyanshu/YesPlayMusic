@@ -2599,7 +2599,7 @@ class _NpRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = track;
     return Tap(
-      onDoubleTap: onTap,
+      onTap: onTap,
       onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
       builder: (_, h, _) => AnimatedContainer(
         duration: fast,

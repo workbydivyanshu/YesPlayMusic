@@ -411,7 +411,7 @@ class _AlbumTrackRow extends StatelessWidget {
     void play() =>
         current ? app.togglePlay() : app.playAlbum(album.id, start: i);
     return Tap(
-      onDoubleTap: play,
+      onTap: play,
       onMenu: (p) => showMenu(context, p, trackMenu(context, track)),
       builder: (_, h, _) => AnimatedContainer(
         duration: fast,

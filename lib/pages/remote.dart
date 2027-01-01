@@ -256,10 +256,10 @@ class TrackList extends StatelessWidget {
   final List<Track> tracks;
   final bool numbered;
 
-  /// 双击放了某首歌之后（搜索页用来记下点开过的结果）。
+  /// 点行放了某首歌之后（搜索页用来记下点开过的结果）。
   final void Function(Track)? onPlay;
 
-  /// 双击放歌时的 [AppState.queueName] / [AppState.queueFrom]。
+  /// 点行放歌时的 [AppState.queueName] / [AppState.queueFrom]。
   final String name, from;
 
   @override
@@ -330,7 +330,7 @@ class _TrackRow extends StatelessWidget {
     }
 
     return Tap(
-      onDoubleTap: off ? null : play,
+      onTap: off ? null : play,
       onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
       builder: (_, h, _) => AnimatedContainer(
         duration: fast,

@@ -1736,8 +1736,6 @@ class _SongsBodyState extends State<_SongsBody> {
   final _selection = <int>{};
   int? _cursor;
   int? _anchor;
-  int? _lastTapIndex;
-  DateTime? _lastTapAt;
   List<Track>? _selectionTracks;
   String? _selectionSource;
   List<Track> _visibleTracks = const [];
@@ -1949,7 +1947,6 @@ class _SongsBodyState extends State<_SongsBody> {
     _selection.clear();
     _cursor = null;
     _anchor = null;
-    _lastTapIndex = null;
   }
 
   List<Track> _selectedPlayable(List<Track> tracks) => [
@@ -1964,34 +1961,19 @@ class _SongsBodyState extends State<_SongsBody> {
     final toggle = Platform.isMacOS
         ? keys.isMetaPressed
         : keys.isControlPressed;
-    final range = keys.isShiftPressed;
-    final now = DateTime.now();
+    final range = keys.isShiftPressed && _selection.isNotEmpty;
     widget.listFocus.requestFocus();
-    final last = _lastTapAt;
-    if (!toggle &&
-        !range &&
-        _lastTapIndex == index &&
-        _selection.contains(index) &&
-        last != null &&
-        now.difference(last) <= const Duration(milliseconds: 350)) {
-      _lastTapIndex = null;
-      if (!(track.ref?.unavailable ?? false)) {
-        if (app.track.key == track.key) {
-          app.togglePlay();
-        } else {
-          onPlay();
-        }
-      }
-      return;
-    }
-    setState(() {
-      if (toggle) {
+    if (toggle) {
+      setState(() {
         if (!_selection.add(index)) _selection.remove(index);
         _cursor = index;
         _anchor = index;
-        _lastTapIndex = null;
-      } else if (range) {
-        final a = _anchor ?? index;
+      });
+      return;
+    }
+    if (range) {
+      final a = _anchor ?? index;
+      setState(() {
         _anchor = a;
         _selection
           ..clear()
@@ -1999,17 +1981,23 @@ class _SongsBodyState extends State<_SongsBody> {
             for (var i = math.min(a, index); i <= math.max(a, index); i++) i,
           ]);
         _cursor = index;
-        _lastTapIndex = null;
-      } else {
-        _selection
-          ..clear()
-          ..add(index);
-        _cursor = index;
-        _anchor = index;
-        _lastTapIndex = index;
-        _lastTapAt = now;
-      }
+      });
+      return;
+    }
+    if (track.ref?.unavailable ?? false) {
+      setState(() => _cursor = index);
+      return;
+    }
+    setState(() {
+      _selection.clear();
+      _cursor = index;
+      _anchor = index;
     });
+    if (app.track.key == track.key) {
+      app.togglePlay();
+    } else {
+      onPlay();
+    }
   }
 
   void _scrollCursorIntoView(int songIndex) {
@@ -2060,7 +2048,6 @@ class _SongsBodyState extends State<_SongsBody> {
         setState(() {
           _selection.clear();
           _anchor = null;
-          _lastTapIndex = null;
         });
         return KeyEventResult.handled;
       }
@@ -2368,7 +2355,6 @@ class _SongsBodyState extends State<_SongsBody> {
                               setState(() {
                                 _selection.clear();
                                 _anchor = null;
-                                _lastTapIndex = null;
                               });
                             },
                           ),
@@ -2388,7 +2374,6 @@ class _SongsBodyState extends State<_SongsBody> {
                             onTap: () => setState(() {
                               _selection.clear();
                               _anchor = null;
-                              _lastTapIndex = null;
                             }),
                           ),
                           const Spacer(),

@@ -377,7 +377,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('playlist does not expose multi-select or batch actions', (
+  testWidgets('playlist row tap plays without exposing multi-select UI', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1440, 900);
@@ -386,6 +386,7 @@ void main() {
 
     final app = AppState();
     addTearDown(app.dispose);
+    app.clearQueue();
     final src = _ManageSource();
     app.sources.add(src);
     final tracks = [_track('t1', 'Alpha'), _track('t2', 'Beta')];
@@ -402,13 +403,27 @@ void main() {
       find.byWidgetPredicate((w) => w is IconBtn && w.tip == '加入播放队列'),
       findsNothing,
     );
+    expect(app.queue, isEmpty);
 
-    final queueLength = app.queue.length;
-    await tester.tap(find.text('Alpha').first);
+    // Plain click plays the playlist from the tapped row's index.
+    await tester.tap(find.text('Beta').first);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(app.queue.length, queueLength);
+    expect([for (final x in app.queue) x.key], ['manage:t1', 'manage:t2']);
+    expect(app.index, 1);
+    expect(find.byWidgetPredicate(selectionButton), findsNothing);
     expect(find.textContaining('已选'), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is IconBtn && w.tip == '加入播放队列'),
+      findsNothing,
+    );
     expect(src.removed, isEmpty);
+
+    // Tapping the drag grip does not play.
+    app.clearQueue();
+    await tester.pump();
+    await tester.tap(find.byType(ReorderableDragStartListener).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(app.queue, isEmpty);
     expect(tester.takeException(), isNull);
   });
 

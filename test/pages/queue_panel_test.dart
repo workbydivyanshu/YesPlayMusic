@@ -172,7 +172,12 @@ void main() {
       ['local:1', 'local:2', 'local:3', 'local:4'],
     );
 
-    // Play-at index stays allowed while locked.
+    // Play-at index stays allowed while locked: single click on a queue row.
+    await t.tap(find.text('Song 3'));
+    await _frames(t);
+    expect(app.queueLocked, isTrue);
+    expect(app.index, 2);
+
     await t.tap(find.byKey(const ValueKey('queue-lock')));
     await _frames(t);
     expect(app.queueLocked, isFalse);
@@ -181,7 +186,7 @@ void main() {
     await t.pump(const Duration(seconds: 2)); // expire toast timers
   });
 
-  testWidgets('double-click play is blocked while the queue is locked', (
+  testWidgets('single-click play is blocked while the queue is locked', (
     t,
   ) async {
     t.view.physicalSize = const Size(1440, 900);
@@ -206,8 +211,6 @@ void main() {
     );
     await _frames(t);
     final center = t.getCenter(find.text('Alpha'));
-    await t.tapAt(center);
-    await t.pump(const Duration(milliseconds: 100));
     await t.tapAt(center);
     await _frames(t);
 

@@ -671,7 +671,7 @@ class _HotRow extends StatelessWidget {
           maxWidth: box.maxWidth + 24,
           minWidth: box.maxWidth + 24,
           child: Tap(
-            onDoubleTap: play,
+            onTap: play,
             onMenu: (p) => showMenu(context, p, trackMenu(context, track)),
             builder: (_, h, _) => AnimatedContainer(
               duration: fast,

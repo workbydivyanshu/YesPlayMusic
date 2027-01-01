@@ -456,6 +456,25 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  for (final (label, route) in [
+    ('album', '/album/@demo/al1'),
+    ('artist', '/artist/@demo/a1'),
+    ('home', '/home'),
+  ]) {
+    testWidgets('$label track row plays on a single click', (t) async {
+      final app = await boot(t);
+      app.open(route);
+      await _frames(t);
+      expect(app.queue, isEmpty);
+
+      await t.tap(find.text('测试歌曲 0').first);
+      await _frames(t);
+      expect(app.queue, isNotEmpty);
+      expect(app.queue.first.ref!.id, 't0');
+      expect(app.index, 0);
+    });
+  }
+
   for (final e in pages.entries) {
     testWidgets('有数据：${e.key}', (t) async {
       final app = await boot(t);

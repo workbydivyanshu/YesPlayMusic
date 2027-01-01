@@ -7,6 +7,7 @@ import 'package:yesplaymusic/music/local/local_source.dart';
 import 'package:yesplaymusic/music/models.dart' as m;
 import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/pages/common.dart' show LineTabs;
+import 'package:yesplaymusic/pages/remote.dart' show resetSearchQueryMemory;
 import 'package:yesplaymusic/pages/search_results.dart';
 import 'package:yesplaymusic/state.dart';
 import 'package:yesplaymusic/theme.dart';
@@ -96,7 +97,10 @@ Future<void> _frames(WidgetTester t) async {
 
 void main() {
   setUpAll(prepareEnv);
-  setUp(resetSearchTab);
+  setUp(() {
+    resetSearchTab();
+    resetSearchQueryMemory();
+  });
 
   group('Source.searchKinds', () {
     test('LocalSource supports tracks, albums and artists only', () {
@@ -167,6 +171,24 @@ void main() {
       await t.testTextInput.receiveAction(TextInputAction.done);
       await _frames(t);
     }
+
+    testWidgets('tapping a song result plays from that index', (t) async {
+      final source = _SearchSource(
+        id: 'tappable',
+        ops: const {Op.search, Op.stream},
+        trackCount: 2,
+      );
+      final app = await boot(t, [source]);
+      await searchFor(t, app, 'tap');
+      expect(app.queue, isEmpty);
+      expect(find.text('Song 1 (tappable)'), findsOneWidget);
+
+      await t.tap(find.text('Song 1 (tappable)'));
+      await _frames(t);
+      expect([for (final x in app.queue) x.ref!.id], ['t-0', 't-1']);
+      expect(app.index, 1);
+      expect(app.queueFrom, '');
+    });
 
     testWidgets('hides unsupported playlist tab and skips querying it', (
       t,

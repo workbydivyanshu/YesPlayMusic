@@ -167,9 +167,7 @@ void main() {
     expect(app.queue.map((x) => x.title), ['First Track', 'Second Track']);
     app.clearQueue();
 
-    // Play from a row (double-tap) queues from that track's index.
-    await t.tap(find.text('Second Track'));
-    await t.pump(const Duration(milliseconds: 60));
+    // Play from a row (single tap) queues from that track's index.
     await t.tap(find.text('Second Track'));
     await _frames(t);
     expect(app.queueFrom, 'playlist:local/${pl.id}');

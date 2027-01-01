@@ -840,7 +840,7 @@ class _SongRow extends StatelessWidget {
     }
 
     return Tap(
-      onDoubleTap: play,
+      onTap: play,
       onMenu: (p) => showMenu(context, p, trackMenu(context, t)),
       builder: (_, h, _) => AnimatedContainer(
         duration: const Duration(milliseconds: 100),

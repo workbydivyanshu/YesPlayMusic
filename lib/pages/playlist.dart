@@ -53,7 +53,7 @@ class PlaylistData {
   /// 源报的歌曲数；0 时按 [rows] 数。
   final int count;
 
-  /// 双击放歌时的 [AppState.queueFrom]。
+  /// 点行放歌时的 [AppState.queueFrom]。
   final String from;
   final List<(String, String)> tags;
 
@@ -483,7 +483,10 @@ class _PlaylistPageState extends State<PlaylistPage> {
               ? ReorderableDragStartListener(
                   index: i,
                   enabled: !_moving,
-                  child: const _DragGrip(),
+                  child: Tap(
+                    onTap: () {},
+                    builder: (_, _, _) => const _DragGrip(),
+                  ),
                 )
               : null,
         ),
@@ -974,7 +977,7 @@ class _PlRowView extends StatelessWidget {
     final liked = app.liked.contains(track.key);
     void play() => current ? app.togglePlay() : onPlay();
     return Tap(
-      onDoubleTap: off ? null : play,
+      onTap: off ? null : play,
       onMenu: (p) => showMenu(
         context,
         p,

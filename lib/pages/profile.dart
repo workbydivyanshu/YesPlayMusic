@@ -409,7 +409,7 @@ class _TopSongs extends StatelessWidget {
                             name: profile.topTitle,
                           );
                     return Tap(
-                      onDoubleTap: off ? null : play,
+                      onTap: off ? null : play,
                       onMenu: (p) =>
                           showMenu(context, p, trackMenu(context, t)),
                       builder: (_, h, _) => AnimatedContainer(

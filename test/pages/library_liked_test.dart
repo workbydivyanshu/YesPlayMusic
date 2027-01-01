@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -197,6 +198,7 @@ void main() {
     final a = _t('Alpha One'), b = _t('Beta Two');
     app.library.tracks = [a, b];
     app.liked.addAll([a.key, b.key]);
+    app.clearQueue();
     app.open('/library/liked');
 
     await t.pumpWidget(
@@ -211,9 +213,24 @@ void main() {
 
     await t.enterText(find.byType(EditableText), '');
     await _frames(t);
-    // Single tap selects a row and reveals the bulk bar (same songs machinery).
+    // Single tap plays from that row and does not reveal the bulk bar.
     await t.tap(find.text('Alpha One'));
     await _frames(t);
+    expect(app.queue.map((x) => x.title), ['Alpha One', 'Beta Two']);
+    expect(app.index, 0);
+    expect(find.byKey(const ValueKey('songs-bulk-bar')), findsNothing);
+
+    // Ctrl/meta tap selects the row and reveals the bulk bar without playing.
+    app.clearQueue();
+    await _frames(t);
+    final toggleKey = Platform.isMacOS
+        ? LogicalKeyboardKey.metaLeft
+        : LogicalKeyboardKey.controlLeft;
+    await t.sendKeyDownEvent(toggleKey);
+    await t.tap(find.text('Alpha One'));
+    await t.sendKeyUpEvent(toggleKey);
+    await _frames(t);
+    expect(app.queue, isEmpty);
     expect(find.byKey(const ValueKey('songs-bulk-bar')), findsOneWidget);
   });
 
