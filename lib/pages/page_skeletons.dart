@@ -34,22 +34,37 @@ class _Shine extends StatefulWidget {
 }
 
 class _ShineState extends State<_Shine> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  )..repeat();
+  AnimationController? _c;
+
+  bool get _reduced => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_reduced) {
+      _c?.dispose();
+      _c = null;
+    } else {
+      _c ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 1400),
+      )..repeat();
+    }
+  }
 
   @override
   void dispose() {
-    _c.dispose();
+    _c?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final c = _c;
+    if (_reduced || c == null) return widget.child;
     final shine = P.dark ? wa(0.035) : const Color(0x80FFFFFF);
     return AnimatedBuilder(
-      animation: _c,
+      animation: c,
       builder: (_, child) => ShaderMask(
         blendMode: BlendMode.srcATop,
         shaderCallback: (r) => LinearGradient(
@@ -59,7 +74,7 @@ class _ShineState extends State<_Shine> with SingleTickerProviderStateMixin {
             shine.withValues(alpha: 0),
           ],
           stops: const [0.4, 0.5, 0.6],
-          transform: _Slide(Curves.easeInOut.transform(_c.value) * 1.4 - 0.7),
+          transform: _Slide(Curves.easeInOut.transform(c.value) * 1.4 - 0.7),
         ).createShader(r),
         child: child,
       ),
@@ -294,6 +309,55 @@ class PlaylistSkeleton extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+// ───── 歌曲 ─────
+
+/// Songs tab loading skeleton: 52px rows, count from the available height.
+class SongsSkeleton extends StatelessWidget {
+  const SongsSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final count = ((box.maxHeight - 40 - 28) / 52).floor().clamp(1, 60);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(32, 28, 94, 0),
+          child: _Shine(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < count; i++)
+                  SizedBox(
+                    height: 52,
+                    child: Row(
+                      children: [
+                        _text(14, 12),
+                        const SizedBox(width: 22),
+                        _box(w: 40, h: 40, r: 8),
+                        const SizedBox(width: 12),
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _text(_widths[i % _widths.length], 14),
+                            const SizedBox(height: 6),
+                            _text(_widths[(i + 3) % _widths.length] * 0.55, 12),
+                          ],
+                        ),
+                        const Spacer(),
+                        _text(36, 12),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

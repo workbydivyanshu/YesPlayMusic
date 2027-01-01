@@ -13,6 +13,7 @@ import 'package:yesplaymusic/music/player.dart';
 import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/pages/common.dart';
 import 'package:yesplaymusic/pages/library.dart';
+import 'package:yesplaymusic/pages/page_skeletons.dart';
 import 'package:yesplaymusic/shortcuts.dart';
 import 'package:yesplaymusic/state.dart';
 import 'package:yesplaymusic/theme.dart';
@@ -1637,5 +1638,102 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  });
+  group('songs loading skeleton', () {
+    testWidgets('SongsSkeleton row count follows the pinned formula', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 6000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Future<int> rowsFor(double height, {bool reduced = true}) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: reduced),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: 900,
+                  height: height,
+                  child: const SongsSkeleton(),
+                ),
+              ),
+            ),
+          ),
+        );
+        if (reduced) {
+          await tester.pumpAndSettle();
+        } else {
+          await tester.pump();
+        }
+        return find
+            .byWidgetPredicate((w) => w is SizedBox && w.height == 52)
+            .evaluate()
+            .length;
+      }
+
+      const h = 500.0;
+      final expected = ((h - 40 - 28) / 52).floor().clamp(1, 60);
+      expect(expected, 8);
+      expect(await rowsFor(h), expected);
+      expect(await rowsFor(100, reduced: false), 1);
+      expect(await rowsFor(5000), 60);
+    });
+
+    testWidgets(
+      'songs page shows skeleton while loading and hides once tracks land',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final app = _LibraryApp();
+        addTearDown(app.dispose);
+        app.library.loading.add('tracks');
+        await tester.pumpWidget(
+          appFor(
+            app,
+            locale: const Locale('en'),
+            child: const LibraryPage(tab: 'songs'),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.byType(SongsSkeleton), findsOneWidget);
+        expect(tester.widget<PlayPill>(find.byType(PlayPill)).enabled, isFalse);
+        expect(tester.widget<SoftPill>(find.byType(SoftPill)).enabled, isFalse);
+        expect(find.text('Loading…'), findsOneWidget);
+        expect(find.text('Artist A-Z'), findsOneWidget);
+        final listHeight = tester.getSize(find.byType(SongsSkeleton)).height;
+        final expected = ((listHeight - 40 - 28) / 52).floor().clamp(1, 60);
+        expect(
+          find.byWidgetPredicate((w) => w is SizedBox && w.height == 52),
+          findsNWidgets(expected),
+        );
+
+        app.update(() => app.library.tracks = [_sourceTrack('alpha')]);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(SongsSkeleton), findsNothing);
+        expect(find.text('Song alpha'), findsOneWidget);
+      },
+    );
+
+    testWidgets('reduced motion renders static skeleton and settles', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: SizedBox(width: 900, height: 500, child: SongsSkeleton()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SongsSkeleton), findsOneWidget);
+    });
   });
 }

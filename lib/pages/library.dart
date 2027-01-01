@@ -19,6 +19,7 @@ import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'common.dart';
+import 'page_skeletons.dart' show SongsSkeleton;
 import 'settings.dart' show openPluginSettings;
 import 'folders.dart' show localMusicFolders, FoldersBody;
 import 'remote.dart' show Notice, errorText;
@@ -2053,11 +2054,64 @@ class _SongsBodyState extends State<_SongsBody> {
     return KeyEventResult.handled;
   }
 
+  List<String> _sortLabels(AppLocalizations l, AppState app) => [
+    l.sortAddedTime,
+    app.songSort == LibrarySongSort.title && app.songSortDescending
+        ? l.sortTitleZA
+        : l.sortTitleAZ,
+    app.songSort == LibrarySongSort.artist && app.songSortDescending
+        ? l.sortArtistZA
+        : l.sortArtistAZ,
+    app.songSort == LibrarySongSort.album && app.songSortDescending
+        ? l.sortAlbumZA
+        : l.sortAlbumAZ,
+    app.songSort == LibrarySongSort.duration && app.songSortDescending
+        ? l.sortDurationDesc
+        : l.sortDurationAsc,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     final l = context.l10n;
     final lib = app.library!;
+    if (lib.tracks.isEmpty &&
+        lib.loading.contains('tracks') &&
+        !lib.errors.containsKey('tracks')) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(40, 8, 40, 0),
+            child: SizedBox(
+              height: 40,
+              child: Row(
+                children: [
+                  PlayPill(height: 40, enabled: false, onTap: () {}),
+                  const SizedBox(width: 8),
+                  SoftPill(
+                    label: l.actionShuffle,
+                    icon: 'shuffle',
+                    enabled: false,
+                    onTap: () {},
+                  ),
+                  const Spacer(),
+                  TextTabs(
+                    labels: _sortLabels(l, app),
+                    selected: app.songSort.index,
+                    onChanged: (i) =>
+                        app.selectSongSort(LibrarySongSort.values[i]),
+                  ),
+                  const SizedBox(width: 16),
+                  tx(l.stateLoading, 13, w: w600, c: P.faint),
+                ],
+              ),
+            ),
+          ),
+          const Expanded(child: SongsSkeleton()),
+        ],
+      );
+    }
     final empty = _emptyState(
       context,
       app,
