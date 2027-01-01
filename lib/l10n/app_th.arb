@@ -31,6 +31,8 @@
   "actionCancel": "ยกเลิก",
   "actionConfirm": "ตกลง",
   "actionClear": "ล้าง",
+  "actionPlaySelected": "เล่นรายการที่เลือก",
+  "selectedCount": "เลือก {count} รายการ",
   "actionClearShort": "ล้าง",
   "actionRetry": "ลองใหม่",
   "actionOpen": "เปิด",

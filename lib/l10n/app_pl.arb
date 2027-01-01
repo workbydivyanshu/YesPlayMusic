@@ -31,6 +31,8 @@
   "actionCancel": "Anuluj",
   "actionConfirm": "OK",
   "actionClear": "Wyczyść",
+  "actionPlaySelected": "Odtwórz zaznaczone",
+  "selectedCount": "Wybrano: {count}",
   "actionClearShort": "Wyczyść",
   "actionRetry": "Ponów",
   "actionOpen": "Otwórz",

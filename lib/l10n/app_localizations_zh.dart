@@ -103,6 +103,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get actionClear => '清除';
 
   @override
+  String get actionPlaySelected => '播放所选';
+
+  @override
+  String selectedCount(int count) {
+    return '已选 $count 首';
+  }
+
+  @override
   String get actionClearShort => '清空';
 
   @override
@@ -2379,6 +2387,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get actionClear => '清除';
+
+  @override
+  String get actionPlaySelected => '播放所選';
+
+  @override
+  String selectedCount(int count) {
+    return '已選 $count 首';
+  }
 
   @override
   String get actionClearShort => '清空';

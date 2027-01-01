@@ -32,6 +32,8 @@
   "actionCancel": "Отмена",
   "actionConfirm": "ОК",
   "actionClear": "Очистить",
+  "actionPlaySelected": "Воспроизвести выбранное",
+  "selectedCount": "Выбрано: {count}",
   "actionClearShort": "Очистить",
   "actionRetry": "Повторить",
   "actionOpen": "Открыть",

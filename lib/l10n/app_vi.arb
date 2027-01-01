@@ -31,6 +31,8 @@
   "actionCancel": "Hủy",
   "actionConfirm": "OK",
   "actionClear": "Xóa",
+  "actionPlaySelected": "Phát mục đã chọn",
+  "selectedCount": "Đã chọn {count}",
   "actionClearShort": "Xóa",
   "actionRetry": "Thử lại",
   "actionOpen": "Mở",

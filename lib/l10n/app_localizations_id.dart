@@ -103,6 +103,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get actionClear => 'Bersihkan';
 
   @override
+  String get actionPlaySelected => 'Putar pilihan';
+
+  @override
+  String selectedCount(int count) {
+    return '$count dipilih';
+  }
+
+  @override
   String get actionClearShort => 'Bersihkan';
 
   @override

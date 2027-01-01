@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
@@ -1706,6 +1707,13 @@ class _SongsBodyState extends State<_SongsBody> {
   String? _filteredQuery;
   List<Track> _filtered = const [];
   late String _lastQuery;
+  final _selection = <int>{};
+  int? _cursor;
+  int? _anchor;
+  int? _lastTapIndex;
+  DateTime? _lastTapAt;
+  List<Track>? _selectionTracks;
+  String? _selectionSource;
   List<Track>? _rowsInput;
   LibrarySongSort? _rowsSort;
   bool? _rowsDescending;
@@ -1824,6 +1832,7 @@ class _SongsBodyState extends State<_SongsBody> {
     super.initState();
     final app = context.appRead;
     _lastQuery = _normalizedQuery;
+    widget.listFocus.addListener(_onListFocus);
     _scroll = RestoredScrollController(
       store: app.scrollMemory,
       restorationKey: _restorationKey(app),
@@ -1836,11 +1845,92 @@ class _SongsBodyState extends State<_SongsBody> {
     });
   }
 
+  void _onListFocus() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(_SongsBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.listFocus != widget.listFocus) {
+      oldWidget.listFocus.removeListener(_onListFocus);
+      widget.listFocus.addListener(_onListFocus);
+    }
+  }
+
   @override
   void dispose() {
+    widget.listFocus.removeListener(_onListFocus);
     _scroll.dispose();
     _frac.dispose();
     super.dispose();
+  }
+
+  void _clearSelectionState() {
+    _selection.clear();
+    _cursor = null;
+    _anchor = null;
+    _lastTapIndex = null;
+  }
+
+  List<Track> _selectedPlayable(List<Track> tracks) => [
+    for (var i = 0; i < tracks.length; i++)
+      if (_selection.contains(i) && !(tracks[i].ref?.unavailable ?? false))
+        tracks[i],
+  ];
+
+  void _handleRowTap(int index, Track track, VoidCallback onPlay) {
+    final app = context.appRead;
+    final keys = HardwareKeyboard.instance;
+    final toggle = Platform.isMacOS
+        ? keys.isMetaPressed
+        : keys.isControlPressed;
+    final range = keys.isShiftPressed;
+    final now = DateTime.now();
+    widget.listFocus.requestFocus();
+    final last = _lastTapAt;
+    if (!toggle &&
+        !range &&
+        _lastTapIndex == index &&
+        _selection.contains(index) &&
+        last != null &&
+        now.difference(last) <= const Duration(milliseconds: 350)) {
+      _lastTapIndex = null;
+      if (!(track.ref?.unavailable ?? false)) {
+        if (app.track.key == track.key) {
+          app.togglePlay();
+        } else {
+          onPlay();
+        }
+      }
+      return;
+    }
+    setState(() {
+      if (toggle) {
+        if (!_selection.add(index)) _selection.remove(index);
+        _cursor = index;
+        _anchor = index;
+        _lastTapIndex = null;
+      } else if (range) {
+        final a = _anchor ?? index;
+        _anchor = a;
+        _selection
+          ..clear()
+          ..addAll([
+            for (var i = math.min(a, index); i <= math.max(a, index); i++) i,
+          ]);
+        _cursor = index;
+        _lastTapIndex = null;
+      } else {
+        _selection
+          ..clear()
+          ..add(index);
+        _cursor = index;
+        _anchor = index;
+        _lastTapIndex = index;
+        _lastTapAt = now;
+      }
+    });
   }
 
   @override
@@ -1861,10 +1951,10 @@ class _SongsBodyState extends State<_SongsBody> {
       restoreToken: '${lib.tracks.length}/${lib.loading.contains('tracks')}',
     );
     final query = _normalizedQuery;
-    if (query != _lastQuery) {
+    final queryChanged = query != _lastQuery;
+    if (queryChanged) {
       _lastQuery = query;
-      // Selection/cursor reset on filter change (handled once selection lands);
-      // clear only jumps when the query becomes/changes to non-empty.
+      // Clear only jumps when the query becomes/changes to non-empty.
       if (query.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted || !_scroll.hasClients) return;
@@ -1877,11 +1967,20 @@ class _SongsBodyState extends State<_SongsBody> {
     final descending = app.songSortDescending;
     final sorted = _sortedFor(lib.tracks, sort, descending);
     final tracks = _filteredFor(sorted, query);
+    final sourceId = app.effectiveSourceId;
+    if (queryChanged ||
+        !identical(tracks, _selectionTracks) ||
+        sourceId != _selectionSource) {
+      _selectionTracks = tracks;
+      _selectionSource = sourceId;
+      _clearSelectionState();
+    }
     final noMatch = hasQuery && tracks.isEmpty;
     final playable = [
       for (final track in tracks)
         if (!(track.ref?.unavailable ?? false)) track,
     ];
+    final selectedPlayable = _selectedPlayable(tracks);
     final rowsData = _songRowsDataFor(
       tracks,
       l,
@@ -1918,55 +2017,123 @@ class _SongsBodyState extends State<_SongsBody> {
           padding: const EdgeInsets.fromLTRB(40, 8, 40, 0),
           child: SizedBox(
             height: 40,
-            child: Row(
-              children: [
-                PlayPill(
-                  height: 40,
-                  enabled: tracks.isNotEmpty,
-                  onTap: () =>
-                      app.playList(playable, from: 'library', shuffled: false),
-                ),
-                const SizedBox(width: 8),
-                SoftPill(
-                  label: l.actionShuffle,
-                  icon: 'shuffle',
-                  enabled: tracks.isNotEmpty,
-                  onTap: () =>
-                      app.playList(playable, from: 'library', shuffled: true),
-                ),
-                const Spacer(),
-                TextTabs(
-                  labels: [
-                    l.sortAddedTime,
-                    app.songSort == LibrarySongSort.title &&
-                            app.songSortDescending
-                        ? l.sortTitleZA
-                        : l.sortTitleAZ,
-                    app.songSort == LibrarySongSort.artist &&
-                            app.songSortDescending
-                        ? l.sortArtistZA
-                        : l.sortArtistAZ,
-                    app.songSort == LibrarySongSort.album &&
-                            app.songSortDescending
-                        ? l.sortAlbumZA
-                        : l.sortAlbumAZ,
-                    app.songSort == LibrarySongSort.duration &&
-                            app.songSortDescending
-                        ? l.sortDurationDesc
-                        : l.sortDurationAsc,
-                  ],
-                  selected: app.songSort.index,
-                  onChanged: (i) =>
-                      app.selectSongSort(LibrarySongSort.values[i]),
-                ),
-                const SizedBox(width: 16),
-                tx(
-                  hasQuery ? l.countTracks(tracks.length) : _hours(seconds, l),
-                  13,
-                  w: w600,
-                  c: P.faint,
-                ),
-              ],
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 120),
+              transitionBuilder: (child, animation) =>
+                  FadeTransition(opacity: animation, child: child),
+              layoutBuilder: (cur, prev) => Stack(
+                alignment: Alignment.centerLeft,
+                children: [...prev, ?cur],
+              ),
+              child: _selection.isEmpty
+                  ? Row(
+                      key: const ValueKey('songs-toolbar'),
+                      children: [
+                        PlayPill(
+                          height: 40,
+                          enabled: tracks.isNotEmpty,
+                          onTap: () => app.playList(
+                            playable,
+                            from: 'library',
+                            shuffled: false,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SoftPill(
+                          label: l.actionShuffle,
+                          icon: 'shuffle',
+                          enabled: tracks.isNotEmpty,
+                          onTap: () => app.playList(
+                            playable,
+                            from: 'library',
+                            shuffled: true,
+                          ),
+                        ),
+                        const Spacer(),
+                        TextTabs(
+                          labels: [
+                            l.sortAddedTime,
+                            app.songSort == LibrarySongSort.title &&
+                                    app.songSortDescending
+                                ? l.sortTitleZA
+                                : l.sortTitleAZ,
+                            app.songSort == LibrarySongSort.artist &&
+                                    app.songSortDescending
+                                ? l.sortArtistZA
+                                : l.sortArtistAZ,
+                            app.songSort == LibrarySongSort.album &&
+                                    app.songSortDescending
+                                ? l.sortAlbumZA
+                                : l.sortAlbumAZ,
+                            app.songSort == LibrarySongSort.duration &&
+                                    app.songSortDescending
+                                ? l.sortDurationDesc
+                                : l.sortDurationAsc,
+                          ],
+                          selected: app.songSort.index,
+                          onChanged: (i) =>
+                              app.selectSongSort(LibrarySongSort.values[i]),
+                        ),
+                        const SizedBox(width: 16),
+                        tx(
+                          hasQuery
+                              ? l.countTracks(tracks.length)
+                              : _hours(seconds, l),
+                          13,
+                          w: w600,
+                          c: P.faint,
+                        ),
+                      ],
+                    )
+                  : Row(
+                      key: const ValueKey('songs-bulk-bar'),
+                      children: [
+                        PlayPill(
+                          label: l.actionPlaySelected,
+                          height: 40,
+                          enabled: selectedPlayable.isNotEmpty,
+                          onTap: () {
+                            if (selectedPlayable.isEmpty) return;
+                            app.playList(
+                              selectedPlayable,
+                              from: 'library',
+                              shuffled: false,
+                            );
+                            setState(() {
+                              _selection.clear();
+                              _anchor = null;
+                              _lastTapIndex = null;
+                            });
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        SoftPill(
+                          label: l.menuAddToQueue,
+                          icon: 'queue',
+                          enabled: selectedPlayable.isNotEmpty,
+                          onTap: () {
+                            if (selectedPlayable.isEmpty) return;
+                            app.addAllToQueue(selectedPlayable);
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        SoftPill(
+                          label: l.actionClear,
+                          onTap: () => setState(() {
+                            _selection.clear();
+                            _anchor = null;
+                            _lastTapIndex = null;
+                          }),
+                        ),
+                        const Spacer(),
+                        tx(
+                          l.selectedCount(_selection.length),
+                          13,
+                          w: w600,
+                          c: P.faint,
+                        ),
+                      ],
+                    ),
             ),
           ),
         ),
@@ -2059,22 +2226,30 @@ class _SongsBodyState extends State<_SongsBody> {
                                   ),
                                 );
                               }
+                              final idx = r.n - 1;
+                              final track = tracks[idx];
+                              void playFrom() {
+                                final start = playable.indexOf(track);
+                                if (start < 0) return;
+                                app.playList(
+                                  playable,
+                                  start: start,
+                                  from: 'library',
+                                );
+                              }
+
                               return FadeIn(
                                 delay: math.min(i, 12) * 25,
                                 child: _SongRowView(
                                   row: r,
-                                  track: tracks[r.n - 1],
-                                  onPlay: () {
-                                    final start = playable.indexOf(
-                                      tracks[r.n - 1],
-                                    );
-                                    if (start < 0) return;
-                                    app.playList(
-                                      playable,
-                                      start: start,
-                                      from: 'library',
-                                    );
-                                  },
+                                  track: track,
+                                  selected: _selection.contains(idx),
+                                  cursor:
+                                      _cursor == idx &&
+                                      widget.listFocus.hasFocus,
+                                  onTap: () =>
+                                      _handleRowTap(idx, track, playFrom),
+                                  onPlay: playFrom,
                                 ),
                               );
                             },
@@ -2232,10 +2407,16 @@ class _SongRowView extends StatelessWidget {
   const _SongRowView({
     required this.row,
     required this.track,
+    required this.selected,
+    required this.cursor,
+    required this.onTap,
     required this.onPlay,
   });
   final SongRow row;
   final Track track;
+  final bool selected;
+  final bool cursor;
+  final VoidCallback onTap;
 
   /// 从这首开始播放（整个列表进队列）。
   final VoidCallback onPlay;
@@ -2250,111 +2431,126 @@ class _SongRowView extends StatelessWidget {
     void play() => playing ? app.togglePlay() : onPlay();
     return Tap(
       key: ValueKey('song-row-${row.n}-${track.key}'),
-      onDoubleTap: off ? null : play,
+      onTap: onTap,
       onMenu: (p) => showMenu(context, p, trackMenu(context, track)),
-      builder: (_, h, _) => AnimatedContainer(
-        duration: fast,
-        height: 52,
-        decoration: squircle(
-          14,
-          color: playing || h ? P.surface : P.surface.withValues(alpha: 0),
-        ),
-        child: Row(
-          children: [
-            RowIndex(
-              n: s.n,
-              hover: h && !off,
-              current: playing,
-              playing: app.playing,
-              width: 48,
-              align: Alignment.center,
-              onTap: off ? null : play,
-            ),
-            Cover(s.cover, w: 40, h: 40, r: 8),
-            const SizedBox(width: 12),
-            SizedBox(
-              width: 456,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  RatedTitle(
-                    s.title,
-                    track.ref?.contentRating ?? s.contentRating,
-                    style: ts(
-                      15,
-                      w: w700,
-                      f: F.semi,
-                      c: playing ? accent : (off ? P.faint : P.ink),
+      builder: (_, h, _) {
+        final Color bg;
+        if (selected && playing) {
+          bg = P.hover;
+        } else if (selected) {
+          bg = P.raised;
+        } else if (playing || h) {
+          bg = P.surface;
+        } else {
+          bg = P.surface.withValues(alpha: 0);
+        }
+        final showMore = h || cursor || selected;
+        return AnimatedContainer(
+          duration: fast,
+          height: 52,
+          decoration: squircle(
+            14,
+            color: bg,
+            side: cursor ? BorderSide(color: accent, width: 1) : null,
+          ),
+          child: Row(
+            children: [
+              RowIndex(
+                n: s.n,
+                hover: h && !off,
+                current: playing,
+                playing: app.playing,
+                selected: selected,
+                width: 48,
+                align: Alignment.center,
+                onTap: off ? null : play,
+              ),
+              Cover(s.cover, w: 40, h: 40, r: 8),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 456,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    RatedTitle(
+                      s.title,
+                      track.ref?.contentRating ?? s.contentRating,
+                      style: ts(
+                        15,
+                        w: w700,
+                        f: F.semi,
+                        c: playing ? accent : (off ? P.faint : P.ink),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  LinkText(
-                    joinLinks([artistLinks(app, track)]),
-                    style: ts(13, w: w500, c: P.muted),
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    LinkText(
+                      joinLinks([artistLinks(app, track)]),
+                      style: ts(13, w: w500, c: P.muted),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            SizedBox(
-              width: 300,
-              child: LinkText(
-                albumLinks(app, track),
-                style: ts(13, w: w500, c: P.muted),
+              SizedBox(
+                width: 300,
+                child: LinkText(
+                  albumLinks(app, track),
+                  style: ts(13, w: w500, c: P.muted),
+                ),
               ),
-            ),
-            Expanded(
-              child: tx(s.added, 13, w: w500, c: P.faint),
-            ),
-            // 和专辑页一样：悬停出现爱心，已喜欢的歌常驻红心
-            AnimatedOpacity(
-              duration: fast,
-              opacity: h || liked ? 1 : 0,
-              child: HeartSmall(
-                liked: liked,
-                onTap: () => app.toggleLike(track),
+              Expanded(
+                child: tx(s.added, 13, w: w500, c: P.faint),
               ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 36,
-              child: tx(
-                s.dur,
-                13,
-                w: w500,
-                c: P.faint,
-                tnum: true,
-                align: TextAlign.right,
-              ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: AnimatedOpacity(
+              // 和专辑页一样：悬停出现爱心，已喜欢的歌常驻红心
+              AnimatedOpacity(
                 duration: fast,
-                opacity: h ? 1 : 0,
-                child: IgnorePointer(
-                  ignoring: !h,
-                  child: Builder(
-                    builder: (ctx) => Tap(
-                      tip: context.l10n.actionMore,
-                      onTap: () => menuBelow(ctx, trackMenu(context, track)),
-                      builder: (_, ih, _) => Center(
-                        child: Ico(
-                          'more',
-                          size: 16,
-                          color: ih ? P.ink : P.muted,
+                opacity: h || liked ? 1 : 0,
+                child: HeartSmall(
+                  liked: liked,
+                  onTap: () => app.toggleLike(track),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 36,
+                child: tx(
+                  s.dur,
+                  13,
+                  w: w500,
+                  c: P.faint,
+                  tnum: true,
+                  align: TextAlign.right,
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: AnimatedOpacity(
+                  duration: fast,
+                  opacity: showMore ? 1 : 0,
+                  child: IgnorePointer(
+                    ignoring: !showMore,
+                    child: Builder(
+                      builder: (ctx) => Tap(
+                        tip: context.l10n.actionMore,
+                        onTap: () => menuBelow(ctx, trackMenu(context, track)),
+                        builder: (_, ih, _) => Center(
+                          child: Ico(
+                            'more',
+                            size: 16,
+                            color: ih ? P.ink : P.muted,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -31,6 +31,8 @@
   "actionCancel": "Annuleren",
   "actionConfirm": "OK",
   "actionClear": "Wissen",
+  "actionPlaySelected": "Selectie afspelen",
+  "selectedCount": "{count} geselecteerd",
   "actionClearShort": "Wissen",
   "actionRetry": "Opnieuw",
   "actionOpen": "Openen",

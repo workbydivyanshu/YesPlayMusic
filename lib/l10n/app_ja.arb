@@ -32,6 +32,8 @@
   "actionCancel": "キャンセル",
   "actionConfirm": "OK",
   "actionClear": "消去",
+  "actionPlaySelected": "選択を再生",
+  "selectedCount": "{count} 件選択",
   "actionClearShort": "消去",
   "actionRetry": "再試行",
   "actionOpen": "開く",

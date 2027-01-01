@@ -104,6 +104,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String get actionClear => 'Wissen';
 
   @override
+  String get actionPlaySelected => 'Selectie afspelen';
+
+  @override
+  String selectedCount(int count) {
+    return '$count geselecteerd';
+  }
+
+  @override
   String get actionClearShort => 'Wissen';
 
   @override

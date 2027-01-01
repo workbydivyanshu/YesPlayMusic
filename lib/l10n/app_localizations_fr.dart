@@ -104,6 +104,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get actionClear => 'Effacer';
 
   @override
+  String get actionPlaySelected => 'Lire la sélection';
+
+  @override
+  String selectedCount(int count) {
+    return '$count sélectionné(s)';
+  }
+
+  @override
   String get actionClearShort => 'Effacer';
 
   @override

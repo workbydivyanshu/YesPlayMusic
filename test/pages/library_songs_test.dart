@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
 import 'package:yesplaymusic/l10n/l10n.dart';
 import 'package:yesplaymusic/music/models.dart' as m;
+import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/pages/common.dart';
 import 'package:yesplaymusic/pages/library.dart';
 import 'package:yesplaymusic/state.dart';
@@ -24,6 +27,17 @@ class _SourceSwitchApp extends _LibraryApp {
 
   @override
   String get effectiveSourceId => current;
+}
+
+class _LinkSource extends Source {
+  @override
+  final info = const m.SourceInfo(id: 'test', name: 'Test');
+
+  @override
+  final Set<String> ops = {Op.artist, Op.album, Op.like};
+
+  @override
+  Future<void> like(String id, bool on) async {}
 }
 
 class _TrackedSong extends Track {
@@ -232,7 +246,7 @@ void main() {
       final unavailableRow = tester.widget<Tap>(
         find.ancestor(of: unavailableTitle, matching: find.byType(Tap)).last,
       );
-      expect(unavailableRow.onDoubleTap, isNull);
+      expect(unavailableRow.onTap, isNotNull);
 
       tester.widget<PlayPill>(find.byType(PlayPill)).onTap!();
       expect([for (final t in app.queue) t.ref!.id], ['first', 'second']);
@@ -245,13 +259,34 @@ void main() {
       ], unorderedEquals(['first', 'second']));
       app.clearQueue();
 
+      // Manual double-click on an unavailable row selects it but never plays.
+      final unavailableCenter = tester.getCenter(unavailableTitle);
+      await tester.tapAt(unavailableCenter);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tapAt(unavailableCenter);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(app.queue, isEmpty);
+      expect(app.playing, isFalse);
+      final l = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(l.selectedCount(1)), findsOneWidget);
+      tester
+          .widget<SoftPill>(
+            find.byWidgetPredicate(
+              (w) => w is SoftPill && w.label == l.actionClear,
+            ),
+          )
+          .onTap!();
+      await tester.pumpAndSettle();
+
+      // Manual double-click on a playable row plays from that row's index.
       final secondTitle = find.byWidgetPredicate(
         (w) => w is Text && w.data == second.title,
       );
-      final secondRow = tester.widget<Tap>(
-        find.ancestor(of: secondTitle, matching: find.byType(Tap)).last,
-      );
-      secondRow.onDoubleTap!();
+      final secondCenter = tester.getCenter(secondTitle);
+      await tester.tapAt(secondCenter);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tapAt(secondCenter);
+      await tester.pump(const Duration(milliseconds: 100));
       expect([for (final t in app.queue) t.ref!.id], ['first', 'second']);
       expect(app.index, 1);
     },
@@ -1002,6 +1037,293 @@ void main() {
       expect(app.liked.contains(track.key), isTrue);
       expect(find.text('Copy Title'), findsNothing);
       expect(menuOwner.value, isNull);
+    });
+  });
+
+  group('song selection and bulk actions', () {
+    Finder rowFinder(Track t, int n) =>
+        find.byKey(ValueKey('song-row-$n-${t.key}'));
+    Finder rowTitle(Track t, int n) => find.descendant(
+      of: rowFinder(t, n),
+      matching: find.byWidgetPredicate((w) => w is Text && w.data == t.title),
+    );
+    Finder checkIcons() =>
+        find.byWidgetPredicate((w) => w is Ico && w.name == 'check');
+    String label(String Function(AppLocalizations l) pick) =>
+        pick(lookupAppLocalizations(const Locale('en')));
+
+    Future<void> tapTitle(
+      WidgetTester tester,
+      Track t,
+      int n, {
+      LogicalKeyboardKey? modifier,
+      LogicalKeyboardKey? shift,
+    }) async {
+      if (modifier != null) await tester.sendKeyDownEvent(modifier);
+      if (shift != null) await tester.sendKeyDownEvent(shift);
+      await tester.tapAt(tester.getCenter(rowTitle(t, n)));
+      if (shift != null) await tester.sendKeyUpEvent(shift);
+      if (modifier != null) await tester.sendKeyUpEvent(modifier);
+      await tester.pumpAndSettle();
+    }
+
+    final toggleKey = Platform.isMacOS
+        ? LogicalKeyboardKey.metaLeft
+        : LogicalKeyboardKey.controlLeft;
+
+    testWidgets(
+      'plain, toggle and shift range selection includes unavailable',
+      (tester) async {
+        final app = _LibraryApp();
+        addTearDown(app.dispose);
+        final alpha = _sourceTrack('alpha');
+        final bad = _sourceTrack('bad', unavailable: true);
+        final gamma = _sourceTrack('gamma');
+        final delta = _sourceTrack('delta');
+        app.library.tracks = [alpha, bad, gamma, delta];
+        await pumpSongs(tester, app);
+
+        await tapTitle(tester, alpha, 1);
+        expect(checkIcons(), findsOneWidget);
+        expect(find.text(label((l) => l.selectedCount(1))), findsOneWidget);
+
+        await tapTitle(tester, bad, 2, modifier: toggleKey);
+        expect(checkIcons(), findsNWidgets(2));
+        expect(find.text(label((l) => l.selectedCount(2))), findsOneWidget);
+
+        await tapTitle(tester, bad, 2, modifier: toggleKey);
+        expect(checkIcons(), findsOneWidget);
+
+        await tapTitle(tester, delta, 4, modifier: toggleKey);
+        expect(checkIcons(), findsNWidgets(2));
+
+        await tapTitle(tester, alpha, 1);
+        expect(checkIcons(), findsOneWidget);
+
+        await tapTitle(tester, gamma, 3, shift: LogicalKeyboardKey.shiftLeft);
+        expect(checkIcons(), findsNWidgets(3));
+        expect(find.text(label((l) => l.selectedCount(3))), findsOneWidget);
+
+        await tapTitle(tester, delta, 4, shift: LogicalKeyboardKey.shiftLeft);
+        expect(checkIcons(), findsNWidgets(4));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('duplicate keys are selected and played distinctly', (
+      tester,
+    ) async {
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      app.clearQueue();
+      final dup1 = Track.of(
+        m.Track(id: 'dup', name: 'Dup', source: 'test', duration: 180000),
+      );
+      final dup2 = Track.of(
+        m.Track(id: 'dup', name: 'Dup', source: 'test', duration: 180000),
+      );
+      app.library.tracks = [dup1, dup2, _sourceTrack('other')];
+      await pumpSongs(tester, app);
+
+      await tapTitle(tester, dup1, 1);
+      await tapTitle(tester, dup2, 2, modifier: toggleKey);
+      expect(checkIcons(), findsNWidgets(2));
+      expect(find.text(label((l) => l.selectedCount(2))), findsOneWidget);
+
+      final play = tester.widget<PlayPill>(find.byType(PlayPill));
+      expect(play.label, label((l) => l.actionPlaySelected));
+      play.onTap!();
+      await tester.pumpAndSettle();
+      expect(app.queue, hasLength(2));
+      expect([for (final t in app.queue) t.key], ['test:dup', 'test:dup']);
+      expect(app.queue[0], isNot(same(app.queue[1])));
+      expect(checkIcons(), findsNothing);
+      expect(find.text(label((l) => l.actionPlaySelected)), findsNothing);
+    });
+
+    testWidgets('double-click plays and leaves the row selected', (
+      tester,
+    ) async {
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      app.clearQueue();
+      final alpha = _sourceTrack('alpha');
+      final beta = _sourceTrack('beta');
+      app.library.tracks = [alpha, beta, _sourceTrack('gamma')];
+      await pumpSongs(tester, app);
+
+      final alphaCenter = tester.getCenter(rowTitle(alpha, 1));
+      await tester.tapAt(alphaCenter);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(label((l) => l.selectedCount(1))), findsOneWidget);
+      await tester.tapAt(alphaCenter);
+      await tester.pumpAndSettle();
+      expect(
+        [for (final t in app.queue) t.key],
+        ['test:alpha', 'test:beta', 'test:gamma'],
+      );
+      expect(app.index, 0);
+      expect(find.text(label((l) => l.selectedCount(1))), findsOneWidget);
+
+      final betaCenter = tester.getCenter(rowTitle(beta, 2));
+      await tester.tapAt(betaCenter);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tapAt(betaCenter);
+      await tester.pumpAndSettle();
+      expect(app.index, 1);
+      expect(find.text(label((l) => l.selectedCount(1))), findsOneWidget);
+    });
+
+    testWidgets(
+      'bulk play uses visible order and add-to-queue keeps selection',
+      (tester) async {
+        final app = _LibraryApp();
+        addTearDown(app.dispose);
+        app.clearQueue();
+        final alpha = _sourceTrack('alpha');
+        final bad = _sourceTrack('bad', unavailable: true);
+        final gamma = _sourceTrack('gamma');
+        final delta = _sourceTrack('delta');
+        app.library.tracks = [alpha, bad, gamma, delta];
+        await pumpSongs(tester, app);
+
+        await tapTitle(tester, alpha, 1);
+        await tapTitle(tester, bad, 2, modifier: toggleKey);
+        await tapTitle(tester, gamma, 3, modifier: toggleKey);
+        await tapTitle(tester, delta, 4, modifier: toggleKey);
+        expect(find.text(label((l) => l.selectedCount(4))), findsOneWidget);
+
+        tester.widget<PlayPill>(find.byType(PlayPill)).onTap!();
+        await tester.pumpAndSettle();
+        expect(
+          [for (final t in app.queue) t.key],
+          ['test:alpha', 'test:gamma', 'test:delta'],
+        );
+        expect(app.index, 0);
+        expect(find.text(label((l) => l.selectedCount(4))), findsNothing);
+        app.clearQueue();
+
+        await tapTitle(tester, gamma, 3);
+        await tapTitle(tester, delta, 4, modifier: toggleKey);
+        final addQueue = tester.widget<SoftPill>(
+          find.byWidgetPredicate(
+            (w) => w is SoftPill && w.label == label((l) => l.menuAddToQueue),
+          ),
+        );
+        addQueue.onTap!();
+        await tester.pump();
+        expect(
+          [for (final t in app.queue) t.key],
+          ['test:gamma', 'test:delta'],
+        );
+        expect(find.text(label((l) => l.selectedCount(2))), findsOneWidget);
+        expect(toast.value, label((l) => l.menuAddedToQueue));
+        await tester.pump(const Duration(seconds: 2));
+
+        tester
+            .widget<SoftPill>(
+              find.byWidgetPredicate(
+                (w) => w is SoftPill && w.label == label((l) => l.actionClear),
+              ),
+            )
+            .onTap!();
+        await tester.pumpAndSettle();
+        expect(find.text(label((l) => l.selectedCount(2))), findsNothing);
+
+        await tapTitle(tester, bad, 2);
+        expect(find.text(label((l) => l.selectedCount(1))), findsOneWidget);
+        final play = tester.widget<PlayPill>(find.byType(PlayPill));
+        final add = tester.widget<SoftPill>(
+          find.byWidgetPredicate(
+            (w) => w is SoftPill && w.label == label((l) => l.menuAddToQueue),
+          ),
+        );
+        expect(play.enabled, isFalse);
+        expect(add.enabled, isFalse);
+        play.onTap!();
+        add.onTap!();
+        await tester.pump();
+        expect(
+          [for (final t in app.queue) t.key],
+          ['test:gamma', 'test:delta'],
+        );
+      },
+    );
+
+    testWidgets(
+      'selection clears on filter and sort changes, survives updates',
+      (tester) async {
+        final app = _LibraryApp();
+        addTearDown(app.dispose);
+        final alpha = _sourceTrack('alpha');
+        final beta = _sourceTrack('beta');
+        app.library.tracks = [alpha, beta];
+        await pumpSongs(tester, app);
+
+        await tapTitle(tester, alpha, 1);
+        expect(find.text(label((l) => l.selectedCount(1))), findsOneWidget);
+        app.update(() {});
+        await tester.pump();
+        expect(find.text(label((l) => l.selectedCount(1))), findsOneWidget);
+
+        await tester.enterText(find.byType(EditableText), 'b');
+        await tester.pumpAndSettle();
+        expect(checkIcons(), findsNothing);
+        expect(find.text(label((l) => l.selectedCount(1))), findsNothing);
+        expect(find.text(beta.title), findsOneWidget);
+
+        await tester.enterText(find.byType(EditableText), '');
+        await tester.pumpAndSettle();
+        await tapTitle(tester, alpha, 1);
+        expect(find.text(label((l) => l.selectedCount(1))), findsOneWidget);
+        app.selectSongSort(LibrarySongSort.title);
+        await tester.pumpAndSettle();
+        expect(checkIcons(), findsNothing);
+        expect(find.text(label((l) => l.selectedCount(1))), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('heart and link clicks do not select the row', (tester) async {
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      app.sources.add(_LinkSource());
+      final track = Track.of(
+        m.Track(
+          id: 'linked',
+          name: 'Linked Song',
+          source: 'test',
+          artists: const [m.Artist(id: 'a1', name: 'Artist One')],
+          album: const m.Album(id: 'al1', name: 'Album One'),
+          duration: 180000,
+        ),
+      );
+      app.library.tracks = [track];
+      await pumpSongs(tester, app);
+
+      final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await pointer.addPointer(location: Offset.zero);
+      addTearDown(pointer.removePointer);
+      await pointer.moveTo(tester.getCenter(rowTitle(track, 1)));
+      await tester.pumpAndSettle();
+      final heart = find.descendant(
+        of: rowFinder(track, 1),
+        matching: find.byWidgetPredicate(
+          (w) => w is Ico && (w.name == 'heart' || w.name == 'heart-filled'),
+        ),
+      );
+      expect(heart, findsOneWidget);
+      await tester.tap(heart);
+      await tester.pumpAndSettle();
+      expect(app.liked.contains(track.key), isTrue);
+      expect(checkIcons(), findsNothing);
+      expect(find.text(label((l) => l.selectedCount(1))), findsNothing);
+
+      await tester.tap(find.text('Artist One'));
+      await tester.pumpAndSettle();
+      expect(app.path, '/artist/@test/a1');
+      expect(checkIcons(), findsNothing);
+      expect(find.text(label((l) => l.selectedCount(1))), findsNothing);
     });
   });
 }

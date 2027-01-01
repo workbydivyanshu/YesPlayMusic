@@ -47,6 +47,13 @@
   "actionCancel": "取消",
   "actionConfirm": "确定",
   "actionClear": "清除",
+  "actionPlaySelected": "播放所选",
+  "selectedCount": "已选 {count} 首",
+  "@selectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "actionClearShort": "清空",
   "actionRetry": "重试",
   "actionOpen": "打开",

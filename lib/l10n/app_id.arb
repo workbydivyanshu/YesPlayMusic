@@ -31,6 +31,8 @@
   "actionCancel": "Batal",
   "actionConfirm": "OK",
   "actionClear": "Bersihkan",
+  "actionPlaySelected": "Putar pilihan",
+  "selectedCount": "{count} dipilih",
   "actionClearShort": "Bersihkan",
   "actionRetry": "Coba lagi",
   "actionOpen": "Buka",

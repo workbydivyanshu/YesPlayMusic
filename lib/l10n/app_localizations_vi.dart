@@ -104,6 +104,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String get actionClear => 'Xóa';
 
   @override
+  String get actionPlaySelected => 'Phát mục đã chọn';
+
+  @override
+  String selectedCount(int count) {
+    return 'Đã chọn $count';
+  }
+
+  @override
   String get actionClearShort => 'Xóa';
 
   @override

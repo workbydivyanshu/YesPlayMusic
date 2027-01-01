@@ -104,6 +104,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get actionClear => 'Temizle';
 
   @override
+  String get actionPlaySelected => 'Seçilenleri çal';
+
+  @override
+  String selectedCount(int count) {
+    return '$count seçili';
+  }
+
+  @override
   String get actionClearShort => 'Temizle';
 
   @override

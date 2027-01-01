@@ -103,6 +103,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get actionClear => 'Очистить';
 
   @override
+  String get actionPlaySelected => 'Воспроизвести выбранное';
+
+  @override
+  String selectedCount(int count) {
+    return 'Выбрано: $count';
+  }
+
+  @override
   String get actionClearShort => 'Очистить';
 
   @override

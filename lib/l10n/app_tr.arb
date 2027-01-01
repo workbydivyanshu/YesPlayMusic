@@ -31,6 +31,8 @@
   "actionCancel": "İptal",
   "actionConfirm": "Tamam",
   "actionClear": "Temizle",
+  "actionPlaySelected": "Seçilenleri çal",
+  "selectedCount": "{count} seçili",
   "actionClearShort": "Temizle",
   "actionRetry": "Tekrar Dene",
   "actionOpen": "Aç",

@@ -4246,6 +4246,21 @@ class AppState extends ChangeNotifier {
     if (playing) _schedulePrefetch();
   }
 
+  /// Appends every playable track to the queue with one notification and one toast.
+  void addAllToQueue(Iterable<Track> tracks) {
+    final entries = <Track>[];
+    for (final t in tracks) {
+      if (t.ref?.unavailable ?? false) continue;
+      entries.add(_newQueueEntry(t));
+    }
+    if (entries.isEmpty) return;
+    queue.addAll(entries);
+    _playerStructureChanged();
+    notifyListeners();
+    if (playing) _schedulePrefetch();
+    showToast(L.menuAddedToQueue);
+  }
+
   Track _newQueueEntry(Track t) {
     if (!queue.contains(t)) return t;
     return t.copy();

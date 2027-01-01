@@ -32,6 +32,8 @@
   "actionCancel": "취소",
   "actionConfirm": "확인",
   "actionClear": "지우기",
+  "actionPlaySelected": "선택 항목 재생",
+  "selectedCount": "{count}개 선택됨",
   "actionClearShort": "비우기",
   "actionRetry": "다시 시도",
   "actionOpen": "열기",

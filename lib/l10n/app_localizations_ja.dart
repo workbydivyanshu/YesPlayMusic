@@ -103,6 +103,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get actionClear => '消去';
 
   @override
+  String get actionPlaySelected => '選択を再生';
+
+  @override
+  String selectedCount(int count) {
+    return '$count 件選択';
+  }
+
+  @override
   String get actionClearShort => '消去';
 
   @override

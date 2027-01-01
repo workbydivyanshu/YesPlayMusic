@@ -32,6 +32,8 @@
   "actionCancel": "Cancelar",
   "actionConfirm": "Aceptar",
   "actionClear": "Limpiar",
+  "actionPlaySelected": "Reproducir selección",
+  "selectedCount": "{count} seleccionados",
   "actionClearShort": "Limpiar",
   "actionRetry": "Reintentar",
   "actionOpen": "Abrir",

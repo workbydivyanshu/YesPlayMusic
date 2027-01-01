@@ -32,6 +32,8 @@
   "actionCancel": "取消",
   "actionConfirm": "確定",
   "actionClear": "清除",
+  "actionPlaySelected": "播放所選",
+  "selectedCount": "已選 {count} 首",
   "actionClearShort": "清空",
   "actionRetry": "重試",
   "actionOpen": "開啟",

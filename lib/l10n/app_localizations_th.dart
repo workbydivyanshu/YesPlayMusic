@@ -104,6 +104,14 @@ class AppLocalizationsTh extends AppLocalizations {
   String get actionClear => 'ล้าง';
 
   @override
+  String get actionPlaySelected => 'เล่นรายการที่เลือก';
+
+  @override
+  String selectedCount(int count) {
+    return 'เลือก $count รายการ';
+  }
+
+  @override
   String get actionClearShort => 'ล้าง';
 
   @override

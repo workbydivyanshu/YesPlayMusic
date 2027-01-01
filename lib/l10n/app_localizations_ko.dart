@@ -103,6 +103,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get actionClear => '지우기';
 
   @override
+  String get actionPlaySelected => '선택 항목 재생';
+
+  @override
+  String selectedCount(int count) {
+    return '$count개 선택됨';
+  }
+
+  @override
   String get actionClearShort => '비우기';
 
   @override

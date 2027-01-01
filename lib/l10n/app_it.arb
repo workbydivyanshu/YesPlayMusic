@@ -31,6 +31,8 @@
   "actionCancel": "Annulla",
   "actionConfirm": "OK",
   "actionClear": "Cancella",
+  "actionPlaySelected": "Riproduci selezione",
+  "selectedCount": "{count} selezionati",
   "actionClearShort": "Cancella",
   "actionRetry": "Riprova",
   "actionOpen": "Apri",

@@ -313,6 +313,18 @@ abstract class AppLocalizations {
   /// **'清除'**
   String get actionClear;
 
+  /// No description provided for @actionPlaySelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放所选'**
+  String get actionPlaySelected;
+
+  /// No description provided for @selectedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count} 首'**
+  String selectedCount(int count);
+
   /// No description provided for @actionClearShort.
   ///
   /// In zh, this message translates to:

@@ -129,6 +129,7 @@ class RowIndex extends StatelessWidget {
     this.align = Alignment.centerLeft,
     this.onTap,
     this.color,
+    this.selected = false,
   });
   final int n;
   final bool hover, current, playing;
@@ -139,10 +140,14 @@ class RowIndex extends StatelessWidget {
   /// 序号的颜色，默认 [P.faint]；要和同一行的时长一个颜色时传进来。
   final Color? color;
 
+  /// 选中行在序号位置显示对勾。
+  final bool selected;
+
   @override
   Widget build(BuildContext context) {
+    final showPlay = hover && !selected;
     Widget child;
-    if (hover) {
+    if (showPlay) {
       child = Ico(
         current && playing ? 'pause' : 'play',
         key: const ValueKey('h'),
@@ -151,6 +156,8 @@ class RowIndex extends StatelessWidget {
       );
     } else if (current) {
       child = PlayingBars(key: const ValueKey('m'), playing: playing);
+    } else if (selected) {
+      child = Ico('check', key: const ValueKey('s'), size: 16, color: accent);
     } else {
       child = tx(
         '$n',
@@ -173,7 +180,7 @@ class RowIndex extends StatelessWidget {
         ),
       ),
     );
-    if (hover && onTap != null) {
+    if (showPlay && onTap != null) {
       return Tap(onTap: onTap, builder: (_, _, _) => box);
     }
     return box;

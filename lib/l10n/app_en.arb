@@ -32,6 +32,8 @@
   "actionCancel": "Cancel",
   "actionConfirm": "OK",
   "actionClear": "Clear",
+  "actionPlaySelected": "Play Selected",
+  "selectedCount": "{count} selected",
   "actionClearShort": "Clear",
   "actionRetry": "Retry",
   "actionOpen": "Open",
