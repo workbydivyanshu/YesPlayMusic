@@ -12,7 +12,7 @@ import 'package:yesplaymusic/state.dart';
 import 'package:yesplaymusic/theme.dart';
 import 'package:yesplaymusic/ui.dart';
 
-import 'pages_smoke_test.dart' show prepareEnv;
+import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
 class _LibraryApp extends AppState {
   @override
@@ -665,14 +665,11 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    String filterText(WidgetTester tester) => tester
-        .widget<EditableText>(find.byType(EditableText))
-        .controller
-        .text;
+    String filterText(WidgetTester tester) =>
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text;
 
-    Finder closeFilter() => find.byWidgetPredicate(
-      (w) => w is Ico && w.name == 'close',
-    );
+    Finder closeFilter() =>
+        find.byWidgetPredicate((w) => w is Ico && w.name == 'close');
 
     testWidgets('filters rows live, shows count, and plays the filtered list', (
       tester,
@@ -702,10 +699,9 @@ void main() {
 
       tester.widget<SoftPill>(find.byType(SoftPill)).onTap!();
       await tester.pump();
-      expect(
-        [for (final t in app.queue) t.ref!.id],
-        unorderedEquals(['alpha-1', 'alpha-2']),
-      );
+      expect([
+        for (final t in app.queue) t.ref!.id,
+      ], unorderedEquals(['alpha-1', 'alpha-2']));
       app.clearQueue();
     });
 
@@ -747,7 +743,10 @@ void main() {
       expect(filterText(tester), 'alpha');
       expect(find.text(beta.title), findsNothing);
       expect(
-        tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .focusNode
+            .hasFocus,
         isTrue,
       );
 
@@ -757,7 +756,10 @@ void main() {
       expect(find.text(alpha.title), findsOneWidget);
       expect(find.text(beta.title), findsOneWidget);
       expect(
-        tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .focusNode
+            .hasFocus,
         isTrue,
       );
     });
@@ -778,7 +780,9 @@ void main() {
       expect(find.text(l.countTracks(0)), findsOneWidget);
       expect(find.byType(ListView), findsNothing);
       expect(
-        find.byWidgetPredicate((w) => w is CustomPaint && w.painter is YearTicksPainter),
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is YearTicksPainter,
+        ),
         findsNothing,
       );
       expect(tester.widget<PlayPill>(find.byType(PlayPill)).enabled, isFalse);
@@ -794,57 +798,48 @@ void main() {
       expect(find.text('Song alpha'), findsOneWidget);
     });
 
-    testWidgets('clearing the filter never jumps scroll and non-empty edits do', (
-      tester,
-    ) async {
-      final app = _LibraryApp();
-      addTearDown(app.dispose);
-      app.library.tracks = [
-        for (var i = 0; i < 30; i++)
-          Track(
-            title: 'Match $i',
-            artist: '',
-            cover: '',
-            seconds: 180,
-          ),
-        for (var i = 0; i < 30; i++)
-          Track(
-            title: 'Other $i',
-            artist: '',
-            cover: '',
-            seconds: 180,
-          ),
-      ];
-      await pumpSongs(tester, app);
+    testWidgets(
+      'clearing the filter never jumps scroll and non-empty edits do',
+      (tester) async {
+        final app = _LibraryApp();
+        addTearDown(app.dispose);
+        app.library.tracks = [
+          for (var i = 0; i < 30; i++)
+            Track(title: 'Match $i', artist: '', cover: '', seconds: 180),
+          for (var i = 0; i < 30; i++)
+            Track(title: 'Other $i', artist: '', cover: '', seconds: 180),
+        ];
+        await pumpSongs(tester, app);
 
-      await tester.enterText(find.byType(EditableText), 'Match');
-      await tester.pumpAndSettle();
-      final controller = tester
-          .widget<ListView>(find.byType(ListView))
-          .controller!;
-      expect(controller.offset, 0.0);
+        await tester.enterText(find.byType(EditableText), 'Match');
+        await tester.pumpAndSettle();
+        final controller = tester
+            .widget<ListView>(find.byType(ListView))
+            .controller!;
+        expect(controller.offset, 0.0);
 
-      // A non-empty query change jumps back to the top.
-      controller.jumpTo(80);
-      await tester.pump();
-      expect(controller.offset, closeTo(80, 0.01));
-      await tester.enterText(find.byType(EditableText), 'Match 1');
-      await tester.pumpAndSettle();
-      expect(controller.offset, 0.0);
+        // A non-empty query change jumps back to the top.
+        controller.jumpTo(80);
+        await tester.pump();
+        expect(controller.offset, closeTo(80, 0.01));
+        await tester.enterText(find.byType(EditableText), 'Match 1');
+        await tester.pumpAndSettle();
+        expect(controller.offset, 0.0);
 
-      // Clearing to empty keeps the clamped offset instead of jumping.
-      controller.jumpTo(80);
-      await tester.pump();
-      expect(controller.offset, closeTo(80, 0.01));
-      await tester.tap(closeFilter());
-      await tester.pumpAndSettle();
-      expect(filterText(tester), isEmpty);
-      final after = tester
-          .widget<ListView>(find.byType(ListView))
-          .controller!;
-      expect(after.offset, closeTo(80, 0.01));
-      expect(find.text('Match 0'), findsOneWidget);
-    });
+        // Clearing to empty keeps the clamped offset instead of jumping.
+        controller.jumpTo(80);
+        await tester.pump();
+        expect(controller.offset, closeTo(80, 0.01));
+        await tester.tap(closeFilter());
+        await tester.pumpAndSettle();
+        expect(filterText(tester), isEmpty);
+        final after = tester
+            .widget<ListView>(find.byType(ListView))
+            .controller!;
+        expect(after.offset, closeTo(80, 0.01));
+        expect(find.text('Match 0'), findsOneWidget);
+      },
+    );
 
     testWidgets('no-match query change is a safe no-op for scroll jump', (
       tester,
@@ -906,6 +901,107 @@ void main() {
       expect(filterText(tester), isEmpty);
       expect(find.text(alpha.title), findsOneWidget);
       expect(find.text(beta.title), findsOneWidget);
+    });
+  });
+
+  group('row hover more menu', () {
+    Future<_LibraryApp> pumpOverlaySongs(
+      WidgetTester tester,
+      List<Track> tracks,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      app.library.tracks = tracks;
+      await tester.pumpWidget(
+        appFor(
+          app,
+          locale: const Locale('en'),
+          child: const LibraryPage(tab: 'songs'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return app;
+    }
+
+    Finder rowFinder(Track t) => find.byKey(ValueKey('song-row-1-${t.key}'));
+    Finder moreIcon(Finder row) => find.descendant(
+      of: row,
+      matching: find.byWidgetPredicate((w) => w is Ico && w.name == 'more'),
+    );
+    AnimatedOpacity moreOpacity(WidgetTester tester, Finder row) =>
+        tester.widget<AnimatedOpacity>(
+          find
+              .ancestor(
+                of: moreIcon(row),
+                matching: find.byType(AnimatedOpacity),
+              )
+              .first,
+        );
+
+    testWidgets('hover shows the more button and tapping it opens the menu', (
+      tester,
+    ) async {
+      final track = _sourceTrack('alpha');
+      final app = await pumpOverlaySongs(tester, [track]);
+      final row = rowFinder(track);
+      expect(moreOpacity(tester, row).opacity, 0);
+
+      final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await pointer.addPointer(location: Offset.zero);
+      addTearDown(pointer.removePointer);
+      await pointer.moveTo(tester.getCenter(find.text(track.title)));
+      await tester.pumpAndSettle();
+      expect(moreOpacity(tester, row).opacity, 1);
+
+      await tester.tap(moreIcon(row));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.text('Play'), findsNWidgets(2));
+      expect(find.text('Copy Title'), findsOneWidget);
+      await tester.tap(find.text('Play').last);
+      await tester.pumpAndSettle();
+      expect([for (final t in app.queue) t.key], [track.key]);
+      app.clearQueue();
+    });
+
+    testWidgets('right-click still opens the row menu', (tester) async {
+      final track = _sourceTrack('alpha');
+      await pumpOverlaySongs(tester, [track]);
+      await tester.tap(find.text(track.title), buttons: kSecondaryMouseButton);
+      await tester.pumpAndSettle();
+      expect(find.text('Play'), findsNWidgets(2));
+      expect(find.text('Copy Title'), findsOneWidget);
+      closeMenu();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('heart click still toggles like without opening a menu', (
+      tester,
+    ) async {
+      final track = _sourceTrack('alpha');
+      final app = await pumpOverlaySongs(tester, [track]);
+      final row = rowFinder(track);
+      final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await pointer.addPointer(location: Offset.zero);
+      addTearDown(pointer.removePointer);
+      await pointer.moveTo(tester.getCenter(find.text(track.title)));
+      await tester.pumpAndSettle();
+      final heart = find.descendant(
+        of: row,
+        matching: find.byWidgetPredicate(
+          (w) => w is Ico && (w.name == 'heart' || w.name == 'heart-filled'),
+        ),
+      );
+      expect(heart, findsOneWidget);
+      await tester.tap(heart);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(app.liked.contains(track.key), isTrue);
+      expect(find.text('Copy Title'), findsNothing);
+      expect(menuOwner.value, isNull);
     });
   });
 }

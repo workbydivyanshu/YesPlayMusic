@@ -2021,7 +2021,7 @@ class _SongsBodyState extends State<_SongsBody> {
                             padding: const EdgeInsets.fromLTRB(
                               32,
                               _songsTopPad,
-                              122,
+                              94,
                               _songsBottomPad,
                             ),
                             itemCount: rows.length,
@@ -2037,7 +2037,7 @@ class _SongsBodyState extends State<_SongsBody> {
                                   padding: EdgeInsets.fromLTRB(
                                     8,
                                     gap == 0 ? 0 : 22,
-                                    8,
+                                    36,
                                     17,
                                   ),
                                   child: Row(
@@ -2328,6 +2328,30 @@ class _SongRowView extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
+            SizedBox(
+              width: 28,
+              height: 28,
+              child: AnimatedOpacity(
+                duration: fast,
+                opacity: h ? 1 : 0,
+                child: IgnorePointer(
+                  ignoring: !h,
+                  child: Builder(
+                    builder: (ctx) => Tap(
+                      tip: context.l10n.actionMore,
+                      onTap: () => menuBelow(ctx, trackMenu(context, track)),
+                      builder: (_, ih, _) => Center(
+                        child: Ico(
+                          'more',
+                          size: 16,
+                          color: ih ? P.ink : P.muted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
