@@ -2406,4 +2406,55 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get explicitContent => 'Nội dung nhạy cảm';
+
+  @override
+  String get navStats => 'Thống kê nghe';
+
+  @override
+  String get statsTitle => 'Thống kê nghe';
+
+  @override
+  String get statsTotalPlays => 'Tổng số lần phát';
+
+  @override
+  String get statsTotalTime => 'Thời gian nghe';
+
+  @override
+  String get statsTopTracks => 'Bài hát nghe nhiều nhất';
+
+  @override
+  String get statsTopArtists => 'Nghệ sĩ nghe nhiều nhất';
+
+  @override
+  String get statsTopAlbums => 'Album nghe nhiều nhất';
+
+  @override
+  String get statsLast30Days => '30 ngày qua';
+
+  @override
+  String get statsHistory => 'Lịch sử';
+
+  @override
+  String get statsClear => 'Xóa thống kê';
+
+  @override
+  String get statsClearTitle => 'Xóa thống kê nghe?';
+
+  @override
+  String get statsClearMessage =>
+      'Thao tác này sẽ xóa toàn bộ lịch sử và thống kê nghe. Không thể hoàn tác.';
+
+  @override
+  String statsPlaysCount(int count) {
+    return '$count lần phát';
+  }
+
+  @override
+  String get statsEmpty => 'Bắt đầu nghe để xem thống kê của bạn.';
+
+  @override
+  String get historyTitle => 'Lịch sử nghe';
+
+  @override
+  String get historyEmpty => 'Chưa có lịch sử nghe';
 }

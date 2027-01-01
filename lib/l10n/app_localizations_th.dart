@@ -2390,4 +2390,55 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get explicitContent => 'เนื้อหาโจ่งแจ้ง';
+
+  @override
+  String get navStats => 'สถิติการฟัง';
+
+  @override
+  String get statsTitle => 'สถิติการฟัง';
+
+  @override
+  String get statsTotalPlays => 'จำนวนเล่นทั้งหมด';
+
+  @override
+  String get statsTotalTime => 'เวลาที่ฟัง';
+
+  @override
+  String get statsTopTracks => 'เพลงยอดนิยม';
+
+  @override
+  String get statsTopArtists => 'ศิลปินยอดนิยม';
+
+  @override
+  String get statsTopAlbums => 'อัลบั้มยอดนิยม';
+
+  @override
+  String get statsLast30Days => '30 วันที่ผ่านมา';
+
+  @override
+  String get statsHistory => 'ประวัติ';
+
+  @override
+  String get statsClear => 'ล้างสถิติ';
+
+  @override
+  String get statsClearTitle => 'ล้างสถิติการฟังหรือไม่?';
+
+  @override
+  String get statsClearMessage =>
+      'การดำเนินการนี้จะลบประวัติและสถิติการฟังทั้งหมดและไม่สามารถย้อนกลับได้';
+
+  @override
+  String statsPlaysCount(int count) {
+    return 'เล่น $count ครั้ง';
+  }
+
+  @override
+  String get statsEmpty => 'เริ่มฟังเพื่อดูสถิติของคุณ';
+
+  @override
+  String get historyTitle => 'ประวัติการฟัง';
+
+  @override
+  String get historyEmpty => 'ยังไม่มีประวัติการฟัง';
 }

@@ -2352,6 +2352,56 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get explicitContent => '露骨内容';
+
+  @override
+  String get navStats => '收听统计';
+
+  @override
+  String get statsTitle => '收听统计';
+
+  @override
+  String get statsTotalPlays => '播放次数';
+
+  @override
+  String get statsTotalTime => '收听时长';
+
+  @override
+  String get statsTopTracks => '热门歌曲';
+
+  @override
+  String get statsTopArtists => '热门艺人';
+
+  @override
+  String get statsTopAlbums => '热门专辑';
+
+  @override
+  String get statsLast30Days => '最近 30 天';
+
+  @override
+  String get statsHistory => '历史记录';
+
+  @override
+  String get statsClear => '清除统计';
+
+  @override
+  String get statsClearTitle => '清除收听统计？';
+
+  @override
+  String get statsClearMessage => '这会删除所有收听历史和统计，且无法恢复。';
+
+  @override
+  String statsPlaysCount(int count) {
+    return '$count 次播放';
+  }
+
+  @override
+  String get statsEmpty => '开始播放后这里会显示统计';
+
+  @override
+  String get historyTitle => '收听历史';
+
+  @override
+  String get historyEmpty => '还没有收听记录';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4701,4 +4751,54 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get explicitContent => '露骨內容';
+
+  @override
+  String get navStats => '收聽統計';
+
+  @override
+  String get statsTitle => '收聽統計';
+
+  @override
+  String get statsTotalPlays => '播放次數';
+
+  @override
+  String get statsTotalTime => '收聽時長';
+
+  @override
+  String get statsTopTracks => '熱門歌曲';
+
+  @override
+  String get statsTopArtists => '熱門藝人';
+
+  @override
+  String get statsTopAlbums => '熱門專輯';
+
+  @override
+  String get statsLast30Days => '最近 30 天';
+
+  @override
+  String get statsHistory => '歷史記錄';
+
+  @override
+  String get statsClear => '清除統計';
+
+  @override
+  String get statsClearTitle => '清除收聽統計？';
+
+  @override
+  String get statsClearMessage => '這會刪除所有收聽歷史和統計，且無法復原。';
+
+  @override
+  String statsPlaysCount(int count) {
+    return '$count 次播放';
+  }
+
+  @override
+  String get statsEmpty => '開始播放後這裡會顯示統計';
+
+  @override
+  String get historyTitle => '收聽歷史';
+
+  @override
+  String get historyEmpty => '還沒有收聽記錄';
 }

@@ -715,5 +715,21 @@
   "propertiesFileType": "Dateityp",
   "propertiesFileSize": "Dateigröße",
   "propertiesFilePath": "Dateipfad",
-  "explicitContent": "Explizite Inhalte"
+  "explicitContent": "Explizite Inhalte",
+  "navStats": "Hörstatistik",
+  "statsTitle": "Hörstatistik",
+  "statsTotalPlays": "Wiedergaben gesamt",
+  "statsTotalTime": "Hörzeit",
+  "statsTopTracks": "Top-Titel",
+  "statsTopArtists": "Top-Künstler",
+  "statsTopAlbums": "Top-Alben",
+  "statsLast30Days": "Letzte 30 Tage",
+  "statsHistory": "Verlauf",
+  "statsClear": "Statistik löschen",
+  "statsClearTitle": "Hörstatistik löschen?",
+  "statsClearMessage": "Dadurch werden der gesamte Hörverlauf und alle Statistiken gelöscht. Dies kann nicht rückgängig gemacht werden.",
+  "statsPlaysCount": "{count} Wiedergaben",
+  "statsEmpty": "Beginne mit dem Hören, um deine Statistik zu sehen.",
+  "historyTitle": "Hörverlauf",
+  "historyEmpty": "Noch kein Hörverlauf"
 }

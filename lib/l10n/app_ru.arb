@@ -715,5 +715,21 @@
   "propertiesFileType": "Тип файла",
   "propertiesFileSize": "Размер файла",
   "propertiesFilePath": "Путь к файлу",
-  "explicitContent": "Контент для взрослых"
+  "explicitContent": "Контент для взрослых",
+  "navStats": "Статистика прослушивания",
+  "statsTitle": "Статистика прослушивания",
+  "statsTotalPlays": "Всего прослушиваний",
+  "statsTotalTime": "Время прослушивания",
+  "statsTopTracks": "Топ треков",
+  "statsTopArtists": "Топ исполнителей",
+  "statsTopAlbums": "Топ альбомов",
+  "statsLast30Days": "Последние 30 дней",
+  "statsHistory": "История",
+  "statsClear": "Очистить статистику",
+  "statsClearTitle": "Очистить статистику прослушивания?",
+  "statsClearMessage": "История и статистика прослушивания будут удалены без возможности восстановления.",
+  "statsPlaysCount": "{count} прослушиваний",
+  "statsEmpty": "Начните слушать, чтобы увидеть статистику.",
+  "historyTitle": "История прослушивания",
+  "historyEmpty": "Истории прослушивания пока нет"
 }

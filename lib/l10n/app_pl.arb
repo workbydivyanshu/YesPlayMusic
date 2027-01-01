@@ -728,5 +728,21 @@
   "propertiesFileType": "Typ pliku",
   "propertiesFileSize": "Rozmiar pliku",
   "propertiesFilePath": "Ścieżka pliku",
-  "explicitContent": "Treści dla dorosłych"
+  "explicitContent": "Treści dla dorosłych",
+  "navStats": "Statystyki słuchania",
+  "statsTitle": "Statystyki słuchania",
+  "statsTotalPlays": "Łączna liczba odtworzeń",
+  "statsTotalTime": "Czas słuchania",
+  "statsTopTracks": "Najczęściej słuchane utwory",
+  "statsTopArtists": "Najczęściej słuchani wykonawcy",
+  "statsTopAlbums": "Najczęściej słuchane albumy",
+  "statsLast30Days": "Ostatnie 30 dni",
+  "statsHistory": "Historia",
+  "statsClear": "Wyczyść statystyki",
+  "statsClearTitle": "Wyczyścić statystyki słuchania?",
+  "statsClearMessage": "Spowoduje to usunięcie całej historii i statystyk słuchania. Tej operacji nie można cofnąć.",
+  "statsPlaysCount": "{count} odtworzeń",
+  "statsEmpty": "Zacznij słuchać, aby zobaczyć statystyki.",
+  "historyTitle": "Historia słuchania",
+  "historyEmpty": "Brak historii słuchania"
 }

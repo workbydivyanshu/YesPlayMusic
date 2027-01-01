@@ -2424,4 +2424,55 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get explicitContent => 'Expliciete inhoud';
+
+  @override
+  String get navStats => 'Luisterstatistieken';
+
+  @override
+  String get statsTitle => 'Luisterstatistieken';
+
+  @override
+  String get statsTotalPlays => 'Totaal afgespeeld';
+
+  @override
+  String get statsTotalTime => 'Luistertijd';
+
+  @override
+  String get statsTopTracks => 'Topnummers';
+
+  @override
+  String get statsTopArtists => 'Topartiesten';
+
+  @override
+  String get statsTopAlbums => 'Topalbums';
+
+  @override
+  String get statsLast30Days => 'Laatste 30 dagen';
+
+  @override
+  String get statsHistory => 'Geschiedenis';
+
+  @override
+  String get statsClear => 'Statistieken wissen';
+
+  @override
+  String get statsClearTitle => 'Luisterstatistieken wissen?';
+
+  @override
+  String get statsClearMessage =>
+      'Hiermee worden alle luistergeschiedenis en statistieken verwijderd. Dit kan niet ongedaan worden gemaakt.';
+
+  @override
+  String statsPlaysCount(int count) {
+    return '$count keer afgespeeld';
+  }
+
+  @override
+  String get statsEmpty => 'Begin met luisteren om je statistieken te zien.';
+
+  @override
+  String get historyTitle => 'Luistergeschiedenis';
+
+  @override
+  String get historyEmpty => 'Nog geen luistergeschiedenis';
 }

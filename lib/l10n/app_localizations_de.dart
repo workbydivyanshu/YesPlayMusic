@@ -2429,4 +2429,56 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get explicitContent => 'Explizite Inhalte';
+
+  @override
+  String get navStats => 'Hörstatistik';
+
+  @override
+  String get statsTitle => 'Hörstatistik';
+
+  @override
+  String get statsTotalPlays => 'Wiedergaben gesamt';
+
+  @override
+  String get statsTotalTime => 'Hörzeit';
+
+  @override
+  String get statsTopTracks => 'Top-Titel';
+
+  @override
+  String get statsTopArtists => 'Top-Künstler';
+
+  @override
+  String get statsTopAlbums => 'Top-Alben';
+
+  @override
+  String get statsLast30Days => 'Letzte 30 Tage';
+
+  @override
+  String get statsHistory => 'Verlauf';
+
+  @override
+  String get statsClear => 'Statistik löschen';
+
+  @override
+  String get statsClearTitle => 'Hörstatistik löschen?';
+
+  @override
+  String get statsClearMessage =>
+      'Dadurch werden der gesamte Hörverlauf und alle Statistiken gelöscht. Dies kann nicht rückgängig gemacht werden.';
+
+  @override
+  String statsPlaysCount(int count) {
+    return '$count Wiedergaben';
+  }
+
+  @override
+  String get statsEmpty =>
+      'Beginne mit dem Hören, um deine Statistik zu sehen.';
+
+  @override
+  String get historyTitle => 'Hörverlauf';
+
+  @override
+  String get historyEmpty => 'Noch kein Hörverlauf';
 }

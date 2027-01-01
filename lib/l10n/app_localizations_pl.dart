@@ -2426,4 +2426,55 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get explicitContent => 'Treści dla dorosłych';
+
+  @override
+  String get navStats => 'Statystyki słuchania';
+
+  @override
+  String get statsTitle => 'Statystyki słuchania';
+
+  @override
+  String get statsTotalPlays => 'Łączna liczba odtworzeń';
+
+  @override
+  String get statsTotalTime => 'Czas słuchania';
+
+  @override
+  String get statsTopTracks => 'Najczęściej słuchane utwory';
+
+  @override
+  String get statsTopArtists => 'Najczęściej słuchani wykonawcy';
+
+  @override
+  String get statsTopAlbums => 'Najczęściej słuchane albumy';
+
+  @override
+  String get statsLast30Days => 'Ostatnie 30 dni';
+
+  @override
+  String get statsHistory => 'Historia';
+
+  @override
+  String get statsClear => 'Wyczyść statystyki';
+
+  @override
+  String get statsClearTitle => 'Wyczyścić statystyki słuchania?';
+
+  @override
+  String get statsClearMessage =>
+      'Spowoduje to usunięcie całej historii i statystyk słuchania. Tej operacji nie można cofnąć.';
+
+  @override
+  String statsPlaysCount(int count) {
+    return '$count odtworzeń';
+  }
+
+  @override
+  String get statsEmpty => 'Zacznij słuchać, aby zobaczyć statystyki.';
+
+  @override
+  String get historyTitle => 'Historia słuchania';
+
+  @override
+  String get historyEmpty => 'Brak historii słuchania';
 }

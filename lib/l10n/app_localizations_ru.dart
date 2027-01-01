@@ -2414,4 +2414,55 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get explicitContent => 'Контент для взрослых';
+
+  @override
+  String get navStats => 'Статистика прослушивания';
+
+  @override
+  String get statsTitle => 'Статистика прослушивания';
+
+  @override
+  String get statsTotalPlays => 'Всего прослушиваний';
+
+  @override
+  String get statsTotalTime => 'Время прослушивания';
+
+  @override
+  String get statsTopTracks => 'Топ треков';
+
+  @override
+  String get statsTopArtists => 'Топ исполнителей';
+
+  @override
+  String get statsTopAlbums => 'Топ альбомов';
+
+  @override
+  String get statsLast30Days => 'Последние 30 дней';
+
+  @override
+  String get statsHistory => 'История';
+
+  @override
+  String get statsClear => 'Очистить статистику';
+
+  @override
+  String get statsClearTitle => 'Очистить статистику прослушивания?';
+
+  @override
+  String get statsClearMessage =>
+      'История и статистика прослушивания будут удалены без возможности восстановления.';
+
+  @override
+  String statsPlaysCount(int count) {
+    return '$count прослушиваний';
+  }
+
+  @override
+  String get statsEmpty => 'Начните слушать, чтобы увидеть статистику.';
+
+  @override
+  String get historyTitle => 'История прослушивания';
+
+  @override
+  String get historyEmpty => 'Истории прослушивания пока нет';
 }

@@ -728,5 +728,21 @@
   "propertiesFileType": "Jenis file",
   "propertiesFileSize": "Ukuran file",
   "propertiesFilePath": "Jalur file",
-  "explicitContent": "Konten eksplisit"
+  "explicitContent": "Konten eksplisit",
+  "navStats": "Statistik mendengarkan",
+  "statsTitle": "Statistik mendengarkan",
+  "statsTotalPlays": "Total pemutaran",
+  "statsTotalTime": "Waktu mendengarkan",
+  "statsTopTracks": "Lagu terpopuler",
+  "statsTopArtists": "Artis terpopuler",
+  "statsTopAlbums": "Album terpopuler",
+  "statsLast30Days": "30 hari terakhir",
+  "statsHistory": "Riwayat",
+  "statsClear": "Hapus statistik",
+  "statsClearTitle": "Hapus statistik mendengarkan?",
+  "statsClearMessage": "Ini menghapus semua riwayat dan statistik mendengarkan. Tindakan ini tidak dapat dibatalkan.",
+  "statsPlaysCount": "{count} pemutaran",
+  "statsEmpty": "Mulai mendengarkan untuk melihat statistik Anda.",
+  "historyTitle": "Riwayat mendengarkan",
+  "historyEmpty": "Belum ada riwayat mendengarkan"
 }

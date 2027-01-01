@@ -19,6 +19,7 @@ import 'pages/profile.dart';
 import 'pages/remote.dart';
 import 'pages/settings.dart';
 import 'pages/sign_in_dialog.dart';
+import 'pages/stats.dart';
 import 'pages/source_switcher.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -704,6 +705,10 @@ class PageHost extends StatelessWidget {
         return const ProfilePage();
       case 'search':
         return RemoteSearchPage(source: app.sourceId);
+      case 'stats':
+        return const StatsPage();
+      case 'history':
+        return const HistoryPage();
     }
     return LibraryPage(tab: app.libraryDefaultTab.name);
   }
@@ -828,6 +833,13 @@ class Rail extends StatelessWidget {
                   context.l10n.navSearch,
                   on('/search'),
                   () => app.goTab(3),
+                ),
+                const SizedBox(height: 8),
+                _NavBtn(
+                  'clock',
+                  context.l10n.navStats,
+                  on('/stats') || on('/history'),
+                  () => app.go('/stats'),
                 ),
                 const Spacer(),
                 _NavBtn(

@@ -1645,5 +1645,26 @@
   "propertiesFileType": "文件类型",
   "propertiesFileSize": "文件大小",
   "propertiesFilePath": "文件路径",
-  "explicitContent": "露骨内容"
+  "explicitContent": "露骨内容",
+  "navStats": "收听统计",
+  "statsTitle": "收听统计",
+  "statsTotalPlays": "播放次数",
+  "statsTotalTime": "收听时长",
+  "statsTopTracks": "热门歌曲",
+  "statsTopArtists": "热门艺人",
+  "statsTopAlbums": "热门专辑",
+  "statsLast30Days": "最近 30 天",
+  "statsHistory": "历史记录",
+  "statsClear": "清除统计",
+  "statsClearTitle": "清除收听统计？",
+  "statsClearMessage": "这会删除所有收听历史和统计，且无法恢复。",
+  "statsPlaysCount": "{count} 次播放",
+  "@statsPlaysCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "statsEmpty": "开始播放后这里会显示统计",
+  "historyTitle": "收听历史",
+  "historyEmpty": "还没有收听记录"
 }

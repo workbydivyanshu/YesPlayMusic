@@ -715,5 +715,21 @@
   "propertiesFileType": "ファイル形式",
   "propertiesFileSize": "ファイルサイズ",
   "propertiesFilePath": "ファイルパス",
-  "explicitContent": "露骨な表現を含むコンテンツ"
+  "explicitContent": "露骨な表現を含むコンテンツ",
+  "navStats": "再生統計",
+  "statsTitle": "再生統計",
+  "statsTotalPlays": "総再生回数",
+  "statsTotalTime": "再生時間",
+  "statsTopTracks": "トップ曲",
+  "statsTopArtists": "トップアーティスト",
+  "statsTopAlbums": "トップアルバム",
+  "statsLast30Days": "過去 30 日間",
+  "statsHistory": "履歴",
+  "statsClear": "統計を消去",
+  "statsClearTitle": "再生統計を消去しますか？",
+  "statsClearMessage": "再生履歴と統計をすべて削除します。元に戻せません。",
+  "statsPlaysCount": "{count} 回再生",
+  "statsEmpty": "再生を始めると統計が表示されます。",
+  "historyTitle": "再生履歴",
+  "historyEmpty": "再生履歴がありません"
 }

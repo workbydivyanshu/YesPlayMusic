@@ -728,5 +728,21 @@
   "propertiesFileType": "Bestandstype",
   "propertiesFileSize": "Bestandsgrootte",
   "propertiesFilePath": "Bestandspad",
-  "explicitContent": "Expliciete inhoud"
+  "explicitContent": "Expliciete inhoud",
+  "navStats": "Luisterstatistieken",
+  "statsTitle": "Luisterstatistieken",
+  "statsTotalPlays": "Totaal afgespeeld",
+  "statsTotalTime": "Luistertijd",
+  "statsTopTracks": "Topnummers",
+  "statsTopArtists": "Topartiesten",
+  "statsTopAlbums": "Topalbums",
+  "statsLast30Days": "Laatste 30 dagen",
+  "statsHistory": "Geschiedenis",
+  "statsClear": "Statistieken wissen",
+  "statsClearTitle": "Luisterstatistieken wissen?",
+  "statsClearMessage": "Hiermee worden alle luistergeschiedenis en statistieken verwijderd. Dit kan niet ongedaan worden gemaakt.",
+  "statsPlaysCount": "{count} keer afgespeeld",
+  "statsEmpty": "Begin met luisteren om je statistieken te zien.",
+  "historyTitle": "Luistergeschiedenis",
+  "historyEmpty": "Nog geen luistergeschiedenis"
 }

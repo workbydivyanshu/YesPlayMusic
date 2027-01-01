@@ -2408,4 +2408,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get explicitContent => 'Explicit content';
+
+  @override
+  String get navStats => 'Listening stats';
+
+  @override
+  String get statsTitle => 'Listening stats';
+
+  @override
+  String get statsTotalPlays => 'Total plays';
+
+  @override
+  String get statsTotalTime => 'Listening time';
+
+  @override
+  String get statsTopTracks => 'Top tracks';
+
+  @override
+  String get statsTopArtists => 'Top artists';
+
+  @override
+  String get statsTopAlbums => 'Top albums';
+
+  @override
+  String get statsLast30Days => 'Last 30 days';
+
+  @override
+  String get statsHistory => 'History';
+
+  @override
+  String get statsClear => 'Clear stats';
+
+  @override
+  String get statsClearTitle => 'Clear listening stats?';
+
+  @override
+  String get statsClearMessage =>
+      'This removes all listening history and statistics. This cannot be undone.';
+
+  @override
+  String statsPlaysCount(int count) {
+    return '$count plays';
+  }
+
+  @override
+  String get statsEmpty => 'Start listening to see your stats';
+
+  @override
+  String get historyTitle => 'Listening history';
+
+  @override
+  String get historyEmpty => 'No listening history yet';
 }

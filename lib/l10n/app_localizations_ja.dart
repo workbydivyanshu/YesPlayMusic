@@ -2365,4 +2365,54 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get explicitContent => '露骨な表現を含むコンテンツ';
+
+  @override
+  String get navStats => '再生統計';
+
+  @override
+  String get statsTitle => '再生統計';
+
+  @override
+  String get statsTotalPlays => '総再生回数';
+
+  @override
+  String get statsTotalTime => '再生時間';
+
+  @override
+  String get statsTopTracks => 'トップ曲';
+
+  @override
+  String get statsTopArtists => 'トップアーティスト';
+
+  @override
+  String get statsTopAlbums => 'トップアルバム';
+
+  @override
+  String get statsLast30Days => '過去 30 日間';
+
+  @override
+  String get statsHistory => '履歴';
+
+  @override
+  String get statsClear => '統計を消去';
+
+  @override
+  String get statsClearTitle => '再生統計を消去しますか？';
+
+  @override
+  String get statsClearMessage => '再生履歴と統計をすべて削除します。元に戻せません。';
+
+  @override
+  String statsPlaysCount(int count) {
+    return '$count 回再生';
+  }
+
+  @override
+  String get statsEmpty => '再生を始めると統計が表示されます。';
+
+  @override
+  String get historyTitle => '再生履歴';
+
+  @override
+  String get historyEmpty => '再生履歴がありません';
 }

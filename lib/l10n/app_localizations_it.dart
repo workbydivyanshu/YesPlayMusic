@@ -2422,4 +2422,55 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get explicitContent => 'Contenuto esplicito';
+
+  @override
+  String get navStats => 'Statistiche di ascolto';
+
+  @override
+  String get statsTitle => 'Statistiche di ascolto';
+
+  @override
+  String get statsTotalPlays => 'Riproduzioni totali';
+
+  @override
+  String get statsTotalTime => 'Tempo di ascolto';
+
+  @override
+  String get statsTopTracks => 'Brani più ascoltati';
+
+  @override
+  String get statsTopArtists => 'Artisti più ascoltati';
+
+  @override
+  String get statsTopAlbums => 'Album più ascoltati';
+
+  @override
+  String get statsLast30Days => 'Ultimi 30 giorni';
+
+  @override
+  String get statsHistory => 'Cronologia';
+
+  @override
+  String get statsClear => 'Cancella statistiche';
+
+  @override
+  String get statsClearTitle => 'Cancellare le statistiche di ascolto?';
+
+  @override
+  String get statsClearMessage =>
+      'Rimuove tutta la cronologia e le statistiche di ascolto. L\'operazione non è reversibile.';
+
+  @override
+  String statsPlaysCount(int count) {
+    return '$count riproduzioni';
+  }
+
+  @override
+  String get statsEmpty => 'Inizia ad ascoltare per vedere le statistiche.';
+
+  @override
+  String get historyTitle => 'Cronologia di ascolto';
+
+  @override
+  String get historyEmpty => 'Nessuna cronologia di ascolto';
 }

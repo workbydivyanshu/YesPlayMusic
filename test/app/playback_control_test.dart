@@ -255,14 +255,17 @@ void main() {
     'failed revoke save blocks control for the rest of the session',
     () async {
       await app.setAllowPlayback(id, true, expectedManifest: plugin().manifest);
-      final prefs = File(p.join(AppState.supportDir(), 'prefs.json'));
-      await Process.run('chmod', ['444', prefs.path]);
+      // prefs.json is now written atomically (temp file + rename in the same
+      // directory), so a read-only file no longer blocks the save; make the
+      // directory non-writable to exercise the same save-failure path.
+      final dir = Directory(AppState.supportDir());
+      await Process.run('chmod', ['555', dir.path]);
       try {
         await expectLater(app.setAllowPlayback(id, false), throwsA(anything));
         // 写盘失败后 prefs 里可能还留着授权，但本会话必须继续阻断。
         expect(app.isPlaybackAllowed(id), isFalse);
       } finally {
-        await Process.run('chmod', ['644', prefs.path]);
+        await Process.run('chmod', ['755', dir.path]);
       }
       await app.setAllowPlayback(id, true, expectedManifest: plugin().manifest);
       expect(app.isPlaybackAllowed(id), isTrue);

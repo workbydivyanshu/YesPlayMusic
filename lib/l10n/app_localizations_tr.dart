@@ -2409,4 +2409,55 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get explicitContent => 'Müstehcen içerik';
+
+  @override
+  String get navStats => 'Dinleme istatistikleri';
+
+  @override
+  String get statsTitle => 'Dinleme istatistikleri';
+
+  @override
+  String get statsTotalPlays => 'Toplam çalma';
+
+  @override
+  String get statsTotalTime => 'Dinleme süresi';
+
+  @override
+  String get statsTopTracks => 'En çok dinlenen şarkılar';
+
+  @override
+  String get statsTopArtists => 'En çok dinlenen sanatçılar';
+
+  @override
+  String get statsTopAlbums => 'En çok dinlenen albümler';
+
+  @override
+  String get statsLast30Days => 'Son 30 gün';
+
+  @override
+  String get statsHistory => 'Geçmiş';
+
+  @override
+  String get statsClear => 'İstatistikleri temizle';
+
+  @override
+  String get statsClearTitle => 'Dinleme istatistikleri temizlensin mi?';
+
+  @override
+  String get statsClearMessage =>
+      'Tüm dinleme geçmişini ve istatistikleri siler. Bu işlem geri alınamaz.';
+
+  @override
+  String statsPlaysCount(int count) {
+    return '$count çalma';
+  }
+
+  @override
+  String get statsEmpty => 'İstatistiklerini görmek için dinlemeye başla.';
+
+  @override
+  String get historyTitle => 'Dinleme geçmişi';
+
+  @override
+  String get historyEmpty => 'Henüz dinleme geçmişi yok';
 }

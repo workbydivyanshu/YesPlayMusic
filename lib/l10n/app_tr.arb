@@ -728,5 +728,21 @@
   "propertiesFileType": "Dosya türü",
   "propertiesFileSize": "Dosya boyutu",
   "propertiesFilePath": "Dosya yolu",
-  "explicitContent": "Müstehcen içerik"
+  "explicitContent": "Müstehcen içerik",
+  "navStats": "Dinleme istatistikleri",
+  "statsTitle": "Dinleme istatistikleri",
+  "statsTotalPlays": "Toplam çalma",
+  "statsTotalTime": "Dinleme süresi",
+  "statsTopTracks": "En çok dinlenen şarkılar",
+  "statsTopArtists": "En çok dinlenen sanatçılar",
+  "statsTopAlbums": "En çok dinlenen albümler",
+  "statsLast30Days": "Son 30 gün",
+  "statsHistory": "Geçmiş",
+  "statsClear": "İstatistikleri temizle",
+  "statsClearTitle": "Dinleme istatistikleri temizlensin mi?",
+  "statsClearMessage": "Tüm dinleme geçmişini ve istatistikleri siler. Bu işlem geri alınamaz.",
+  "statsPlaysCount": "{count} çalma",
+  "statsEmpty": "İstatistiklerini görmek için dinlemeye başla.",
+  "historyTitle": "Dinleme geçmişi",
+  "historyEmpty": "Henüz dinleme geçmişi yok"
 }

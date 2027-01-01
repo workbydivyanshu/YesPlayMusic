@@ -728,5 +728,21 @@
   "propertiesFileType": "Loại tệp",
   "propertiesFileSize": "Dung lượng tệp",
   "propertiesFilePath": "Đường dẫn tệp",
-  "explicitContent": "Nội dung nhạy cảm"
+  "explicitContent": "Nội dung nhạy cảm",
+  "navStats": "Thống kê nghe",
+  "statsTitle": "Thống kê nghe",
+  "statsTotalPlays": "Tổng số lần phát",
+  "statsTotalTime": "Thời gian nghe",
+  "statsTopTracks": "Bài hát nghe nhiều nhất",
+  "statsTopArtists": "Nghệ sĩ nghe nhiều nhất",
+  "statsTopAlbums": "Album nghe nhiều nhất",
+  "statsLast30Days": "30 ngày qua",
+  "statsHistory": "Lịch sử",
+  "statsClear": "Xóa thống kê",
+  "statsClearTitle": "Xóa thống kê nghe?",
+  "statsClearMessage": "Thao tác này sẽ xóa toàn bộ lịch sử và thống kê nghe. Không thể hoàn tác.",
+  "statsPlaysCount": "{count} lần phát",
+  "statsEmpty": "Bắt đầu nghe để xem thống kê của bạn.",
+  "historyTitle": "Lịch sử nghe",
+  "historyEmpty": "Chưa có lịch sử nghe"
 }

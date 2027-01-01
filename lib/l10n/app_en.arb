@@ -793,5 +793,21 @@
   "propertiesFileType": "File Type",
   "propertiesFileSize": "File Size",
   "propertiesFilePath": "File Path",
-  "explicitContent": "Explicit content"
+  "explicitContent": "Explicit content",
+  "navStats": "Listening stats",
+  "statsTitle": "Listening stats",
+  "statsTotalPlays": "Total plays",
+  "statsTotalTime": "Listening time",
+  "statsTopTracks": "Top tracks",
+  "statsTopArtists": "Top artists",
+  "statsTopAlbums": "Top albums",
+  "statsLast30Days": "Last 30 days",
+  "statsHistory": "History",
+  "statsClear": "Clear stats",
+  "statsClearTitle": "Clear listening stats?",
+  "statsClearMessage": "This removes all listening history and statistics. This cannot be undone.",
+  "statsPlaysCount": "{count} plays",
+  "statsEmpty": "Start listening to see your stats",
+  "historyTitle": "Listening history",
+  "historyEmpty": "No listening history yet"
 }

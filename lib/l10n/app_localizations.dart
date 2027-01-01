@@ -4254,6 +4254,102 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'露骨内容'**
   String get explicitContent;
+
+  /// No description provided for @navStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'收听统计'**
+  String get navStats;
+
+  /// No description provided for @statsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'收听统计'**
+  String get statsTitle;
+
+  /// No description provided for @statsTotalPlays.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放次数'**
+  String get statsTotalPlays;
+
+  /// No description provided for @statsTotalTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'收听时长'**
+  String get statsTotalTime;
+
+  /// No description provided for @statsTopTracks.
+  ///
+  /// In zh, this message translates to:
+  /// **'热门歌曲'**
+  String get statsTopTracks;
+
+  /// No description provided for @statsTopArtists.
+  ///
+  /// In zh, this message translates to:
+  /// **'热门艺人'**
+  String get statsTopArtists;
+
+  /// No description provided for @statsTopAlbums.
+  ///
+  /// In zh, this message translates to:
+  /// **'热门专辑'**
+  String get statsTopAlbums;
+
+  /// No description provided for @statsLast30Days.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近 30 天'**
+  String get statsLast30Days;
+
+  /// No description provided for @statsHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史记录'**
+  String get statsHistory;
+
+  /// No description provided for @statsClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除统计'**
+  String get statsClear;
+
+  /// No description provided for @statsClearTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除收听统计？'**
+  String get statsClearTitle;
+
+  /// No description provided for @statsClearMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'这会删除所有收听历史和统计，且无法恢复。'**
+  String get statsClearMessage;
+
+  /// No description provided for @statsPlaysCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 次播放'**
+  String statsPlaysCount(int count);
+
+  /// No description provided for @statsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始播放后这里会显示统计'**
+  String get statsEmpty;
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'收听历史'**
+  String get historyTitle;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有收听记录'**
+  String get historyEmpty;
 }
 
 class _AppLocalizationsDelegate

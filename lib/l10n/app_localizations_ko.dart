@@ -2366,4 +2366,54 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get explicitContent => '노골적인 콘텐츠';
+
+  @override
+  String get navStats => '청취 통계';
+
+  @override
+  String get statsTitle => '청취 통계';
+
+  @override
+  String get statsTotalPlays => '총 재생 수';
+
+  @override
+  String get statsTotalTime => '청취 시간';
+
+  @override
+  String get statsTopTracks => '인기 트랙';
+
+  @override
+  String get statsTopArtists => '인기 아티스트';
+
+  @override
+  String get statsTopAlbums => '인기 앨범';
+
+  @override
+  String get statsLast30Days => '최근 30일';
+
+  @override
+  String get statsHistory => '기록';
+
+  @override
+  String get statsClear => '통계 지우기';
+
+  @override
+  String get statsClearTitle => '청취 통계를 지울까요?';
+
+  @override
+  String get statsClearMessage => '모든 청취 기록과 통계가 삭제됩니다. 되돌릴 수 없습니다.';
+
+  @override
+  String statsPlaysCount(int count) {
+    return '$count회 재생';
+  }
+
+  @override
+  String get statsEmpty => '재생을 시작하면 통계가 표시됩니다.';
+
+  @override
+  String get historyTitle => '청취 기록';
+
+  @override
+  String get historyEmpty => '청취 기록이 없습니다';
 }

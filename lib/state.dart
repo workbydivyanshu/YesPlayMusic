@@ -38,6 +38,7 @@ import 'music/replay_gain.dart';
 import 'music/scrobble.dart';
 import 'music/source.dart';
 import 'player_state_store.dart';
+import 'playlog.dart';
 import 'plugin/cache_invalidation.dart';
 import 'plugin/diagnostics.dart';
 import 'plugin/installer.dart';
@@ -132,6 +133,7 @@ class AppState extends ChangeNotifier {
         .delete(recursive: true)
         .then((_) {}, onError: (_) {});
     liked.addAll(_loadLiked());
+    playEvents.addAll(_loadPlaylog());
     _restorePlayer();
     _loadSearchHistory();
     pos.addListener(_savePlayerSoon);
@@ -2940,6 +2942,92 @@ class AppState extends ChangeNotifier {
 
   bool get isLiked => liked.contains(track.key);
 
+  // ───── Listening log (on-device only) ─────
+  final List<PlayEvent> playEvents = [];
+
+  static String _playlogPath() => p.join(supportDir(), 'playlog.json');
+
+  List<PlayEvent> _loadPlaylog() {
+    try {
+      return PlayLogStore(_playlogPath()).load();
+    } catch (e) {
+      debugPrint('playlog: $e');
+      return [];
+    }
+  }
+
+  void _savePlaylog() {
+    try {
+      PlayLogStore(_playlogPath()).save(playEvents);
+    } catch (e) {
+      debugPrint('playlog: $e');
+    }
+  }
+
+  void clearPlaylog() {
+    if (playEvents.isEmpty) return;
+    playEvents.clear();
+    _savePlaylog();
+    notifyListeners();
+  }
+
+  String _playlogKey = '';
+  Track? _playlogTrack;
+  double _playlogAccum = 0;
+  double _playlogLastPos = 0;
+  bool _playlogFired = false;
+
+  /// Start a new play-through for [t] with the position already elapsed
+  /// ([pos]) as the baseline; prior partial listening is not credited.
+  void _resetPlaylog(Track? t, double pos) {
+    _playlogKey = t?.key ?? '';
+    _playlogTrack = t;
+    _playlogAccum = 0;
+    _playlogLastPos = pos;
+    _playlogFired = false;
+  }
+
+  void _recordPlaySample(Track t, double v, bool isPlaying) {
+    if (_playlogKey != t.key || _playlogTrack == null) {
+      _resetPlaylog(t, v);
+      return;
+    }
+    if (!isPlaying) {
+      _playlogLastPos = v;
+      return;
+    }
+    final delta = v - _playlogLastPos;
+    _playlogLastPos = v;
+    // Backward jump or >2s forward: treat as a seek, reset baseline, credit 0.
+    if (delta <= 0 || delta > 2) return;
+    _playlogAccum += delta;
+    final duration = playbackDuration;
+    if (!_playlogFired && duration > 0 && _playlogAccum >= duration * 0.5) {
+      _firePlayEvent(t, duration);
+    }
+  }
+
+  void _firePlayEvent(Track t, double duration) {
+    if (_playlogFired) return;
+    _playlogFired = true;
+    final ev = PlayEvent(
+      ts: DateTime.now().millisecondsSinceEpoch,
+      key: t.key,
+      title: t.title,
+      artist: t.artist,
+      album: t.album,
+      source: t.ref?.source ?? 'local',
+      durationSec: duration,
+      listenedSec: _playlogAccum,
+    );
+    playEvents.add(ev);
+    if (playEvents.length > PlayLogStore.maxEvents) {
+      playEvents.removeRange(0, playEvents.length - PlayLogStore.maxEvents);
+    }
+    _savePlaylog();
+    notifyListeners();
+  }
+
   PlaybackEngine? _engine;
 
   /// Creates the playback engine; tests swap in a fake.
@@ -3175,6 +3263,7 @@ class AppState extends ChangeNotifier {
         if (_engineSeconds <= 0) unawaited(_readGaplessDuration(e, track.key));
       }
       _scrobbler.position(track.ref!, v, playing: playing);
+      _recordPlaySample(track, v, playing);
       _reconcileNext();
     };
     e.onDuration = (d) {
@@ -3186,7 +3275,11 @@ class AppState extends ChangeNotifier {
     };
     e.onInterrupted = _reopenInterruptedStream;
     e.onAdvanced = _onAdvanced;
-    e.onError = (msg) => showToast(L.toastPlaybackError(msg));
+    e.onError = (msg) {
+      // Stream error before the threshold/end ends the play-through silently.
+      _resetPlaylog(track, position);
+      showToast(L.toastPlaybackError(msg));
+    };
     e.setVolume(effectiveVolume);
     e.setEq(eq);
     return e;
@@ -3196,6 +3289,11 @@ class AppState extends ChangeNotifier {
   /// 再按循环模式前进。HTTP 中断恢复走 [_reopenInterruptedStream]，不走这里。
   void _handleCompleted({bool natural = true}) {
     final e = _engine;
+    final ended = track;
+    // Natural track end fires once even below the 50% threshold; an
+    // interruption failure (natural=false) never counts as a play.
+    if (natural && !_playlogFired) _firePlayEvent(ended, playbackDuration);
+    _resetPlaylog(ended, 0);
     _scrobbler.reset();
     // 睡眠定时「放完这首」：在下一首开头停下
     if (sleepAfterTrack) {
@@ -3261,6 +3359,7 @@ class AppState extends ChangeNotifier {
     _cancelPrefetch();
     _armedSig = null;
     _gaplessDurationPending = false;
+    _resetPlaylog(null, 0);
     if (_loadedKey == null && _engineKey == null) return;
     _loadedKey = null;
     _engineKey = null;
@@ -3541,6 +3640,9 @@ class AppState extends ChangeNotifier {
   /// mpv 自己切到了排好的那首。
   void _onAdvanced(String key) {
     _armedSig = null;
+    final previous = track;
+    // Gapless advance means the previous track played to its natural end.
+    if (!_playlogFired) _firePlayEvent(previous, playbackDuration);
     final n = _nextTrack;
     if (n != null && n.key == key) {
       index = index + 1 < queue.length ? index + 1 : 0;
@@ -3557,6 +3659,7 @@ class AppState extends ChangeNotifier {
     }
     final t = track;
     position = 0;
+    _resetPlaylog(t, 0);
     _scrubbing = false;
     _engineSeconds = 0;
     _loadedKey = key;
@@ -3878,6 +3981,7 @@ class AppState extends ChangeNotifier {
       return;
     }
     _loadedKey = t.key;
+    _resetPlaylog(t, position);
     seekRevision++;
     _scrubbing = false;
     _armedSig = null;
@@ -4159,6 +4263,7 @@ class AppState extends ChangeNotifier {
       }
     }
     position = 0;
+    _resetPlaylog(track, 0);
     if (!completed && index != previous) _restartLoadedTrack();
     _playerStructureChanged();
     notifyListeners();
@@ -4177,6 +4282,7 @@ class AppState extends ChangeNotifier {
       index--;
       position = 0;
       _cameBackTo = track.key;
+      _resetPlaylog(track, 0);
     }
     playing = play;
     _playerStructureChanged();
@@ -4208,6 +4314,7 @@ class AppState extends ChangeNotifier {
       index++;
     }
     position = 0;
+    _resetPlaylog(track, 0);
     playing = true;
     _playerStructureChanged();
     notifyListeners();
@@ -4260,6 +4367,7 @@ class AppState extends ChangeNotifier {
       _shuffleRest();
     }
     position = 0;
+    _resetPlaylog(track, 0);
     playing = true;
     _restartLoadedTrack();
     _playerStructureChanged();
@@ -4274,6 +4382,7 @@ class AppState extends ChangeNotifier {
     final previous = index;
     index = i.clamp(0, queue.length - 1);
     position = 0;
+    _resetPlaylog(track, 0);
     playing = true;
     if (index != previous) _restartLoadedTrack();
     _playerStructureChanged();
@@ -4283,6 +4392,7 @@ class AppState extends ChangeNotifier {
 
   void _restartLoadedTrack() {
     if (!_engineOnTrack) return;
+    _resetPlaylog(track, 0);
     _scrubbing = false;
     _scrobbler.reset();
     _seekEngine(Duration.zero);
@@ -4360,6 +4470,7 @@ class AppState extends ChangeNotifier {
 
   void clearQueue() {
     _scrobbler.finish();
+    _resetPlaylog(null, 0);
     queue = [];
     index = 0;
     position = 0;

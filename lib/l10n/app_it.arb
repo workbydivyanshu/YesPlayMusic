@@ -728,5 +728,21 @@
   "propertiesFileType": "Tipo di file",
   "propertiesFileSize": "Dimensione file",
   "propertiesFilePath": "Percorso file",
-  "explicitContent": "Contenuto esplicito"
+  "explicitContent": "Contenuto esplicito",
+  "navStats": "Statistiche di ascolto",
+  "statsTitle": "Statistiche di ascolto",
+  "statsTotalPlays": "Riproduzioni totali",
+  "statsTotalTime": "Tempo di ascolto",
+  "statsTopTracks": "Brani più ascoltati",
+  "statsTopArtists": "Artisti più ascoltati",
+  "statsTopAlbums": "Album più ascoltati",
+  "statsLast30Days": "Ultimi 30 giorni",
+  "statsHistory": "Cronologia",
+  "statsClear": "Cancella statistiche",
+  "statsClearTitle": "Cancellare le statistiche di ascolto?",
+  "statsClearMessage": "Rimuove tutta la cronologia e le statistiche di ascolto. L'operazione non è reversibile.",
+  "statsPlaysCount": "{count} riproduzioni",
+  "statsEmpty": "Inizia ad ascoltare per vedere le statistiche.",
+  "historyTitle": "Cronologia di ascolto",
+  "historyEmpty": "Nessuna cronologia di ascolto"
 }

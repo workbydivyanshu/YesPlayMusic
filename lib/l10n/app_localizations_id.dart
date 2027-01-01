@@ -2406,4 +2406,55 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get explicitContent => 'Konten eksplisit';
+
+  @override
+  String get navStats => 'Statistik mendengarkan';
+
+  @override
+  String get statsTitle => 'Statistik mendengarkan';
+
+  @override
+  String get statsTotalPlays => 'Total pemutaran';
+
+  @override
+  String get statsTotalTime => 'Waktu mendengarkan';
+
+  @override
+  String get statsTopTracks => 'Lagu terpopuler';
+
+  @override
+  String get statsTopArtists => 'Artis terpopuler';
+
+  @override
+  String get statsTopAlbums => 'Album terpopuler';
+
+  @override
+  String get statsLast30Days => '30 hari terakhir';
+
+  @override
+  String get statsHistory => 'Riwayat';
+
+  @override
+  String get statsClear => 'Hapus statistik';
+
+  @override
+  String get statsClearTitle => 'Hapus statistik mendengarkan?';
+
+  @override
+  String get statsClearMessage =>
+      'Ini menghapus semua riwayat dan statistik mendengarkan. Tindakan ini tidak dapat dibatalkan.';
+
+  @override
+  String statsPlaysCount(int count) {
+    return '$count pemutaran';
+  }
+
+  @override
+  String get statsEmpty => 'Mulai mendengarkan untuk melihat statistik Anda.';
+
+  @override
+  String get historyTitle => 'Riwayat mendengarkan';
+
+  @override
+  String get historyEmpty => 'Belum ada riwayat mendengarkan';
 }

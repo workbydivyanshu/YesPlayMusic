@@ -728,5 +728,21 @@
   "propertiesFileType": "ประเภทไฟล์",
   "propertiesFileSize": "ขนาดไฟล์",
   "propertiesFilePath": "พาธไฟล์",
-  "explicitContent": "เนื้อหาโจ่งแจ้ง"
+  "explicitContent": "เนื้อหาโจ่งแจ้ง",
+  "navStats": "สถิติการฟัง",
+  "statsTitle": "สถิติการฟัง",
+  "statsTotalPlays": "จำนวนเล่นทั้งหมด",
+  "statsTotalTime": "เวลาที่ฟัง",
+  "statsTopTracks": "เพลงยอดนิยม",
+  "statsTopArtists": "ศิลปินยอดนิยม",
+  "statsTopAlbums": "อัลบั้มยอดนิยม",
+  "statsLast30Days": "30 วันที่ผ่านมา",
+  "statsHistory": "ประวัติ",
+  "statsClear": "ล้างสถิติ",
+  "statsClearTitle": "ล้างสถิติการฟังหรือไม่?",
+  "statsClearMessage": "การดำเนินการนี้จะลบประวัติและสถิติการฟังทั้งหมดและไม่สามารถย้อนกลับได้",
+  "statsPlaysCount": "เล่น {count} ครั้ง",
+  "statsEmpty": "เริ่มฟังเพื่อดูสถิติของคุณ",
+  "historyTitle": "ประวัติการฟัง",
+  "historyEmpty": "ยังไม่มีประวัติการฟัง"
 }

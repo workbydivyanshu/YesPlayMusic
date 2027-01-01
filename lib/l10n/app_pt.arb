@@ -728,5 +728,21 @@
   "propertiesFileType": "Tipo de arquivo",
   "propertiesFileSize": "Tamanho do arquivo",
   "propertiesFilePath": "Caminho do arquivo",
-  "explicitContent": "Conteúdo explícito"
+  "explicitContent": "Conteúdo explícito",
+  "navStats": "Estatísticas de escuta",
+  "statsTitle": "Estatísticas de escuta",
+  "statsTotalPlays": "Reproduções totais",
+  "statsTotalTime": "Tempo de escuta",
+  "statsTopTracks": "Músicas mais ouvidas",
+  "statsTopArtists": "Artistas mais ouvidos",
+  "statsTopAlbums": "Álbuns mais ouvidos",
+  "statsLast30Days": "Últimos 30 dias",
+  "statsHistory": "Histórico",
+  "statsClear": "Limpar estatísticas",
+  "statsClearTitle": "Limpar estatísticas de escuta?",
+  "statsClearMessage": "Isso remove todo o histórico e as estatísticas de escuta. Não pode ser desfeito.",
+  "statsPlaysCount": "{count} reproduções",
+  "statsEmpty": "Comece a ouvir para ver suas estatísticas.",
+  "historyTitle": "Histórico de escuta",
+  "historyEmpty": "Nenhum histórico de escuta ainda"
 }
