@@ -2329,6 +2329,18 @@ abstract class AppLocalizations {
   /// **'加入时间'**
   String get sortAddedTime;
 
+  /// No description provided for @sortDurationAsc.
+  ///
+  /// In zh, this message translates to:
+  /// **'时长 短-长'**
+  String get sortDurationAsc;
+
+  /// No description provided for @sortDurationDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'时长 长-短'**
+  String get sortDurationDesc;
+
   /// Library songs sort option: order by artist name from A to Z
   ///
   /// In zh, this message translates to:

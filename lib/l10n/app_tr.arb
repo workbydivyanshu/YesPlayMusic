@@ -384,6 +384,8 @@
   "sortReleaseDate": "Yayın Tarihi",
   "sortDefault": "Varsayılan",
   "sortAddedTime": "Eklenme Tarihi",
+  "sortDurationAsc": "Süre kısa-uzun",
+  "sortDurationDesc": "Süre uzun-kısa",
   "sortArtistAZ": "Sanatçı A-Z",
   "sortArtistZA": "Sanatçı Z-A",
   "sortAlbumAZ": "Albüm A-Z",

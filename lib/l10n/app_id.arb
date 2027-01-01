@@ -384,6 +384,8 @@
   "sortReleaseDate": "Tanggal rilis",
   "sortDefault": "Default",
   "sortAddedTime": "Tanggal ditambahkan",
+  "sortDurationAsc": "Durasi pendek-panjang",
+  "sortDurationDesc": "Durasi panjang-pendek",
   "sortArtistAZ": "Artis A-Z",
   "sortArtistZA": "Artis Z-A",
   "sortAlbumAZ": "Album A-Z",

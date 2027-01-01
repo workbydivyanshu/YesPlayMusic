@@ -1232,6 +1232,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sortAddedTime => 'Ngày thêm';
 
   @override
+  String get sortDurationAsc => 'Thời lượng ngắn-dài';
+
+  @override
+  String get sortDurationDesc => 'Thời lượng dài-ngắn';
+
+  @override
   String get sortArtistAZ => 'Nghệ sĩ A-Z';
 
   @override

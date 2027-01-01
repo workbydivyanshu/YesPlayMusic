@@ -384,6 +384,8 @@
   "sortReleaseDate": "Uitgavedatum",
   "sortDefault": "Standaard",
   "sortAddedTime": "Datum toegevoegd",
+  "sortDurationAsc": "Duur kort-lang",
+  "sortDurationDesc": "Duur lang-kort",
   "sortArtistAZ": "Artiest A-Z",
   "sortArtistZA": "Artiest Z-A",
   "sortAlbumAZ": "Album A-Z",

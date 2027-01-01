@@ -1245,6 +1245,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sortAddedTime => 'Datum toegevoegd';
 
   @override
+  String get sortDurationAsc => 'Duur kort-lang';
+
+  @override
+  String get sortDurationDesc => 'Duur lang-kort';
+
+  @override
   String get sortArtistAZ => 'Artiest A-Z';
 
   @override

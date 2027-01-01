@@ -687,6 +687,8 @@
   "sortReleaseDate": "发行时间",
   "sortDefault": "默认",
   "sortAddedTime": "加入时间",
+  "sortDurationAsc": "时长 短-长",
+  "sortDurationDesc": "时长 长-短",
   "@sortAddedTime": {
     "description": "Library songs sort option: order by when songs were added"
   },

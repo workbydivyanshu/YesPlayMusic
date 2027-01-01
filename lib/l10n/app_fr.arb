@@ -382,6 +382,8 @@
   "sortReleaseDate": "Date de sortie",
   "sortDefault": "Par défaut",
   "sortAddedTime": "Date d'ajout",
+  "sortDurationAsc": "Durée courte-longue",
+  "sortDurationDesc": "Durée longue-courte",
   "sortArtistAZ": "Artiste A-Z",
   "sortArtistZA": "Artiste Z-A",
   "sortAlbumAZ": "Album A-Z",

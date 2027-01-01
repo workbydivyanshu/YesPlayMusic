@@ -1206,6 +1206,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sortAddedTime => '추가된 날짜';
 
   @override
+  String get sortDurationAsc => '길이 짧은순';
+
+  @override
+  String get sortDurationDesc => '길이 긴순';
+
+  @override
   String get sortArtistAZ => '아티스트 A-Z';
 
   @override

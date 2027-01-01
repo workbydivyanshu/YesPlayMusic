@@ -38,8 +38,6 @@ class LibraryPage extends StatelessWidget {
             !(app.showLibraryFolders && app.effectiveSourceId == 'local')
         ? 'albums'
         : tab;
-    String alphaLabel(String az, String za, LibrarySongSort sort) =>
-        app.songSort == sort && app.songSortDescending ? za : az;
     Widget body;
     Widget? right;
     if (app.pendingPluginSource) {
@@ -51,28 +49,6 @@ class LibraryPage extends StatelessWidget {
       switch (activeTab) {
         case 'songs':
           body = const _SongsBody();
-          right = TextTabs(
-            labels: [
-              context.l10n.sortAddedTime,
-              alphaLabel(
-                context.l10n.sortTitleAZ,
-                context.l10n.sortTitleZA,
-                LibrarySongSort.title,
-              ),
-              alphaLabel(
-                context.l10n.sortArtistAZ,
-                context.l10n.sortArtistZA,
-                LibrarySongSort.artist,
-              ),
-              alphaLabel(
-                context.l10n.sortAlbumAZ,
-                context.l10n.sortAlbumZA,
-                LibrarySongSort.album,
-              ),
-            ],
-            selected: app.songSort.index,
-            onChanged: (i) => app.selectSongSort(LibrarySongSort.values[i]),
-          );
         case 'playlists':
           body = const _PlaylistsBody();
           right = _PlaylistTabs();
@@ -1715,12 +1691,14 @@ class _SongsBodyState extends State<_SongsBody> {
     final rowEnds = <double>[];
     var y = 0.0;
     for (final s in sections) {
-      final gap = rows.isEmpty ? 0 : 1;
-      sectionRows.add((rows.length, s));
-      rows.add((s, null, gap));
-      rowStarts.add(y);
-      y += gap == 0 ? _firstMonthH : _monthH;
-      rowEnds.add(y);
+      if (s.section.label.isNotEmpty) {
+        final gap = rows.isEmpty ? 0 : 1;
+        sectionRows.add((rows.length, s));
+        rows.add((s, null, gap));
+        rowStarts.add(y);
+        y += gap == 0 ? _firstMonthH : _monthH;
+        rowEnds.add(y);
+      }
       for (final r in s.section.rows) {
         rows.add((s, r, 0));
         rowStarts.add(y);
@@ -1842,6 +1820,31 @@ class _SongsBodyState extends State<_SongsBody> {
                       app.playList(playable, from: 'library', shuffled: true),
                 ),
                 const Spacer(),
+                TextTabs(
+                  labels: [
+                    l.sortAddedTime,
+                    app.songSort == LibrarySongSort.title &&
+                            app.songSortDescending
+                        ? l.sortTitleZA
+                        : l.sortTitleAZ,
+                    app.songSort == LibrarySongSort.artist &&
+                            app.songSortDescending
+                        ? l.sortArtistZA
+                        : l.sortArtistAZ,
+                    app.songSort == LibrarySongSort.album &&
+                            app.songSortDescending
+                        ? l.sortAlbumZA
+                        : l.sortAlbumAZ,
+                    app.songSort == LibrarySongSort.duration &&
+                            app.songSortDescending
+                        ? l.sortDurationDesc
+                        : l.sortDurationAsc,
+                  ],
+                  selected: app.songSort.index,
+                  onChanged: (i) =>
+                      app.selectSongSort(LibrarySongSort.values[i]),
+                ),
+                const SizedBox(width: 16),
                 tx(_hours(seconds, l), 13, w: w600, c: P.faint),
               ],
             ),
@@ -1859,7 +1862,7 @@ class _SongsBodyState extends State<_SongsBody> {
                 final label = sort == LibrarySongSort.added
                     ? (s.year == null ? null : '${s.year}')
                     : s.section.label;
-                if (label == null || !seenMarks.add(label)) {
+                if (label == null || label.isEmpty || !seenMarks.add(label)) {
                   continue;
                 }
                 final target = i == 0 ? 0.0 : _songsTopPad + rowStarts[i];
@@ -2001,6 +2004,7 @@ String _alphaKey(Track t, LibrarySongSort sort) => switch (sort) {
   LibrarySongSort.artist => t.artist,
   LibrarySongSort.album => t.album,
   LibrarySongSort.added => '',
+  LibrarySongSort.duration => '',
 };
 
 /// 按当前排序分组：按加入时间按月份分，按标题/艺人/专辑按首字母分；行号是在 [ts] 里的位置 + 1。
@@ -2009,6 +2013,18 @@ List<_SongSectionEntry> _songSections(
   AppLocalizations l,
   LibrarySongSort sort,
 ) {
+  if (ts.isEmpty) return const [];
+  if (sort == LibrarySongSort.duration) {
+    return [
+      (
+        section: SongSection('', l.countTracks(ts.length), [
+          for (final (i, t) in ts.indexed) _songRow(i + 1, t),
+        ]),
+        year: null,
+        monthNum: null,
+      ),
+    ];
+  }
   final out = <_SongSectionEntry>[];
   var label = '', rows = <SongRow>[];
   int? curYear, curMonth;

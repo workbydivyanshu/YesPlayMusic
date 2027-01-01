@@ -384,6 +384,8 @@
   "sortReleaseDate": "Ngày phát hành",
   "sortDefault": "Mặc định",
   "sortAddedTime": "Ngày thêm",
+  "sortDurationAsc": "Thời lượng ngắn-dài",
+  "sortDurationDesc": "Thời lượng dài-ngắn",
   "sortArtistAZ": "Nghệ sĩ A-Z",
   "sortArtistZA": "Nghệ sĩ Z-A",
   "sortAlbumAZ": "Album A-Z",

@@ -1240,6 +1240,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sortAddedTime => 'Дата добавления';
 
   @override
+  String get sortDurationAsc => 'Длительность ↑';
+
+  @override
+  String get sortDurationDesc => 'Длительность ↓';
+
+  @override
   String get sortArtistAZ => 'Исполнитель А-Я';
 
   @override

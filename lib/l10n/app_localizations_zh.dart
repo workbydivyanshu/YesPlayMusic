@@ -1202,6 +1202,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sortAddedTime => '加入时间';
 
   @override
+  String get sortDurationAsc => '时长 短-长';
+
+  @override
+  String get sortDurationDesc => '时长 长-短';
+
+  @override
   String get sortArtistAZ => '艺人 A-Z';
 
   @override
@@ -3452,6 +3458,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sortAddedTime => '加入時間';
+
+  @override
+  String get sortDurationAsc => '時長 短-長';
+
+  @override
+  String get sortDurationDesc => '時長 長-短';
 
   @override
   String get sortArtistAZ => '藝人 A-Z';

@@ -1252,6 +1252,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sortAddedTime => 'Date d\'ajout';
 
   @override
+  String get sortDurationAsc => 'Durée courte-longue';
+
+  @override
+  String get sortDurationDesc => 'Durée longue-courte';
+
+  @override
   String get sortArtistAZ => 'Artiste A-Z';
 
   @override

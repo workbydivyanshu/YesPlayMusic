@@ -382,6 +382,8 @@
   "sortReleaseDate": "發行時間",
   "sortDefault": "預設",
   "sortAddedTime": "加入時間",
+  "sortDurationAsc": "時長 短-長",
+  "sortDurationDesc": "時長 長-短",
   "sortArtistAZ": "藝人 A-Z",
   "sortArtistZA": "藝人 Z-A",
   "sortAlbumAZ": "專輯 A-Z",

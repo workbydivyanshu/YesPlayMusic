@@ -85,7 +85,7 @@ class Track {
 }
 
 /// 音乐库歌曲列表支持的排序方式。
-enum LibrarySongSort { added, title, artist, album }
+enum LibrarySongSort { added, title, artist, album, duration }
 
 /// Grouped section initial for A–Z / Z–A song and album shelves:
 /// ASCII Latin A–Z uppercased, or `#` for digits and non-Latin scripts.
@@ -101,7 +101,9 @@ String sortInitial(String value) {
 ///
 /// Added time is newest first; songs without an added time go last.
 /// Title, artist, and album use case-insensitive ordering (reversed to Z–A when
-/// [descending] is true). Ties and undated items keep their input order.
+/// [descending] is true). Duration sorts ascending or descending by seconds,
+/// with unknown (<= 0) durations always last. Ties and undated items keep their
+/// input order.
 List<Track> sortedLibraryTracks(
   Iterable<Track> tracks,
   LibrarySongSort sort, {
@@ -124,11 +126,27 @@ List<Track> sortedLibraryTracks(
     });
     return list;
   }
+  if (sort == LibrarySongSort.duration) {
+    const unknown = 0;
+    final indexed = [for (final (i, t) in list.indexed) (i, t)];
+    indexed.sort((a, b) {
+      final x = a.$2.seconds, y = b.$2.seconds;
+      final xKnown = x > unknown, yKnown = y > unknown;
+      if (xKnown != yKnown) return xKnown ? -1 : 1;
+      if (xKnown && yKnown && x != y) {
+        final c = x.compareTo(y);
+        return descending ? -c : c;
+      }
+      return a.$1.compareTo(b.$1);
+    });
+    return [for (final (_, t) in indexed) t];
+  }
   String key(Track t) => switch (sort) {
     LibrarySongSort.title => t.title,
     LibrarySongSort.artist => t.artist,
     LibrarySongSort.album => t.album,
     LibrarySongSort.added => '',
+    LibrarySongSort.duration => '',
   };
   final indexed = [for (final (i, t) in list.indexed) (i, t)];
   indexed.sort((a, b) {

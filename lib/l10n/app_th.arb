@@ -384,6 +384,8 @@
   "sortReleaseDate": "วันที่วางจำหน่าย",
   "sortDefault": "ค่าเริ่มต้น",
   "sortAddedTime": "วันที่เพิ่ม",
+  "sortDurationAsc": "ระยะเวลา สั้น-ยาว",
+  "sortDurationDesc": "ระยะเวลา ยาว-สั้น",
   "sortArtistAZ": "ศิลปิน A-Z",
   "sortArtistZA": "ศิลปิน Z-A",
   "sortAlbumAZ": "อัลบั้ม A-Z",

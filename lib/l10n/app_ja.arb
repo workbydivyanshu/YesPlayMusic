@@ -382,6 +382,8 @@
   "sortReleaseDate": "リリース日",
   "sortDefault": "デフォルト",
   "sortAddedTime": "追加日",
+  "sortDurationAsc": "再生時間 短→長",
+  "sortDurationDesc": "再生時間 長→短",
   "sortArtistAZ": "アーティスト A-Z",
   "sortArtistZA": "アーティスト Z-A",
   "sortAlbumAZ": "アルバム A-Z",

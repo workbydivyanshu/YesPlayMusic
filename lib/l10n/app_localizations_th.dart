@@ -1224,6 +1224,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String get sortAddedTime => 'วันที่เพิ่ม';
 
   @override
+  String get sortDurationAsc => 'ระยะเวลา สั้น-ยาว';
+
+  @override
+  String get sortDurationDesc => 'ระยะเวลา ยาว-สั้น';
+
+  @override
   String get sortArtistAZ => 'ศิลปิน A-Z';
 
   @override

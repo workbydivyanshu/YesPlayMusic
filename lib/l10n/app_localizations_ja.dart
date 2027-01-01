@@ -1206,6 +1206,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sortAddedTime => '追加日';
 
   @override
+  String get sortDurationAsc => '再生時間 短→長';
+
+  @override
+  String get sortDurationDesc => '再生時間 長→短';
+
+  @override
   String get sortArtistAZ => 'アーティスト A-Z';
 
   @override

@@ -13,12 +13,13 @@ Track _track(
   String artist = '',
   String album = '',
   DateTime? added,
+  int seconds = 180,
 }) => Track(
   title: title,
   artist: artist,
   album: album,
   cover: '',
-  seconds: 180,
+  seconds: seconds,
   added: added,
 );
 
@@ -148,6 +149,95 @@ void main() {
       );
       expect(_titles(sorted), ['new', 'old']);
     });
+
+    test('sorts duration with unknown last both ways and stable ties', () {
+      final input = [
+        _track('unknown A', seconds: 0),
+        _track('short', seconds: 60),
+        _track('long', seconds: 300),
+        _track('tie A', seconds: 120),
+        _track('tie B', seconds: 120),
+        _track('negative', seconds: -5),
+      ];
+      final original = _titles(input);
+      expect(_titles(sortedLibraryTracks(input, LibrarySongSort.duration)), [
+        'short',
+        'tie A',
+        'tie B',
+        'long',
+        'unknown A',
+        'negative',
+      ]);
+      expect(
+        _titles(
+          sortedLibraryTracks(
+            input,
+            LibrarySongSort.duration,
+            descending: true,
+          ),
+        ),
+        ['long', 'tie A', 'tie B', 'short', 'unknown A', 'negative'],
+      );
+      expect(_titles(input), original, reason: 'sorting must not mutate input');
+    });
+  });
+
+  testWidgets('duration sort tab orders shortest first and toggles to longest', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final app = _LibraryApp();
+    addTearDown(app.dispose);
+    app.selectSongSort(LibrarySongSort.added);
+    app.library.tracks = [
+      _track('Long', seconds: 300),
+      _track('Unknown', seconds: 0),
+      _track('Short', seconds: 60),
+      _track('Mid', seconds: 120),
+    ];
+    await tester.pumpWidget(
+      appFor(
+        app,
+        locale: const Locale('en'),
+        child: const LibraryPage(tab: 'songs'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    double topOf(String text) => tester.getTopLeft(find.text(text).first).dy;
+    void expectOrder(List<String> titles) {
+      for (var i = 0; i < titles.length - 1; i++) {
+        expect(
+          topOf(titles[i]),
+          lessThan(topOf(titles[i + 1])),
+          reason: '${titles[i]} should appear above ${titles[i + 1]}',
+        );
+      }
+    }
+
+    expectOrder(['Long', 'Unknown', 'Short', 'Mid']);
+
+    await tester.tap(find.text('Shortest First'));
+    await tester.pumpAndSettle();
+    expect(app.songSort, LibrarySongSort.duration);
+    expect(app.songSortDescending, isFalse);
+    expectOrder(['Short', 'Mid', 'Long', 'Unknown']);
+
+    await tester.tap(find.text('Shortest First'));
+    await tester.pumpAndSettle();
+    expect(find.text('Longest First'), findsOneWidget);
+    expect(app.songSortDescending, isTrue);
+    expectOrder(['Long', 'Mid', 'Short', 'Unknown']);
+
+    await tester.tap(find.text('Date Added'));
+    await tester.pumpAndSettle();
+    expect(app.songSort, LibrarySongSort.added);
+    expect(app.songSortDescending, isFalse);
+    expectOrder(['Long', 'Unknown', 'Short', 'Mid']);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('song sort tabs reorder the library list and letter rail', (
@@ -298,7 +388,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('song sort tabs fit next to library tabs in Russian', (
+  testWidgets('library header and toolbar sort tabs fit at 1280 in Russian', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 800);
@@ -319,7 +409,13 @@ void main() {
 
     final libraryTabs = tester.getRect(find.byType(LineTabs));
     final sortTabs = tester.getRect(find.byType(TextTabs));
-    expect(sortTabs.left, greaterThanOrEqualTo(libraryTabs.right));
+    // Header tabs stay left of the 240-wide FilterPill slot (right: 104).
+    expect(libraryTabs.left, greaterThanOrEqualTo(40));
+    expect(libraryTabs.right, lessThanOrEqualTo(1280 - 104 - 240));
+    // Sort tabs moved into the 40px toolbar row below the header.
+    expect(sortTabs.left, greaterThanOrEqualTo(40));
+    expect(sortTabs.right, lessThanOrEqualTo(1280 - 40));
+    expect(sortTabs.top, greaterThanOrEqualTo(122));
     expect(tester.takeException(), isNull);
   });
 }

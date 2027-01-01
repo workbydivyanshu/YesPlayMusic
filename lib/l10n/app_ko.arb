@@ -382,6 +382,8 @@
   "sortReleaseDate": "발매일",
   "sortDefault": "기본",
   "sortAddedTime": "추가된 날짜",
+  "sortDurationAsc": "길이 짧은순",
+  "sortDurationDesc": "길이 긴순",
   "sortArtistAZ": "아티스트 A-Z",
   "sortArtistZA": "아티스트 Z-A",
   "sortAlbumAZ": "앨범 A-Z",

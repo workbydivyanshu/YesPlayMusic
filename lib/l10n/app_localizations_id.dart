@@ -1230,6 +1230,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get sortAddedTime => 'Tanggal ditambahkan';
 
   @override
+  String get sortDurationAsc => 'Durasi pendek-panjang';
+
+  @override
+  String get sortDurationDesc => 'Durasi panjang-pendek';
+
+  @override
   String get sortArtistAZ => 'Artis A-Z';
 
   @override

@@ -1233,6 +1233,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sortAddedTime => 'Eklenme Tarihi';
 
   @override
+  String get sortDurationAsc => 'Süre kısa-uzun';
+
+  @override
+  String get sortDurationDesc => 'Süre uzun-kısa';
+
+  @override
   String get sortArtistAZ => 'Sanatçı A-Z';
 
   @override
