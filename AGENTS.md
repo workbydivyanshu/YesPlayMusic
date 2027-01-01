@@ -98,7 +98,7 @@ Sync by inspecting upstream diffs and adapting relevant, verified hunks cleanly 
 # 1. Static analysis (must be 0 issues)
 flutter analyze --no-fatal-infos
 
-# 2. Automated test suite (all 1238+ tests must pass)
+# 2. Automated test suite (all 1242+ tests must pass)
 flutter test --exclude-tags=live
 
 # 3. Release build verification
