@@ -2341,5 +2341,50 @@ class AppLocalizationsVi extends AppLocalizations {
       'Đầu ra bảng điều khiển, sự kiện vòng đời và kết quả gọi hàm trong phiên này sẽ hiển thị tại đây';
 
   @override
+  String get menuProperties => 'Thuộc tính';
+
+  @override
+  String get propertiesTitle => 'Tiêu đề';
+
+  @override
+  String get propertiesArtist => 'Nghệ sĩ';
+
+  @override
+  String get propertiesAlbum => 'Album';
+
+  @override
+  String get propertiesAlbumArtist => 'Nghệ sĩ album';
+
+  @override
+  String get propertiesDuration => 'Thời lượng';
+
+  @override
+  String get propertiesYear => 'Năm';
+
+  @override
+  String get propertiesDisc => 'Đĩa';
+
+  @override
+  String get propertiesTrack => 'Bài hát';
+
+  @override
+  String get propertiesSource => 'Nguồn';
+
+  @override
+  String get propertiesLink => 'Liên kết';
+
+  @override
+  String get propertiesContentRating => 'Phân loại nội dung';
+
+  @override
+  String get propertiesFileType => 'Loại tệp';
+
+  @override
+  String get propertiesFileSize => 'Dung lượng tệp';
+
+  @override
+  String get propertiesFilePath => 'Đường dẫn tệp';
+
+  @override
   String get explicitContent => 'Nội dung nhạy cảm';
 }

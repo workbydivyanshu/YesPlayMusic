@@ -4123,6 +4123,96 @@ abstract class AppLocalizations {
   /// **'本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里'**
   String get pluginDiagnosticsEmptySub;
 
+  /// No description provided for @menuProperties.
+  ///
+  /// In zh, this message translates to:
+  /// **'属性'**
+  String get menuProperties;
+
+  /// No description provided for @propertiesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'标题'**
+  String get propertiesTitle;
+
+  /// No description provided for @propertiesArtist.
+  ///
+  /// In zh, this message translates to:
+  /// **'艺人'**
+  String get propertiesArtist;
+
+  /// No description provided for @propertiesAlbum.
+  ///
+  /// In zh, this message translates to:
+  /// **'专辑'**
+  String get propertiesAlbum;
+
+  /// No description provided for @propertiesAlbumArtist.
+  ///
+  /// In zh, this message translates to:
+  /// **'专辑艺人'**
+  String get propertiesAlbumArtist;
+
+  /// No description provided for @propertiesDuration.
+  ///
+  /// In zh, this message translates to:
+  /// **'时长'**
+  String get propertiesDuration;
+
+  /// No description provided for @propertiesYear.
+  ///
+  /// In zh, this message translates to:
+  /// **'年份'**
+  String get propertiesYear;
+
+  /// No description provided for @propertiesDisc.
+  ///
+  /// In zh, this message translates to:
+  /// **'碟号'**
+  String get propertiesDisc;
+
+  /// No description provided for @propertiesTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'曲目'**
+  String get propertiesTrack;
+
+  /// No description provided for @propertiesSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'来源'**
+  String get propertiesSource;
+
+  /// No description provided for @propertiesLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'链接'**
+  String get propertiesLink;
+
+  /// No description provided for @propertiesContentRating.
+  ///
+  /// In zh, this message translates to:
+  /// **'内容分级'**
+  String get propertiesContentRating;
+
+  /// No description provided for @propertiesFileType.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件类型'**
+  String get propertiesFileType;
+
+  /// No description provided for @propertiesFileSize.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件大小'**
+  String get propertiesFileSize;
+
+  /// No description provided for @propertiesFilePath.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件路径'**
+  String get propertiesFilePath;
+
   /// No description provided for @explicitContent.
   ///
   /// In zh, this message translates to:

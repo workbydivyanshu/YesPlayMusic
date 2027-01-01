@@ -2301,5 +2301,50 @@ class AppLocalizationsJa extends AppLocalizations {
       'このアプリセッションのコンソール出力、ライフサイクルイベント、呼び出し結果がここに表示されます';
 
   @override
+  String get menuProperties => 'プロパティ';
+
+  @override
+  String get propertiesTitle => 'タイトル';
+
+  @override
+  String get propertiesArtist => 'アーティスト';
+
+  @override
+  String get propertiesAlbum => 'アルバム';
+
+  @override
+  String get propertiesAlbumArtist => 'アルバムアーティスト';
+
+  @override
+  String get propertiesDuration => '再生時間';
+
+  @override
+  String get propertiesYear => '年';
+
+  @override
+  String get propertiesDisc => 'ディスク';
+
+  @override
+  String get propertiesTrack => 'トラック';
+
+  @override
+  String get propertiesSource => 'ソース';
+
+  @override
+  String get propertiesLink => 'リンク';
+
+  @override
+  String get propertiesContentRating => 'コンテンツレーティング';
+
+  @override
+  String get propertiesFileType => 'ファイル形式';
+
+  @override
+  String get propertiesFileSize => 'ファイルサイズ';
+
+  @override
+  String get propertiesFilePath => 'ファイルパス';
+
+  @override
   String get explicitContent => '露骨な表現を含むコンテンツ';
 }

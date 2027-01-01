@@ -2302,5 +2302,50 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 앱 세션의 콘솔 출력, 수명 주기 이벤트, 호출 결과가 여기에 표시됩니다';
 
   @override
+  String get menuProperties => '속성';
+
+  @override
+  String get propertiesTitle => '제목';
+
+  @override
+  String get propertiesArtist => '아티스트';
+
+  @override
+  String get propertiesAlbum => '앨범';
+
+  @override
+  String get propertiesAlbumArtist => '앨범 아티스트';
+
+  @override
+  String get propertiesDuration => '길이';
+
+  @override
+  String get propertiesYear => '연도';
+
+  @override
+  String get propertiesDisc => '디스크';
+
+  @override
+  String get propertiesTrack => '트랙';
+
+  @override
+  String get propertiesSource => '소스';
+
+  @override
+  String get propertiesLink => '링크';
+
+  @override
+  String get propertiesContentRating => '콘텐츠 등급';
+
+  @override
+  String get propertiesFileType => '파일 형식';
+
+  @override
+  String get propertiesFileSize => '파일 크기';
+
+  @override
+  String get propertiesFilePath => '파일 경로';
+
+  @override
   String get explicitContent => '노골적인 콘텐츠';
 }

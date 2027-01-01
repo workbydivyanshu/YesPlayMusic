@@ -2288,6 +2288,51 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pluginDiagnosticsEmptySub => '本次应用运行期间的控制台输出、生命周期事件和调用结果会显示在这里';
 
   @override
+  String get menuProperties => '属性';
+
+  @override
+  String get propertiesTitle => '标题';
+
+  @override
+  String get propertiesArtist => '艺人';
+
+  @override
+  String get propertiesAlbum => '专辑';
+
+  @override
+  String get propertiesAlbumArtist => '专辑艺人';
+
+  @override
+  String get propertiesDuration => '时长';
+
+  @override
+  String get propertiesYear => '年份';
+
+  @override
+  String get propertiesDisc => '碟号';
+
+  @override
+  String get propertiesTrack => '曲目';
+
+  @override
+  String get propertiesSource => '来源';
+
+  @override
+  String get propertiesLink => '链接';
+
+  @override
+  String get propertiesContentRating => '内容分级';
+
+  @override
+  String get propertiesFileType => '文件类型';
+
+  @override
+  String get propertiesFileSize => '文件大小';
+
+  @override
+  String get propertiesFilePath => '文件路径';
+
+  @override
   String get explicitContent => '露骨内容';
 }
 
@@ -4572,6 +4617,51 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get pluginDiagnosticsEmptySub => '本次應用程式執行期間的控制台輸出、生命週期事件和呼叫結果會顯示在這裡';
+
+  @override
+  String get menuProperties => '屬性';
+
+  @override
+  String get propertiesTitle => '標題';
+
+  @override
+  String get propertiesArtist => '藝人';
+
+  @override
+  String get propertiesAlbum => '專輯';
+
+  @override
+  String get propertiesAlbumArtist => '專輯藝人';
+
+  @override
+  String get propertiesDuration => '時長';
+
+  @override
+  String get propertiesYear => '年份';
+
+  @override
+  String get propertiesDisc => '碟號';
+
+  @override
+  String get propertiesTrack => '曲目';
+
+  @override
+  String get propertiesSource => '來源';
+
+  @override
+  String get propertiesLink => '連結';
+
+  @override
+  String get propertiesContentRating => '內容分級';
+
+  @override
+  String get propertiesFileType => '檔案類型';
+
+  @override
+  String get propertiesFileSize => '檔案大小';
+
+  @override
+  String get propertiesFilePath => '檔案路徑';
 
   @override
   String get explicitContent => '露骨內容';

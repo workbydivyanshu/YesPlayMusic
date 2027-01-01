@@ -2367,5 +2367,50 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les messages console, événements de cycle de vie et résultats d’appels de cette session apparaîtront ici';
 
   @override
+  String get menuProperties => 'Propriétés';
+
+  @override
+  String get propertiesTitle => 'Titre';
+
+  @override
+  String get propertiesArtist => 'Artiste';
+
+  @override
+  String get propertiesAlbum => 'Album';
+
+  @override
+  String get propertiesAlbumArtist => 'Artiste de l\'album';
+
+  @override
+  String get propertiesDuration => 'Durée';
+
+  @override
+  String get propertiesYear => 'Année';
+
+  @override
+  String get propertiesDisc => 'Disque';
+
+  @override
+  String get propertiesTrack => 'Piste';
+
+  @override
+  String get propertiesSource => 'Source';
+
+  @override
+  String get propertiesLink => 'Lien';
+
+  @override
+  String get propertiesContentRating => 'Classification';
+
+  @override
+  String get propertiesFileType => 'Type de fichier';
+
+  @override
+  String get propertiesFileSize => 'Taille du fichier';
+
+  @override
+  String get propertiesFilePath => 'Chemin du fichier';
+
+  @override
   String get explicitContent => 'Contenu explicite';
 }

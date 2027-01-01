@@ -2326,5 +2326,50 @@ class AppLocalizationsTh extends AppLocalizations {
       'ข้อความคอนโซล เหตุการณ์วงจรชีวิต และผลลัพธ์การเรียกใช้งานในเซสชันนี้จะแสดงที่นี่';
 
   @override
+  String get menuProperties => 'คุณสมบัติ';
+
+  @override
+  String get propertiesTitle => 'ชื่อเพลง';
+
+  @override
+  String get propertiesArtist => 'ศิลปิน';
+
+  @override
+  String get propertiesAlbum => 'อัลบั้ม';
+
+  @override
+  String get propertiesAlbumArtist => 'ศิลปินอัลบั้ม';
+
+  @override
+  String get propertiesDuration => 'ระยะเวลา';
+
+  @override
+  String get propertiesYear => 'ปี';
+
+  @override
+  String get propertiesDisc => 'แผ่น';
+
+  @override
+  String get propertiesTrack => 'แทร็ก';
+
+  @override
+  String get propertiesSource => 'แหล่งที่มา';
+
+  @override
+  String get propertiesLink => 'ลิงก์';
+
+  @override
+  String get propertiesContentRating => 'การจัดเรตเนื้อหา';
+
+  @override
+  String get propertiesFileType => 'ประเภทไฟล์';
+
+  @override
+  String get propertiesFileSize => 'ขนาดไฟล์';
+
+  @override
+  String get propertiesFilePath => 'พาธไฟล์';
+
+  @override
   String get explicitContent => 'เนื้อหาโจ่งแจ้ง';
 }

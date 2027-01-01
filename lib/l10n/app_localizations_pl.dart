@@ -2361,5 +2361,50 @@ class AppLocalizationsPl extends AppLocalizations {
       'Wyjście konsoli, zdarzenia cyklu życia i wyniki wywołań z tej sesji pojawią się tutaj';
 
   @override
+  String get menuProperties => 'Właściwości';
+
+  @override
+  String get propertiesTitle => 'Tytuł';
+
+  @override
+  String get propertiesArtist => 'Wykonawca';
+
+  @override
+  String get propertiesAlbum => 'Album';
+
+  @override
+  String get propertiesAlbumArtist => 'Wykonawca albumu';
+
+  @override
+  String get propertiesDuration => 'Czas';
+
+  @override
+  String get propertiesYear => 'Rok';
+
+  @override
+  String get propertiesDisc => 'Dysk';
+
+  @override
+  String get propertiesTrack => 'Utwór';
+
+  @override
+  String get propertiesSource => 'Źródło';
+
+  @override
+  String get propertiesLink => 'Link';
+
+  @override
+  String get propertiesContentRating => 'Klasyfikacja treści';
+
+  @override
+  String get propertiesFileType => 'Typ pliku';
+
+  @override
+  String get propertiesFileSize => 'Rozmiar pliku';
+
+  @override
+  String get propertiesFilePath => 'Ścieżka pliku';
+
+  @override
   String get explicitContent => 'Treści dla dorosłych';
 }

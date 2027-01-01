@@ -2344,5 +2344,50 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu oturumdaki konsol çıktıları, yaşam döngüsü olayları ve çağrı sonuçları burada görünür';
 
   @override
+  String get menuProperties => 'Özellikler';
+
+  @override
+  String get propertiesTitle => 'Başlık';
+
+  @override
+  String get propertiesArtist => 'Sanatçı';
+
+  @override
+  String get propertiesAlbum => 'Albüm';
+
+  @override
+  String get propertiesAlbumArtist => 'Albüm sanatçısı';
+
+  @override
+  String get propertiesDuration => 'Süre';
+
+  @override
+  String get propertiesYear => 'Yıl';
+
+  @override
+  String get propertiesDisc => 'Disk';
+
+  @override
+  String get propertiesTrack => 'Parça';
+
+  @override
+  String get propertiesSource => 'Kaynak';
+
+  @override
+  String get propertiesLink => 'Bağlantı';
+
+  @override
+  String get propertiesContentRating => 'İçerik derecesi';
+
+  @override
+  String get propertiesFileType => 'Dosya türü';
+
+  @override
+  String get propertiesFileSize => 'Dosya boyutu';
+
+  @override
+  String get propertiesFilePath => 'Dosya yolu';
+
+  @override
   String get explicitContent => 'Müstehcen içerik';
 }

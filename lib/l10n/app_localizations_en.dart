@@ -2343,5 +2343,50 @@ class AppLocalizationsEn extends AppLocalizations {
       'Console output, lifecycle events, and call results from this app session will appear here';
 
   @override
+  String get menuProperties => 'Properties';
+
+  @override
+  String get propertiesTitle => 'Title';
+
+  @override
+  String get propertiesArtist => 'Artist';
+
+  @override
+  String get propertiesAlbum => 'Album';
+
+  @override
+  String get propertiesAlbumArtist => 'Album Artist';
+
+  @override
+  String get propertiesDuration => 'Duration';
+
+  @override
+  String get propertiesYear => 'Year';
+
+  @override
+  String get propertiesDisc => 'Disc';
+
+  @override
+  String get propertiesTrack => 'Track';
+
+  @override
+  String get propertiesSource => 'Source';
+
+  @override
+  String get propertiesLink => 'Link';
+
+  @override
+  String get propertiesContentRating => 'Content Rating';
+
+  @override
+  String get propertiesFileType => 'File Type';
+
+  @override
+  String get propertiesFileSize => 'File Size';
+
+  @override
+  String get propertiesFilePath => 'File Path';
+
+  @override
   String get explicitContent => 'Explicit content';
 }

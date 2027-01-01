@@ -6,6 +6,7 @@ import 'l10n/l10n.dart';
 import 'music/models.dart' as m;
 import 'music/source.dart' show Op;
 import 'pages/common.dart' show askName, confirmAction;
+import 'pages/track_properties.dart' show showTrackProperties;
 import 'state.dart';
 import 'ui.dart';
 
@@ -200,6 +201,12 @@ MenuSpec trackMenu(
           MenuItem('', l.menuCopyLink, id: 'copyLink', onTap: () => copy(url)),
         if (isLocal)
           MenuItem('', l.menuCopyPath, id: 'copyPath', onTap: () => copy(r.id)),
+        MenuItem(
+          'info',
+          l.menuProperties,
+          id: 'properties',
+          onTap: () => showTrackProperties(context, t),
+        ),
       ],
       [
         if (playlist.isNotEmpty && can(Op.removeFromPlaylist))

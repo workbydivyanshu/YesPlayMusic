@@ -2354,5 +2354,50 @@ class AppLocalizationsPt extends AppLocalizations {
       'Saídas do console, eventos de ciclo de vida e resultados de chamadas desta sessão aparecerão aqui';
 
   @override
+  String get menuProperties => 'Propriedades';
+
+  @override
+  String get propertiesTitle => 'Título';
+
+  @override
+  String get propertiesArtist => 'Artista';
+
+  @override
+  String get propertiesAlbum => 'Álbum';
+
+  @override
+  String get propertiesAlbumArtist => 'Artista do álbum';
+
+  @override
+  String get propertiesDuration => 'Duração';
+
+  @override
+  String get propertiesYear => 'Ano';
+
+  @override
+  String get propertiesDisc => 'Disco';
+
+  @override
+  String get propertiesTrack => 'Faixa';
+
+  @override
+  String get propertiesSource => 'Fonte';
+
+  @override
+  String get propertiesLink => 'Link';
+
+  @override
+  String get propertiesContentRating => 'Classificação';
+
+  @override
+  String get propertiesFileType => 'Tipo de arquivo';
+
+  @override
+  String get propertiesFileSize => 'Tamanho do arquivo';
+
+  @override
+  String get propertiesFilePath => 'Caminho do arquivo';
+
+  @override
   String get explicitContent => 'Conteúdo explícito';
 }

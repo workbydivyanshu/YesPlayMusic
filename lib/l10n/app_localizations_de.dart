@@ -2364,5 +2364,50 @@ class AppLocalizationsDe extends AppLocalizations {
       'Konsolenausgaben, Lebenszyklusereignisse und Aufrufergebnisse dieser App-Sitzung erscheinen hier';
 
   @override
+  String get menuProperties => 'Eigenschaften';
+
+  @override
+  String get propertiesTitle => 'Titel';
+
+  @override
+  String get propertiesArtist => 'Interpret';
+
+  @override
+  String get propertiesAlbum => 'Album';
+
+  @override
+  String get propertiesAlbumArtist => 'Albuminterpret';
+
+  @override
+  String get propertiesDuration => 'Dauer';
+
+  @override
+  String get propertiesYear => 'Jahr';
+
+  @override
+  String get propertiesDisc => 'Disc';
+
+  @override
+  String get propertiesTrack => 'Titelnummer';
+
+  @override
+  String get propertiesSource => 'Quelle';
+
+  @override
+  String get propertiesLink => 'Link';
+
+  @override
+  String get propertiesContentRating => 'Altersfreigabe';
+
+  @override
+  String get propertiesFileType => 'Dateityp';
+
+  @override
+  String get propertiesFileSize => 'Dateigröße';
+
+  @override
+  String get propertiesFilePath => 'Dateipfad';
+
+  @override
   String get explicitContent => 'Explizite Inhalte';
 }

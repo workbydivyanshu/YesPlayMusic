@@ -2341,5 +2341,50 @@ class AppLocalizationsId extends AppLocalizations {
       'Output konsol, peristiwa siklus hidup, dan hasil panggilan dari sesi ini akan muncul di sini';
 
   @override
+  String get menuProperties => 'Properti';
+
+  @override
+  String get propertiesTitle => 'Judul';
+
+  @override
+  String get propertiesArtist => 'Artis';
+
+  @override
+  String get propertiesAlbum => 'Album';
+
+  @override
+  String get propertiesAlbumArtist => 'Artis album';
+
+  @override
+  String get propertiesDuration => 'Durasi';
+
+  @override
+  String get propertiesYear => 'Tahun';
+
+  @override
+  String get propertiesDisc => 'Disk';
+
+  @override
+  String get propertiesTrack => 'Lagu';
+
+  @override
+  String get propertiesSource => 'Sumber';
+
+  @override
+  String get propertiesLink => 'Tautan';
+
+  @override
+  String get propertiesContentRating => 'Rating konten';
+
+  @override
+  String get propertiesFileType => 'Jenis file';
+
+  @override
+  String get propertiesFileSize => 'Ukuran file';
+
+  @override
+  String get propertiesFilePath => 'Jalur file';
+
+  @override
   String get explicitContent => 'Konten eksplisit';
 }

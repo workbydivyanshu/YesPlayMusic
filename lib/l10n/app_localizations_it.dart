@@ -2357,5 +2357,50 @@ class AppLocalizationsIt extends AppLocalizations {
       'Output della console, eventi del ciclo di vita e risultati delle chiamate di questa sessione appariranno qui';
 
   @override
+  String get menuProperties => 'Proprietà';
+
+  @override
+  String get propertiesTitle => 'Titolo';
+
+  @override
+  String get propertiesArtist => 'Artista';
+
+  @override
+  String get propertiesAlbum => 'Album';
+
+  @override
+  String get propertiesAlbumArtist => 'Artista dell\'album';
+
+  @override
+  String get propertiesDuration => 'Durata';
+
+  @override
+  String get propertiesYear => 'Anno';
+
+  @override
+  String get propertiesDisc => 'Disco';
+
+  @override
+  String get propertiesTrack => 'Brano';
+
+  @override
+  String get propertiesSource => 'Fonte';
+
+  @override
+  String get propertiesLink => 'Link';
+
+  @override
+  String get propertiesContentRating => 'Classificazione';
+
+  @override
+  String get propertiesFileType => 'Tipo di file';
+
+  @override
+  String get propertiesFileSize => 'Dimensione file';
+
+  @override
+  String get propertiesFilePath => 'Percorso file';
+
+  @override
   String get explicitContent => 'Contenuto esplicito';
 }

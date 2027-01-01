@@ -2359,5 +2359,50 @@ class AppLocalizationsNl extends AppLocalizations {
       'Console-uitvoer, levenscyclusgebeurtenissen en aanroepresultaten van deze sessie verschijnen hier';
 
   @override
+  String get menuProperties => 'Eigenschappen';
+
+  @override
+  String get propertiesTitle => 'Titel';
+
+  @override
+  String get propertiesArtist => 'Artiest';
+
+  @override
+  String get propertiesAlbum => 'Album';
+
+  @override
+  String get propertiesAlbumArtist => 'Albumartiest';
+
+  @override
+  String get propertiesDuration => 'Duur';
+
+  @override
+  String get propertiesYear => 'Jaar';
+
+  @override
+  String get propertiesDisc => 'Disc';
+
+  @override
+  String get propertiesTrack => 'Nummer';
+
+  @override
+  String get propertiesSource => 'Bron';
+
+  @override
+  String get propertiesLink => 'Link';
+
+  @override
+  String get propertiesContentRating => 'Leeftijdsclassificatie';
+
+  @override
+  String get propertiesFileType => 'Bestandstype';
+
+  @override
+  String get propertiesFileSize => 'Bestandsgrootte';
+
+  @override
+  String get propertiesFilePath => 'Bestandspad';
+
+  @override
   String get explicitContent => 'Expliciete inhoud';
 }

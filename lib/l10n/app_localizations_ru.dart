@@ -2349,5 +2349,50 @@ class AppLocalizationsRu extends AppLocalizations {
       'Вывод консоли, события жизненного цикла и результаты вызовов за этот сеанс приложения появятся здесь';
 
   @override
+  String get menuProperties => 'Свойства';
+
+  @override
+  String get propertiesTitle => 'Название';
+
+  @override
+  String get propertiesArtist => 'Исполнитель';
+
+  @override
+  String get propertiesAlbum => 'Альбом';
+
+  @override
+  String get propertiesAlbumArtist => 'Исполнитель альбома';
+
+  @override
+  String get propertiesDuration => 'Длительность';
+
+  @override
+  String get propertiesYear => 'Год';
+
+  @override
+  String get propertiesDisc => 'Диск';
+
+  @override
+  String get propertiesTrack => 'Трек';
+
+  @override
+  String get propertiesSource => 'Источник';
+
+  @override
+  String get propertiesLink => 'Ссылка';
+
+  @override
+  String get propertiesContentRating => 'Возрастной рейтинг';
+
+  @override
+  String get propertiesFileType => 'Тип файла';
+
+  @override
+  String get propertiesFileSize => 'Размер файла';
+
+  @override
+  String get propertiesFilePath => 'Путь к файлу';
+
+  @override
   String get explicitContent => 'Контент для взрослых';
 }
