@@ -5839,8 +5839,31 @@ class AppState extends ChangeNotifier {
 
   String shelfId = '';
   int shelfSort = 1;
-  LibrarySongSort songSort = LibrarySongSort.added;
-  bool songSortDescending = false;
+  LibrarySongSort songSort = _songSortOf(_prefs()['songSort']);
+  bool songSortDescending = _songSortDescendingOf(_prefs()['songSort']);
+
+  static LibrarySongSort _songSortOf(Object? v) => LibrarySongSort.values
+      .firstWhere((s) => s.name == v, orElse: () => LibrarySongSort.added);
+
+  static bool _songSortDescendingOf(Object? sortName) =>
+      _songSortOf(sortName) != LibrarySongSort.added &&
+      _prefs()['songSortDescending'] == true;
+
+  /// Selects the library song sort (or flips direction when the same
+  /// alphabetic/duration tab is chosen again; added time is never reversed).
+  void selectSongSort(LibrarySongSort next) {
+    if (next != LibrarySongSort.added && songSort == next) {
+      songSortDescending = !songSortDescending;
+    } else {
+      songSort = next;
+      songSortDescending = false;
+    }
+    _savePrefs({
+      'songSort': songSort.name,
+      'songSortDescending': songSortDescending,
+    });
+    notifyListeners();
+  }
 
   /// 收藏的专辑（[albumOf] 用的 id）。
   final Set<String> savedAlbums = {};

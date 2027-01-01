@@ -71,17 +71,7 @@ class LibraryPage extends StatelessWidget {
               ),
             ],
             selected: app.songSort.index,
-            onChanged: (i) {
-              final next = LibrarySongSort.values[i];
-              app.update(() {
-                if (next != LibrarySongSort.added && app.songSort == next) {
-                  app.songSortDescending = !app.songSortDescending;
-                } else {
-                  app.songSort = next;
-                  app.songSortDescending = false;
-                }
-              });
-            },
+            onChanged: (i) => app.selectSongSort(LibrarySongSort.values[i]),
           );
         case 'playlists':
           body = const _PlaylistsBody();
