@@ -55,6 +55,8 @@ struct _MyApplication {
   // The main window, and the pending debounced write of its frame.
   GtkWindow* window;
   guint save_frame_source;
+  // Pending post-map refresh of the Flutter view (see window_map_event_cb).
+  guint map_refresh_source;
   // Linux single-instance activation socket.
   int instance_fd;
   guint instance_watch;
@@ -468,6 +470,51 @@ static void notification_method_cb(FlMethodChannel* channel, FlMethodCall* call,
   fl_method_call_respond_success(call, nullptr, nullptr);
 }
 
+// ── Blank window after hide/show on Wayland (flutter/flutter#197519) ──
+// Flutter 3.50's Wayland renderer draws into a wl_subsurface that it creates
+// from its map handler and from size_allocate. Hiding the window (close to
+// tray) destroys the toplevel's wl_surface; because GTK maps a window's
+// children before the toplevel's GdkWindow, the renderer's map handler finds
+// no parent surface and creates none. Shown again at the same size nothing
+// reallocates the view, so size_allocate never runs and the window comes back
+// blank until it is resized. Queueing a resize on the view's leaf widgets
+// forces that allocation (the upstream workaround); queueing a draw paints the
+// first frame right away. Remove this when the oldest supported Flutter
+// version has the upstream fix.
+static void queue_resize_leaves(GtkWidget* widget, gpointer) {
+  if (GTK_IS_CONTAINER(widget)) {
+    gtk_container_forall(GTK_CONTAINER(widget), queue_resize_leaves, nullptr);
+  } else {
+    gtk_widget_queue_resize(widget);
+  }
+}
+
+static void refresh_flutter_view(MyApplication* self) {
+  GtkWidget* window = GTK_WIDGET(self->window);
+  if (window == nullptr) return;
+  GtkWidget* view = gtk_bin_get_child(GTK_BIN(window));
+  if (view == nullptr) return;
+  queue_resize_leaves(view, nullptr);
+  gtk_widget_queue_draw(view);
+}
+
+static gboolean refresh_flutter_view_idle_cb(gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  self->map_refresh_source = 0;
+  refresh_flutter_view(self);
+  return G_SOURCE_REMOVE;
+}
+
+// Runs after the toplevel's GdkWindow exists, so the new wl_surface is there
+// when the resize forces the renderer to allocate. One refresh per map.
+static gboolean window_map_event_cb(GtkWidget* window, GdkEvent* event,
+                                    MyApplication* self) {
+  if (self->map_refresh_source == 0) {
+    self->map_refresh_source = g_idle_add(refresh_flutter_view_idle_cb, self);
+  }
+  return FALSE;
+}
+
 // Brings the main window back from either of the two close states: hidden
 // (tray active) or iconified (no tray). On Wayland the compositor requires
 // an xdg-activation token before it will focus a window; hosts hand one to
@@ -487,6 +534,9 @@ static void restore_main_window(MyApplication* self, const gchar* token,
   gtk_widget_show(window);
   gtk_window_deiconify(GTK_WINDOW(window));
   if (present) gtk_window_present(GTK_WINDOW(window));
+  // The window's map-event handler covers this too, but nudging now avoids
+  // waiting for the event loop when the window is shown from hidden state.
+  refresh_flutter_view(self);
 }
 
 static gboolean delete_event_cb(GtkWidget* window, GdkEvent* event,
@@ -590,6 +640,10 @@ static void my_application_activate(GApplication* application) {
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+  // Re-showing a hidden window on Wayland leaves the view blank without a
+  // fresh allocation: nudge it once the window has mapped (flutter#197519).
+  g_signal_connect(window, "map-event", G_CALLBACK(window_map_event_cb),
+                   self);
 
   // Show the window when Flutter renders.
   // Requires the view to be realized so we can start rendering.
@@ -836,6 +890,10 @@ static void my_application_dispose(GObject* object) {
     g_source_remove(self->save_frame_source);
     self->save_frame_source = 0;
   }
+  if (self->map_refresh_source != 0) {
+    g_source_remove(self->map_refresh_source);
+    self->map_refresh_source = 0;
+  }
   if (self->instance_watch != 0) {
     g_source_remove(self->instance_watch);
     self->instance_watch = 0;
@@ -861,6 +919,7 @@ static void my_application_class_init(MyApplicationClass* klass) {
 }
 
 static void my_application_init(MyApplication* self) {
+  self->map_refresh_source = 0;
   self->instance_fd = -1;
   self->instance_watch = 0;
   self->instance_socket_path = nullptr;
