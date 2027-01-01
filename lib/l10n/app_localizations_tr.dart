@@ -2559,4 +2559,38 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get playbackSpeed => 'Oynatma hızı';
+
+  @override
+  String get lyricsExtraProviders => 'Ek sağlayıcılar';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => 'Şarkı sözü metin boyutu';
+
+  @override
+  String get lyricsAutoHide => 'Kontrolleri otomatik gizle';
+
+  @override
+  String get lyricsAutoHideHint =>
+      'Şarkı sözleri üzerinde 10 saniye hareketsizlikten sonra oynatıcı kontrollerini gizler.';
+
+  @override
+  String get lyricsTranslation => 'Şarkı sözlerini çevir';
+
+  @override
+  String get lyricsTranslationLang => 'Çeviri dili';
+
+  @override
+  String get lyricsTranslationFailed => 'Şarkı sözü çevirisi başarısız';
+
+  @override
+  String get lyricsShare => 'Şarkı sözü kartını paylaş';
+
+  @override
+  String get lyricsShareFailed => 'Şarkı sözü kartı kaydedilemedi';
 }

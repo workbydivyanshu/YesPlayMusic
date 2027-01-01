@@ -2554,4 +2554,38 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get playbackSpeed => 'Tốc độ phát';
+
+  @override
+  String get lyricsExtraProviders => 'Nhà cung cấp bổ sung';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => 'Cỡ chữ lời bài hát';
+
+  @override
+  String get lyricsAutoHide => 'Tự động ẩn điều khiển';
+
+  @override
+  String get lyricsAutoHideHint =>
+      'Ẩn điều khiển trình phát sau 10 giây không hoạt động trên lời bài hát.';
+
+  @override
+  String get lyricsTranslation => 'Dịch lời bài hát';
+
+  @override
+  String get lyricsTranslationLang => 'Ngôn ngữ dịch';
+
+  @override
+  String get lyricsTranslationFailed => 'Dịch lời bài hát thất bại';
+
+  @override
+  String get lyricsShare => 'Chia sẻ thẻ lời bài hát';
+
+  @override
+  String get lyricsShareFailed => 'Không thể lưu thẻ lời bài hát';
 }

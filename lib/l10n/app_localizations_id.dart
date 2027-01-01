@@ -2555,4 +2555,38 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get playbackSpeed => 'Kecepatan pemutaran';
+
+  @override
+  String get lyricsExtraProviders => 'Penyedia tambahan';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => 'Ukuran teks lirik';
+
+  @override
+  String get lyricsAutoHide => 'Sembunyikan kontrol otomatis';
+
+  @override
+  String get lyricsAutoHideHint =>
+      'Sembunyikan kontrol pemutar setelah 10 detik tanpa aktivitas di lirik.';
+
+  @override
+  String get lyricsTranslation => 'Terjemahkan lirik';
+
+  @override
+  String get lyricsTranslationLang => 'Bahasa terjemahan';
+
+  @override
+  String get lyricsTranslationFailed => 'Gagal menerjemahkan lirik';
+
+  @override
+  String get lyricsShare => 'Bagikan kartu lirik';
+
+  @override
+  String get lyricsShareFailed => 'Tidak dapat menyimpan kartu lirik';
 }

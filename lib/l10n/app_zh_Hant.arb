@@ -762,5 +762,16 @@
   "audioDeviceAuto": "系統預設",
   "settingsSystemVolume": "控制系統音量",
   "settingsSystemVolumeHint": "透過 pactl 控制（PipeWire/PulseAudio）。",
-  "playbackSpeed": "播放速度"
+  "playbackSpeed": "播放速度",
+  "lyricsExtraProviders": "額外歌詞來源",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "歌詞字號",
+  "lyricsAutoHide": "自動隱藏控制項",
+  "lyricsAutoHideHint": "在歌詞區域 10 秒無操作後隱藏播放器控制項。",
+  "lyricsTranslation": "翻譯歌詞",
+  "lyricsTranslationLang": "翻譯語言",
+  "lyricsTranslationFailed": "歌詞翻譯失敗",
+  "lyricsShare": "分享歌詞卡片",
+  "lyricsShareFailed": "儲存歌詞卡片失敗"
 }

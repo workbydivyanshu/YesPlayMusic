@@ -2512,4 +2512,37 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get playbackSpeed => '再生速度';
+
+  @override
+  String get lyricsExtraProviders => '追加のプロバイダー';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => '歌詞の文字サイズ';
+
+  @override
+  String get lyricsAutoHide => 'コントロールを自動的に隠す';
+
+  @override
+  String get lyricsAutoHideHint => '歌詞の上で 10 秒間操作がないとプレーヤーのコントロールを隠します。';
+
+  @override
+  String get lyricsTranslation => '歌詞を翻訳';
+
+  @override
+  String get lyricsTranslationLang => '翻訳先の言語';
+
+  @override
+  String get lyricsTranslationFailed => '歌詞の翻訳に失敗しました';
+
+  @override
+  String get lyricsShare => '歌詞カードを共有';
+
+  @override
+  String get lyricsShareFailed => '歌詞カードを保存できませんでした';
 }

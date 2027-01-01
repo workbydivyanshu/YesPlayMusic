@@ -2499,6 +2499,39 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playbackSpeed => '播放速度';
+
+  @override
+  String get lyricsExtraProviders => '额外歌词源';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => '歌词字号';
+
+  @override
+  String get lyricsAutoHide => '自动隐藏控件';
+
+  @override
+  String get lyricsAutoHideHint => '在歌词区域 10 秒无操作后隐藏播放器控件。';
+
+  @override
+  String get lyricsTranslation => '翻译歌词';
+
+  @override
+  String get lyricsTranslationLang => '翻译语言';
+
+  @override
+  String get lyricsTranslationFailed => '歌词翻译失败';
+
+  @override
+  String get lyricsShare => '分享歌词卡片';
+
+  @override
+  String get lyricsShareFailed => '保存歌词卡片失败';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4995,4 +5028,37 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get playbackSpeed => '播放速度';
+
+  @override
+  String get lyricsExtraProviders => '額外歌詞來源';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => '歌詞字號';
+
+  @override
+  String get lyricsAutoHide => '自動隱藏控制項';
+
+  @override
+  String get lyricsAutoHideHint => '在歌詞區域 10 秒無操作後隱藏播放器控制項。';
+
+  @override
+  String get lyricsTranslation => '翻譯歌詞';
+
+  @override
+  String get lyricsTranslationLang => '翻譯語言';
+
+  @override
+  String get lyricsTranslationFailed => '歌詞翻譯失敗';
+
+  @override
+  String get lyricsShare => '分享歌詞卡片';
+
+  @override
+  String get lyricsShareFailed => '儲存歌詞卡片失敗';
 }

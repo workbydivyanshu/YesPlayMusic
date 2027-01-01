@@ -2581,4 +2581,40 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get playbackSpeed => 'Wiedergabegeschwindigkeit';
+
+  @override
+  String get lyricsExtraProviders => 'Weitere Anbieter';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => 'Textgröße der Liedtexte';
+
+  @override
+  String get lyricsAutoHide => 'Bedienelemente automatisch ausblenden';
+
+  @override
+  String get lyricsAutoHideHint =>
+      'Blendet die Player-Bedienelemente nach 10 Sekunden Inaktivität über den Liedtexten aus.';
+
+  @override
+  String get lyricsTranslation => 'Liedtext übersetzen';
+
+  @override
+  String get lyricsTranslationLang => 'Übersetzungssprache';
+
+  @override
+  String get lyricsTranslationFailed =>
+      'Übersetzung des Liedtexts fehlgeschlagen';
+
+  @override
+  String get lyricsShare => 'Liedtext-Karte teilen';
+
+  @override
+  String get lyricsShareFailed =>
+      'Liedtext-Karte konnte nicht gespeichert werden';
 }

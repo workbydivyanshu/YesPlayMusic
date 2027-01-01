@@ -4536,6 +4536,72 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'播放速度'**
   String get playbackSpeed;
+
+  /// No description provided for @lyricsExtraProviders.
+  ///
+  /// In zh, this message translates to:
+  /// **'额外歌词源'**
+  String get lyricsExtraProviders;
+
+  /// No description provided for @lyricsProviderGenius.
+  ///
+  /// In zh, this message translates to:
+  /// **'Genius'**
+  String get lyricsProviderGenius;
+
+  /// No description provided for @lyricsProviderBiniLyrics.
+  ///
+  /// In zh, this message translates to:
+  /// **'BiniLyrics'**
+  String get lyricsProviderBiniLyrics;
+
+  /// No description provided for @lyricsTextScale.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌词字号'**
+  String get lyricsTextScale;
+
+  /// No description provided for @lyricsAutoHide.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动隐藏控件'**
+  String get lyricsAutoHide;
+
+  /// No description provided for @lyricsAutoHideHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在歌词区域 10 秒无操作后隐藏播放器控件。'**
+  String get lyricsAutoHideHint;
+
+  /// No description provided for @lyricsTranslation.
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译歌词'**
+  String get lyricsTranslation;
+
+  /// No description provided for @lyricsTranslationLang.
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译语言'**
+  String get lyricsTranslationLang;
+
+  /// No description provided for @lyricsTranslationFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌词翻译失败'**
+  String get lyricsTranslationFailed;
+
+  /// No description provided for @lyricsShare.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享歌词卡片'**
+  String get lyricsShare;
+
+  /// No description provided for @lyricsShareFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存歌词卡片失败'**
+  String get lyricsShareFailed;
 }
 
 class _AppLocalizationsDelegate

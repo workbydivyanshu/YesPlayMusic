@@ -23,6 +23,7 @@ import 'library_pagination.dart';
 import 'lyrics/lyrics_models.dart' as lm;
 import 'lyrics/lyrics_repository.dart' as lr;
 import 'lyrics/lyrics_providers.dart' as lp;
+import 'lyrics/lyrics_translation.dart' as lt;
 import 'music/local/local_index.dart';
 import 'music/local/local_source.dart';
 import 'music/lrc.dart' as lrc;
@@ -364,6 +365,109 @@ class AppState extends ChangeNotifier {
   void setShowRomanization(bool v) {
     showRomanization = v;
     _savePrefs({'showRomanization': v});
+    notifyListeners();
+  }
+
+  // ───── Opt-in lyric providers (default OFF) ─────
+  List<String> lyricsExtraProviders = [
+    for (final x in (_prefs()['lyricsExtraProviders'] as List? ?? const []))
+      if (x is String && (x == lp.geniusProviderId || x == lp.biniLyricsProviderId))
+        x,
+  ];
+
+  bool extraLyricsProviderEnabled(String id) =>
+      lyricsExtraProviders.contains(id);
+
+  void setExtraLyricsProvider(String id, bool on) {
+    if (id != lp.geniusProviderId && id != lp.biniLyricsProviderId) return;
+    final next = [...lyricsExtraProviders];
+    if (on) {
+      if (!next.contains(id)) next.add(id);
+    } else {
+      next.remove(id);
+    }
+    if (next.length == lyricsExtraProviders.length &&
+        next.every(lyricsExtraProviders.contains)) {
+      return;
+    }
+    lyricsExtraProviders = next;
+    _savePrefs({'lyricsExtraProviders': next});
+    notifyListeners();
+  }
+
+  // ───── Lyric translation (opt-in, default OFF) ─────
+  bool lyricsTranslation = _prefs()['lyricsTranslation'] == true;
+  String lyricsTranslationLang =
+      _prefs()['lyricsTranslationLang'] as String? ?? '';
+
+  String get effectiveLyricsTranslationLang {
+    if (lt.lyricsTranslationTargets.contains(lyricsTranslationLang)) {
+      return lyricsTranslationLang;
+    }
+    return lt.lyricsTranslationCodeForAppLang(lang == 'system' ? 'en' : lang);
+  }
+
+  @visibleForTesting
+  static Future<List<LyricLine>?> Function(
+    List<LyricLine> lines,
+    String targetLang,
+  )?
+  lyricsTranslatorOverride;
+
+  void setLyricsTranslation(bool on) {
+    if (lyricsTranslation == on) return;
+    lyricsTranslation = on;
+    _savePrefs({'lyricsTranslation': on});
+    notifyListeners();
+    if (on) {
+      final t = track;
+      if (_lyricsBase.isNotEmpty && _lyricsKey == t.key) {
+        unawaited(_applyLyricsTranslation(t, _lyricsBase));
+      }
+    } else {
+      _lyricsTranslationGen++;
+      if (_lyricsKey == track.key) _lyrics = _lyricsBase;
+      notifyListeners();
+    }
+  }
+
+  void setLyricsTranslationLang(String code) {
+    if (!lt.lyricsTranslationTargets.contains(code)) return;
+    if (lyricsTranslationLang == code) return;
+    lyricsTranslationLang = code;
+    _savePrefs({'lyricsTranslationLang': code});
+    notifyListeners();
+    if (lyricsTranslation) {
+      final t = track;
+      if (_lyricsBase.isNotEmpty && _lyricsKey == t.key) {
+        unawaited(_applyLyricsTranslation(t, _lyricsBase));
+      }
+    }
+  }
+
+  // ───── Karaoke scale + lyric auto-hide controls ─────
+  static double _lyricTextScaleOf(Object? raw) {
+    final v = raw is num ? raw.toDouble() : 1.0;
+    if (!v.isFinite) return 1.0;
+    return ((v * 10).round() / 10).clamp(0.8, 1.6).toDouble();
+  }
+
+  double lyricTextScale = _lyricTextScaleOf(_prefs()['lyricTextScale']);
+
+  void setLyricTextScale(double v) {
+    final next = _lyricTextScaleOf(v);
+    if (next == lyricTextScale) return;
+    lyricTextScale = next;
+    _savePrefs({'lyricTextScale': next});
+    notifyListeners();
+  }
+
+  bool lyricAutoHide = _prefs()['lyricAutoHide'] == true;
+
+  void setLyricAutoHide(bool v) {
+    if (lyricAutoHide == v) return;
+    lyricAutoHide = v;
+    _savePrefs({'lyricAutoHide': v});
     notifyListeners();
   }
 
@@ -5894,6 +5998,10 @@ class AppState extends ChangeNotifier {
 
   // ───── 歌词 ─────
   List<LyricLine> _lyrics = const [];
+  List<LyricLine> _lyricsBase = const [];
+  int _lyricsTranslationGen = 0;
+  final Map<String, List<LyricLine>> _lyricsTranslationCache = {};
+  String _lyricsTranslationToastKey = '';
   m.Lyrics? _lyricsRaw;
   String? _lyricsKey;
   final Map<String, int> _lyricsRequests = {};
@@ -5933,8 +6041,9 @@ class AppState extends ChangeNotifier {
   String get lyricsSourceLabel =>
       _lyricsKey == track.key ? _lyricsSourceLabel : '';
 
-  /// 当前歌词是否逐字同步。
-  bool get lyricsWordSynced => _lyricsKey == track.key && _lyricsWordSynced;
+  /// 当前歌词是否逐字同步。Translation degrades word-sync to line-sync.
+  bool get lyricsWordSynced =>
+      _lyricsKey == track.key && _lyricsWordSynced && !lyricsTranslation;
 
   /// 纯文本歌词（没有逐行时间戳时）。
   String get plainLyrics => _lyricsKey == track.key ? _plainLyrics : '';
@@ -6028,6 +6137,8 @@ class AppState extends ChangeNotifier {
     _lyricsSourceLabel = '';
     _lyricsWordSynced = false;
     _plainLyrics = '';
+    _lyricsBase = const [];
+    _lyricsTranslationGen++;
   }
 
   bool _applyCachedLyrics(Track t) {
@@ -6044,6 +6155,7 @@ class AppState extends ChangeNotifier {
     // _loadLyrics still falls through to the multi-source online engine.
     if (parsed.isEmpty) return false;
     _lyricsRaw = cached;
+    _lyricsBase = parsed;
     _lyrics = parsed;
     _lyricsKey = t.key;
     // 缓存命中：按缓存的来源恢复元数据（本地 sidecar 有标签，其余留空），
@@ -6052,6 +6164,7 @@ class AppState extends ChangeNotifier {
     _lyricsWordSynced = false;
     _plainLyrics = '';
     _broadcastLyricsChanged();
+    if (lyricsTranslation) unawaited(_applyLyricsTranslation(t, parsed));
     return true;
   }
 
@@ -6310,6 +6423,7 @@ class AppState extends ChangeNotifier {
         final artist = _lyricsManualArtist.isNotEmpty
             ? _lyricsManualArtist
             : t.artist;
+        _lyricsRepo.extraProviderIds = lyricsExtraProviders.toSet();
         final result = await _lyricsRepo
             .getLyrics(
               title: title,
@@ -6325,6 +6439,7 @@ class AppState extends ChangeNotifier {
                 final converted = _convertLyricsResult(partial);
                 if (converted.isNotEmpty) {
                   _lyricsRaw = null;
+                  _lyricsBase = converted;
                   _lyrics = converted;
                   _lyricsKey = t.key;
                   notifyListeners();
@@ -6364,13 +6479,65 @@ class AppState extends ChangeNotifier {
     bool wordSynced = false,
     String plain = '',
   }) {
+    final base = parsed ?? (lyrics == null ? const [] : _parseLyrics(lyrics));
     _lyricsRaw = lyrics;
-    _lyrics = parsed ?? (lyrics == null ? const [] : _parseLyrics(lyrics));
+    _lyricsBase = base;
+    _lyrics = base;
     _lyricsKey = t.key;
     _lyricsSourceLabel = sourceLabel;
     _lyricsWordSynced = wordSynced;
     _plainLyrics = plain;
     _broadcastLyricsChanged();
+    notifyListeners();
+    if (lyricsTranslation && base.isNotEmpty) {
+      unawaited(_applyLyricsTranslation(t, base));
+    }
+  }
+
+  Future<void> _applyLyricsTranslation(Track t, List<LyricLine> base) async {
+    if (!lyricsTranslation) return;
+    final target = effectiveLyricsTranslationLang;
+    final cacheKey = '${t.key}|$target';
+    final cached = _lyricsTranslationCache.remove(cacheKey);
+    if (cached != null) {
+      _lyricsTranslationCache[cacheKey] = cached;
+      if (_lyricsKey == t.key && track.key == t.key) {
+        _lyrics = cached;
+        notifyListeners();
+      }
+      return;
+    }
+    final gen = ++_lyricsTranslationGen;
+    List<LyricLine>? translated;
+    try {
+      final override = lyricsTranslatorOverride;
+      translated = override != null
+          ? await override(base, target)
+          : await lt.translateLyricLines(base, targetLang: target);
+    } catch (_) {
+      translated = null;
+    }
+    if (_disposed ||
+        gen != _lyricsTranslationGen ||
+        !lyricsTranslation ||
+        _lyricsKey != t.key ||
+        track.key != t.key) {
+      return;
+    }
+    if (translated == null) {
+      _lyrics = base;
+      if (_lyricsTranslationToastKey != t.key) {
+        _lyricsTranslationToastKey = t.key;
+        showToast(L.lyricsTranslationFailed);
+      }
+      notifyListeners();
+      return;
+    }
+    _lyricsTranslationCache[cacheKey] = translated;
+    while (_lyricsTranslationCache.length > 20) {
+      _lyricsTranslationCache.remove(_lyricsTranslationCache.keys.first);
+    }
+    _lyrics = translated;
     notifyListeners();
   }
 

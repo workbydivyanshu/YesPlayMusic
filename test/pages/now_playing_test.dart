@@ -672,13 +672,14 @@ void main() {
       expect(find.text('Lyrics display'), findsOneWidget);
       expect(find.text('Original'), findsOneWidget);
       expect(find.text('Romanization'), findsOneWidget);
-      expect(find.byType(Toggle), findsOneWidget);
+      // The dialog now also has the lyric auto-hide toggle (S9).
+      expect(find.byType(Toggle), findsNWidgets(2));
 
       await t.tap(find.text('Translation'));
       await t.pump();
       expect(app.lyricMode, LyricMode.trans);
 
-      await t.tap(find.byType(Toggle));
+      await t.tap(find.byType(Toggle).first);
       await t.pump();
       expect(app.showRomanization, isFalse);
 

@@ -2574,4 +2574,38 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get playbackSpeed => 'Afspeelsnelheid';
+
+  @override
+  String get lyricsExtraProviders => 'Extra aanbieders';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => 'Tekstgrootte van songtekst';
+
+  @override
+  String get lyricsAutoHide => 'Bediening automatisch verbergen';
+
+  @override
+  String get lyricsAutoHideHint =>
+      'Verbergt de spelerbediening na 10 seconden inactiviteit boven de songtekst.';
+
+  @override
+  String get lyricsTranslation => 'Songtekst vertalen';
+
+  @override
+  String get lyricsTranslationLang => 'Vertaaltaal';
+
+  @override
+  String get lyricsTranslationFailed => 'Songtekst vertalen mislukt';
+
+  @override
+  String get lyricsShare => 'Songtekstkaart delen';
+
+  @override
+  String get lyricsShareFailed => 'Kan songtekstkaart niet opslaan';
 }

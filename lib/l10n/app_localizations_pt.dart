@@ -2568,4 +2568,38 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get playbackSpeed => 'Velocidade de reprodução';
+
+  @override
+  String get lyricsExtraProviders => 'Provedores adicionais';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => 'Tamanho do texto da letra';
+
+  @override
+  String get lyricsAutoHide => 'Ocultar controles automaticamente';
+
+  @override
+  String get lyricsAutoHideHint =>
+      'Oculta os controles do player após 10 segundos de inatividade sobre a letra.';
+
+  @override
+  String get lyricsTranslation => 'Traduzir letra';
+
+  @override
+  String get lyricsTranslationLang => 'Idioma da tradução';
+
+  @override
+  String get lyricsTranslationFailed => 'Falha ao traduzir a letra';
+
+  @override
+  String get lyricsShare => 'Compartilhar cartão da letra';
+
+  @override
+  String get lyricsShareFailed => 'Não foi possível salvar o cartão da letra';
 }

@@ -762,5 +762,16 @@
   "audioDeviceAuto": "Par défaut du système",
   "settingsSystemVolume": "Contrôler le volume système",
   "settingsSystemVolumeHint": "Utilise pactl (PipeWire/PulseAudio).",
-  "playbackSpeed": "Vitesse de lecture"
+  "playbackSpeed": "Vitesse de lecture",
+  "lyricsExtraProviders": "Sources supplémentaires",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "Taille du texte des paroles",
+  "lyricsAutoHide": "Masquer automatiquement les commandes",
+  "lyricsAutoHideHint": "Masque les commandes du lecteur après 10 secondes d’inactivité sur les paroles.",
+  "lyricsTranslation": "Traduire les paroles",
+  "lyricsTranslationLang": "Langue de traduction",
+  "lyricsTranslationFailed": "Échec de la traduction des paroles",
+  "lyricsShare": "Partager la carte de paroles",
+  "lyricsShareFailed": "Impossible d’enregistrer la carte de paroles"
 }

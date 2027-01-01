@@ -775,5 +775,16 @@
   "audioDeviceAuto": "Domyślne systemowe",
   "settingsSystemVolume": "Steruj głośnością systemu",
   "settingsSystemVolumeHint": "Używa pactl (PipeWire/PulseAudio).",
-  "playbackSpeed": "Prędkość odtwarzania"
+  "playbackSpeed": "Prędkość odtwarzania",
+  "lyricsExtraProviders": "Dodatkowi dostawcy",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "Rozmiar tekstu słów",
+  "lyricsAutoHide": "Automatycznie ukrywaj elementy sterujące",
+  "lyricsAutoHideHint": "Ukrywa elementy sterujące odtwarzacza po 10 sekundach bezczynności nad tekstem.",
+  "lyricsTranslation": "Tłumacz tekst piosenki",
+  "lyricsTranslationLang": "Język tłumaczenia",
+  "lyricsTranslationFailed": "Tłumaczenie tekstu piosenki nie powiodło się",
+  "lyricsShare": "Udostępnij kartę tekstu",
+  "lyricsShareFailed": "Nie udało się zapisać karty tekstu"
 }

@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
@@ -10,6 +12,7 @@ import 'package:flutter/widgets.dart' hide RepeatMode;
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../cover_color.dart';
+import '../lyrics/lyrics_share_card.dart';
 import '../data.dart';
 import '../l10n/l10n.dart';
 import '../lyrics/lyrics_models.dart' as lm;
@@ -20,7 +23,7 @@ import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'comments.dart';
-import 'common.dart' show askName;
+import 'common.dart' show RoundBtn, askName;
 import 'links.dart';
 import 'lyrics_geometry.dart';
 
@@ -34,6 +37,8 @@ class NowPlayingPage extends StatefulWidget {
 class _NowPlayingPageState extends State<NowPlayingPage> {
   final ValueNotifier<bool> _controlsVisible = ValueNotifier(true);
   Timer? _hideTimer;
+  Timer? _lyricHideTimer;
+  bool _lyricAutoHideActive = false;
 
   static Duration controlsRestDelay = const Duration(seconds: 3);
   static Duration controlsFadeDuration = const Duration(milliseconds: 240);
@@ -65,15 +70,43 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
   }
 
   void _wake() {
-    if (!windowFullScreen.value) return;
-    if (!_controlsVisible.value) _controlsVisible.value = true;
-    _armHide();
+    if (windowFullScreen.value) {
+      if (!_controlsVisible.value) _controlsVisible.value = true;
+      _armHide();
+      return;
+    }
+    if (_lyricAutoHideActive) {
+      if (!_controlsVisible.value) _controlsVisible.value = true;
+      _armLyricHide();
+    }
+  }
+
+  void _armLyricHide() {
+    _lyricHideTimer?.cancel();
+    _controlsVisible.value = true;
+    _lyricHideTimer = Timer(const Duration(seconds: 10), () {
+      if (mounted && _lyricAutoHideActive) _controlsVisible.value = false;
+    });
+  }
+
+  void _syncLyricAutoHide(AppState app, {required bool lyricsTab}) {
+    final want = app.lyricAutoHide && lyricsTab && !windowFullScreen.value;
+    if (want == _lyricAutoHideActive) return;
+    _lyricAutoHideActive = want;
+    if (want) {
+      _armLyricHide();
+    } else {
+      _lyricHideTimer?.cancel();
+      _lyricHideTimer = null;
+      _controlsVisible.value = true;
+    }
   }
 
   @override
   void dispose() {
     windowFullScreen.removeListener(_onFullScreenChanged);
     _hideTimer?.cancel();
+    _lyricHideTimer?.cancel();
     _controlsVisible.dispose();
     super.dispose();
   }
@@ -92,6 +125,10 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
     if (mv && tab == NpTab.lyrics) tab = NpTab.queue;
     final big =
         tab == NpTab.lyrics && !hasAnyLyrics && !app.lyricsLoading && !mv;
+    _syncLyricAutoHide(
+      app,
+      lyricsTab: tab == NpTab.lyrics && !big && !mv,
+    );
 
     // 只切换下面的内容；上面的歌曲信息不参与切换，免得两份叠在一起闪
     final Widget body;
@@ -99,11 +136,20 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
       body = _BigInfo(key: ValueKey('big-${t.key}'), track: t);
     } else if (tab == NpTab.lyrics) {
       body = app.hasLyrics
-          ? const Padding(
-              key: ValueKey('lyrics'),
-              padding: EdgeInsets.only(top: 232),
-              // Keep lyric line motion repaint inside the lyrics viewport.
-              child: RepaintBoundary(child: _Lyrics()),
+          ? Stack(
+              key: const ValueKey('lyrics'),
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 232),
+                  // Keep lyric line motion repaint inside the lyrics viewport.
+                  child: RepaintBoundary(child: _Lyrics()),
+                ),
+                Positioned(
+                  top: 228,
+                  right: 40,
+                  child: _LyricsShareButton(),
+                ),
+              ],
             )
           : Padding(
               key: ValueKey('plain-${t.key}'),
@@ -544,6 +590,63 @@ class _TopBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _LyricsShareButton extends StatelessWidget {
+  const _LyricsShareButton();
+
+  Future<void> _save(BuildContext context) async {
+    final app = context.appRead;
+    final l = context.l10n;
+    final t = app.track;
+    final lines = app.lyricLines;
+    final idx = app.lyricIndex;
+    final current = idx >= 0 && idx < lines.length
+        ? lines[idx].text
+        : (lines.isNotEmpty ? lines.first.text : '');
+    final next = idx >= 0 && idx + 1 < lines.length
+        ? lines[idx + 1].text
+        : '';
+    final pal = CoverColors.instance.peek(t.cover) ?? CoverPalette.fallback;
+    final bytes = await renderLyricShareCard(
+      currentLine: current,
+      nextLine: next,
+      title: t.title,
+      artist: t.artist,
+      album: t.album,
+      seed: pal.deep,
+    );
+    if (bytes == null) {
+      if (context.mounted) showToast(l.lyricsShareFailed);
+      return;
+    }
+    try {
+      final loc = await getSaveLocation(
+        suggestedName: lyricShareFileName(t.ref?.id ?? t.key),
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'PNG', extensions: ['png']),
+        ],
+      );
+      if (loc == null) return;
+      await File(loc.path).writeAsBytes(bytes, flush: true);
+      if (context.mounted) showToast(l.stateSaved);
+    } catch (_) {
+      if (context.mounted) showToast(l.lyricsShareFailed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return RoundBtn(
+      key: const ValueKey('lyrics-share'),
+      icon: 'link',
+      tip: l.lyricsShare,
+      onCover: true,
+      size: 40,
+      onTap: (ctx) => _save(ctx),
     );
   }
 }
@@ -1299,11 +1402,17 @@ class _LyricsState extends State<_Lyrics> with SingleTickerProviderStateMixin {
       builder: (context, box) {
         const maxW = 760.0;
         final reduceMotion = MediaQuery.disableAnimationsOf(context);
+        final baseScaler = MediaQuery.textScalerOf(context);
+        final lyricScaler = app.lyricTextScale == 1.0
+            ? baseScaler
+            : TextScaler.linear(
+                baseScaler.scale(1.0) * app.lyricTextScale,
+              );
         final spec = LyricsGeometrySpec(
           lines: ls,
           mode: mode,
           maxWidth: maxW,
-          textScaler: MediaQuery.textScalerOf(context),
+          textScaler: lyricScaler,
           locale: Localizations.maybeLocaleOf(context),
           showRomanization: app.showRomanization,
           lyricFont: app.lyricFont,
@@ -3021,6 +3130,55 @@ class _LyricsControlDialogState extends State<_LyricsControlDialog> {
                     Toggle(
                       value: app.showRomanization,
                       onChanged: app.setShowRomanization,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l.lyricsTextScale,
+                        style: ts(14, c: P.ink),
+                      ),
+                    ),
+                    _StepBtn(
+                      label: '−',
+                      onTap: () => app.setLyricTextScale(
+                        app.lyricTextScale - 0.1,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 44,
+                      child: Center(
+                        child: Text(
+                          app.lyricTextScale.toStringAsFixed(1),
+                          style: ts(14, c: P.ink, tnum: true),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _StepBtn(
+                      label: '+',
+                      onTap: () => app.setLyricTextScale(
+                        app.lyricTextScale + 0.1,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l.lyricsAutoHide,
+                        style: ts(14, c: P.ink),
+                      ),
+                    ),
+                    Toggle(
+                      value: app.lyricAutoHide,
+                      onChanged: app.setLyricAutoHide,
                     ),
                   ],
                 ),

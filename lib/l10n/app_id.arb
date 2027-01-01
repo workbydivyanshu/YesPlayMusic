@@ -775,5 +775,16 @@
   "audioDeviceAuto": "Bawaan sistem",
   "settingsSystemVolume": "Kontrol volume sistem",
   "settingsSystemVolumeHint": "Menggunakan pactl (PipeWire/PulseAudio).",
-  "playbackSpeed": "Kecepatan pemutaran"
+  "playbackSpeed": "Kecepatan pemutaran",
+  "lyricsExtraProviders": "Penyedia tambahan",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "Ukuran teks lirik",
+  "lyricsAutoHide": "Sembunyikan kontrol otomatis",
+  "lyricsAutoHideHint": "Sembunyikan kontrol pemutar setelah 10 detik tanpa aktivitas di lirik.",
+  "lyricsTranslation": "Terjemahkan lirik",
+  "lyricsTranslationLang": "Bahasa terjemahan",
+  "lyricsTranslationFailed": "Gagal menerjemahkan lirik",
+  "lyricsShare": "Bagikan kartu lirik",
+  "lyricsShareFailed": "Tidak dapat menyimpan kartu lirik"
 }

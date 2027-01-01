@@ -762,5 +762,16 @@
   "audioDeviceAuto": "Systemstandard",
   "settingsSystemVolume": "Systemlautstärke steuern",
   "settingsSystemVolumeHint": "Verwendet pactl (PipeWire/PulseAudio).",
-  "playbackSpeed": "Wiedergabegeschwindigkeit"
+  "playbackSpeed": "Wiedergabegeschwindigkeit",
+  "lyricsExtraProviders": "Weitere Anbieter",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "Textgröße der Liedtexte",
+  "lyricsAutoHide": "Bedienelemente automatisch ausblenden",
+  "lyricsAutoHideHint": "Blendet die Player-Bedienelemente nach 10 Sekunden Inaktivität über den Liedtexten aus.",
+  "lyricsTranslation": "Liedtext übersetzen",
+  "lyricsTranslationLang": "Übersetzungssprache",
+  "lyricsTranslationFailed": "Übersetzung des Liedtexts fehlgeschlagen",
+  "lyricsShare": "Liedtext-Karte teilen",
+  "lyricsShareFailed": "Liedtext-Karte konnte nicht gespeichert werden"
 }

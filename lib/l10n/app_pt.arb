@@ -775,5 +775,16 @@
   "audioDeviceAuto": "Padrão do sistema",
   "settingsSystemVolume": "Controlar volume do sistema",
   "settingsSystemVolumeHint": "Usa pactl (PipeWire/PulseAudio).",
-  "playbackSpeed": "Velocidade de reprodução"
+  "playbackSpeed": "Velocidade de reprodução",
+  "lyricsExtraProviders": "Provedores adicionais",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "Tamanho do texto da letra",
+  "lyricsAutoHide": "Ocultar controles automaticamente",
+  "lyricsAutoHideHint": "Oculta os controles do player após 10 segundos de inatividade sobre a letra.",
+  "lyricsTranslation": "Traduzir letra",
+  "lyricsTranslationLang": "Idioma da tradução",
+  "lyricsTranslationFailed": "Falha ao traduzir a letra",
+  "lyricsShare": "Compartilhar cartão da letra",
+  "lyricsShareFailed": "Não foi possível salvar o cartão da letra"
 }

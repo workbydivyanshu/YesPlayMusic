@@ -10,6 +10,8 @@ import 'package:path/path.dart' as p;
 import '../backup.dart';
 import '../dist.dart';
 import '../l10n/l10n.dart';
+import '../lyrics/lyrics_providers.dart' as lp;
+import '../lyrics/lyrics_translation.dart' as lt;
 import '../log.dart';
 import '../mcp/config.dart';
 import '../media_session.dart';
@@ -704,6 +706,82 @@ class _LyricsCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        _rule(),
+        _row(
+          60,
+          l.lyricsProviderGenius,
+          Toggle(
+            value: app.extraLyricsProviderEnabled(lp.geniusProviderId),
+            onChanged: (v) => app.setExtraLyricsProvider(
+              lp.geniusProviderId,
+              v,
+            ),
+          ),
+        ),
+        _row(
+          60,
+          l.lyricsProviderBiniLyrics,
+          Toggle(
+            value: app.extraLyricsProviderEnabled(lp.biniLyricsProviderId),
+            onChanged: (v) => app.setExtraLyricsProvider(
+              lp.biniLyricsProviderId,
+              v,
+            ),
+          ),
+        ),
+        _rule(),
+        _row(
+          60,
+          l.lyricsTranslation,
+          Toggle(
+            value: app.lyricsTranslation,
+            onChanged: app.setLyricsTranslation,
+          ),
+        ),
+        if (app.lyricsTranslation)
+          _row(
+            64,
+            l.lyricsTranslationLang,
+            _Pick(
+              label: lt.lyricsTranslationLabel(
+                app.effectiveLyricsTranslationLang,
+              ),
+              items: [
+                for (final code in lt.lyricsTranslationTargets)
+                  MenuItem(
+                    '',
+                    lt.lyricsTranslationLabel(code),
+                    checked: app.effectiveLyricsTranslationLang == code,
+                    onTap: () => app.setLyricsTranslationLang(code),
+                  ),
+              ],
+            ),
+          ),
+        _row(
+          64,
+          l.lyricsTextScale,
+          _Pick(
+            label: app.lyricTextScale.toStringAsFixed(1),
+            items: [
+              for (var i = 8; i <= 16; i++)
+                MenuItem(
+                  '',
+                  (i / 10).toStringAsFixed(1),
+                  checked: (app.lyricTextScale - i / 10).abs() < 1e-6,
+                  onTap: () => app.setLyricTextScale(i / 10),
+                ),
+            ],
+          ),
+        ),
+        _row(
+          66,
+          l.lyricsAutoHide,
+          Toggle(
+            value: app.lyricAutoHide,
+            onChanged: app.setLyricAutoHide,
+          ),
+          hint: l.lyricsAutoHideHint,
         ),
       ],
     );

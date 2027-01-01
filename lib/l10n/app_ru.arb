@@ -762,5 +762,16 @@
   "audioDeviceAuto": "По умолчанию в системе",
   "settingsSystemVolume": "Управлять системной громкостью",
   "settingsSystemVolumeHint": "Использует pactl (PipeWire/PulseAudio).",
-  "playbackSpeed": "Скорость воспроизведения"
+  "playbackSpeed": "Скорость воспроизведения",
+  "lyricsExtraProviders": "Дополнительные источники",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "Размер текста песен",
+  "lyricsAutoHide": "Автоскрытие элементов управления",
+  "lyricsAutoHideHint": "Скрывает элементы управления плеером после 10 секунд бездействия над текстом.",
+  "lyricsTranslation": "Переводить текст песни",
+  "lyricsTranslationLang": "Язык перевода",
+  "lyricsTranslationFailed": "Не удалось перевести текст песни",
+  "lyricsShare": "Поделиться карточкой текста",
+  "lyricsShareFailed": "Не удалось сохранить карточку текста"
 }

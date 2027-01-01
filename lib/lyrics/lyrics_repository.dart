@@ -293,12 +293,17 @@ class LyricsRepository {
   final Duration lineSyncedTtl;
   final DateTime Function() _now;
 
+  /// Opt-in extra providers (genius / bini_lyrics); never part of the default
+  /// 9-provider race unless explicitly enabled by the user.
+  Set<String> extraProviderIds;
+
   LyricsRepository({
     this.preferredHeadStart = const Duration(seconds: 4),
     this.raceTotal = const Duration(seconds: 12),
     this.wordSyncedTtl = const Duration(hours: 24),
     this.lineSyncedTtl = const Duration(minutes: 30),
     DateTime Function()? now,
+    this.extraProviderIds = const {},
   }) : _now = now ?? DateTime.now;
 
   void _store(String key, LyricsResult value) {
@@ -404,10 +409,12 @@ class LyricsRepository {
     final preferred = LyricsProviderId.fromId(preferredProviderId);
     final excludes = excludeProviderIds.toSet();
     final sortedExcludes = excludes.toList()..sort();
+    final extras = extraProviderIds.toList()..sort();
     // filePath is part of the key: adjacent sidecars are per-file, so
     // two copies of the same track must not share a cached result.
     final key =
-        '${_key(title, artist, album)}|${durationSeconds ?? 0}|$wordByWord|${preferred.id}|${sortedExcludes.join(',')}|${filePath ?? ''}';
+        '${_key(title, artist, album)}|${durationSeconds ?? 0}|$wordByWord|${preferred.id}|${sortedExcludes.join(',')}|${filePath ?? ''}'
+        '${extras.isEmpty ? '' : '|extra:${extras.join(',')}'}';
     if (!forceRefresh) {
       final cached = _lookup(key);
       // Empty results are never stored (see below), so any cache hit
@@ -571,6 +578,9 @@ class LyricsRepository {
         ])
           if (id != 'simp_music' || (videoId?.isNotEmpty ?? false))
             if (id != 'lrclib' || !lrclibAttempted) attempt(id),
+        for (final id in extras)
+          if (!const ['lrc_red', 'apple_music', 'better_lyrics', 'kugou', 'lyrics_plus', 'unison', 'simp_music', 'lrclib', 'musixmatch'].contains(id))
+            attempt(id),
       ];
       if (!lrclibAttempted) lrclibAttempted = true;
       Future<void> runRace() async {
@@ -610,6 +620,21 @@ class LyricsRepository {
       if (!lrclibAttempted) {
         lrclibAttempted = true;
         pending.add(attempt('lrclib'));
+      }
+      for (final id in extras) {
+        if (!const [
+          'lrc_red',
+          'apple_music',
+          'better_lyrics',
+          'kugou',
+          'lyrics_plus',
+          'unison',
+          'simp_music',
+          'lrclib',
+          'musixmatch',
+        ].contains(id)) {
+          pending.add(attempt(id));
+        }
       }
       try {
         await drainRace(pending).timeout(raceTotal);
@@ -747,6 +772,9 @@ class LyricsRepository {
         'musixmatch',
       ])
         if (id != 'simp_music' || (videoId?.isNotEmpty ?? false))
+          attempt(id).then((result) => (id: id, result: result)),
+      for (final id in extraProviderIds)
+        if (id == geniusProviderId || id == biniLyricsProviderId)
           attempt(id).then((result) => (id: id, result: result)),
     ];
 
@@ -919,6 +947,15 @@ class LyricsRepository {
           );
         case 'lrclib':
           return await _fetchLrclib(title, artist, album, durationSeconds);
+        case geniusProviderId:
+          return await fetchGenius(title: title, artist: artist);
+        case biniLyricsProviderId:
+          return await fetchBiniLyrics(
+            title: title,
+            artist: artist,
+            album: album,
+            durationSeconds: durationSeconds,
+          );
       }
     } catch (_) {
       return null;

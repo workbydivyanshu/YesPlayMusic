@@ -2576,4 +2576,39 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get playbackSpeed => 'Prędkość odtwarzania';
+
+  @override
+  String get lyricsExtraProviders => 'Dodatkowi dostawcy';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => 'Rozmiar tekstu słów';
+
+  @override
+  String get lyricsAutoHide => 'Automatycznie ukrywaj elementy sterujące';
+
+  @override
+  String get lyricsAutoHideHint =>
+      'Ukrywa elementy sterujące odtwarzacza po 10 sekundach bezczynności nad tekstem.';
+
+  @override
+  String get lyricsTranslation => 'Tłumacz tekst piosenki';
+
+  @override
+  String get lyricsTranslationLang => 'Język tłumaczenia';
+
+  @override
+  String get lyricsTranslationFailed =>
+      'Tłumaczenie tekstu piosenki nie powiodło się';
+
+  @override
+  String get lyricsShare => 'Udostępnij kartę tekstu';
+
+  @override
+  String get lyricsShareFailed => 'Nie udało się zapisać karty tekstu';
 }

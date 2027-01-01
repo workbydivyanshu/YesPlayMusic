@@ -840,5 +840,16 @@
   "audioDeviceAuto": "System default",
   "settingsSystemVolume": "Control system volume",
   "settingsSystemVolumeHint": "Uses pactl (PipeWire/PulseAudio).",
-  "playbackSpeed": "Playback speed"
+  "playbackSpeed": "Playback speed",
+  "lyricsExtraProviders": "Additional providers",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "Lyric text size",
+  "lyricsAutoHide": "Auto-hide controls",
+  "lyricsAutoHideHint": "Hide player controls after 10 seconds of inactivity over the lyrics.",
+  "lyricsTranslation": "Translate lyrics",
+  "lyricsTranslationLang": "Translation language",
+  "lyricsTranslationFailed": "Lyrics translation failed",
+  "lyricsShare": "Share lyrics card",
+  "lyricsShareFailed": "Could not save lyric card"
 }

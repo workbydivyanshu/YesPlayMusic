@@ -775,5 +775,16 @@
   "audioDeviceAuto": "Systeemstandaard",
   "settingsSystemVolume": "Systeemvolume bedienen",
   "settingsSystemVolumeHint": "Gebruikt pactl (PipeWire/PulseAudio).",
-  "playbackSpeed": "Afspeelsnelheid"
+  "playbackSpeed": "Afspeelsnelheid",
+  "lyricsExtraProviders": "Extra aanbieders",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "Tekstgrootte van songtekst",
+  "lyricsAutoHide": "Bediening automatisch verbergen",
+  "lyricsAutoHideHint": "Verbergt de spelerbediening na 10 seconden inactiviteit boven de songtekst.",
+  "lyricsTranslation": "Songtekst vertalen",
+  "lyricsTranslationLang": "Vertaaltaal",
+  "lyricsTranslationFailed": "Songtekst vertalen mislukt",
+  "lyricsShare": "Songtekstkaart delen",
+  "lyricsShareFailed": "Kan songtekstkaart niet opslaan"
 }

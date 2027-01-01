@@ -2538,4 +2538,38 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get playbackSpeed => 'ความเร็วในการเล่น';
+
+  @override
+  String get lyricsExtraProviders => 'ผู้ให้บริการเพิ่มเติม';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => 'ขนาดตัวอักษรเนื้อเพลง';
+
+  @override
+  String get lyricsAutoHide => 'ซ่อนปุ่มควบคุมอัตโนมัติ';
+
+  @override
+  String get lyricsAutoHideHint =>
+      'ซ่อนปุ่มควบคุมเครื่องเล่นหลังจากไม่มีการเคลื่อนไหวบนเนื้อเพลง 10 วินาที';
+
+  @override
+  String get lyricsTranslation => 'แปลเนื้อเพลง';
+
+  @override
+  String get lyricsTranslationLang => 'ภาษาที่แปล';
+
+  @override
+  String get lyricsTranslationFailed => 'แปลเนื้อเพลงไม่สำเร็จ';
+
+  @override
+  String get lyricsShare => 'แชร์การ์ดเนื้อเพลง';
+
+  @override
+  String get lyricsShareFailed => 'บันทึกการ์ดเนื้อเพลงไม่สำเร็จ';
 }

@@ -1,0 +1,22 @@
+{
+  "meta": {"status": 200},
+  "response": {
+    "sections": [
+      {
+        "type": "top_hit",
+        "hits": [
+          {
+            "type": "song",
+            "result": {
+              "_type": "song",
+              "api_path": "/songs/987654",
+              "artist_names": "Sample Artist",
+              "title": "Sample Song",
+              "url": "https://genius.com/Sample-artist-sample-song-lyrics"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -775,5 +775,16 @@
   "audioDeviceAuto": "ค่าเริ่มต้นของระบบ",
   "settingsSystemVolume": "ควบคุมระดับเสียงระบบ",
   "settingsSystemVolumeHint": "ใช้ pactl (PipeWire/PulseAudio)",
-  "playbackSpeed": "ความเร็วในการเล่น"
+  "playbackSpeed": "ความเร็วในการเล่น",
+  "lyricsExtraProviders": "ผู้ให้บริการเพิ่มเติม",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "ขนาดตัวอักษรเนื้อเพลง",
+  "lyricsAutoHide": "ซ่อนปุ่มควบคุมอัตโนมัติ",
+  "lyricsAutoHideHint": "ซ่อนปุ่มควบคุมเครื่องเล่นหลังจากไม่มีการเคลื่อนไหวบนเนื้อเพลง 10 วินาที",
+  "lyricsTranslation": "แปลเนื้อเพลง",
+  "lyricsTranslationLang": "ภาษาที่แปล",
+  "lyricsTranslationFailed": "แปลเนื้อเพลงไม่สำเร็จ",
+  "lyricsShare": "แชร์การ์ดเนื้อเพลง",
+  "lyricsShareFailed": "บันทึกการ์ดเนื้อเพลงไม่สำเร็จ"
 }

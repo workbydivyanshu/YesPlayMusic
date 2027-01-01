@@ -775,5 +775,16 @@
   "audioDeviceAuto": "Sistem varsayılanı",
   "settingsSystemVolume": "Sistem sesini kontrol et",
   "settingsSystemVolumeHint": "pactl (PipeWire/PulseAudio) kullanır.",
-  "playbackSpeed": "Oynatma hızı"
+  "playbackSpeed": "Oynatma hızı",
+  "lyricsExtraProviders": "Ek sağlayıcılar",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "Şarkı sözü metin boyutu",
+  "lyricsAutoHide": "Kontrolleri otomatik gizle",
+  "lyricsAutoHideHint": "Şarkı sözleri üzerinde 10 saniye hareketsizlikten sonra oynatıcı kontrollerini gizler.",
+  "lyricsTranslation": "Şarkı sözlerini çevir",
+  "lyricsTranslationLang": "Çeviri dili",
+  "lyricsTranslationFailed": "Şarkı sözü çevirisi başarısız",
+  "lyricsShare": "Şarkı sözü kartını paylaş",
+  "lyricsShareFailed": "Şarkı sözü kartı kaydedilemedi"
 }

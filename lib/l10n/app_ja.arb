@@ -762,5 +762,16 @@
   "audioDeviceAuto": "システムの既定",
   "settingsSystemVolume": "システム音量を操作",
   "settingsSystemVolumeHint": "pactl（PipeWire/PulseAudio）を使用します。",
-  "playbackSpeed": "再生速度"
+  "playbackSpeed": "再生速度",
+  "lyricsExtraProviders": "追加のプロバイダー",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "歌詞の文字サイズ",
+  "lyricsAutoHide": "コントロールを自動的に隠す",
+  "lyricsAutoHideHint": "歌詞の上で 10 秒間操作がないとプレーヤーのコントロールを隠します。",
+  "lyricsTranslation": "歌詞を翻訳",
+  "lyricsTranslationLang": "翻訳先の言語",
+  "lyricsTranslationFailed": "歌詞の翻訳に失敗しました",
+  "lyricsShare": "歌詞カードを共有",
+  "lyricsShareFailed": "歌詞カードを保存できませんでした"
 }

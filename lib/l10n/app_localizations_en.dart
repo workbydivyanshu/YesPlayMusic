@@ -2556,4 +2556,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playbackSpeed => 'Playback speed';
+
+  @override
+  String get lyricsExtraProviders => 'Additional providers';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => 'Lyric text size';
+
+  @override
+  String get lyricsAutoHide => 'Auto-hide controls';
+
+  @override
+  String get lyricsAutoHideHint =>
+      'Hide player controls after 10 seconds of inactivity over the lyrics.';
+
+  @override
+  String get lyricsTranslation => 'Translate lyrics';
+
+  @override
+  String get lyricsTranslationLang => 'Translation language';
+
+  @override
+  String get lyricsTranslationFailed => 'Lyrics translation failed';
+
+  @override
+  String get lyricsShare => 'Share lyrics card';
+
+  @override
+  String get lyricsShareFailed => 'Could not save lyric card';
 }

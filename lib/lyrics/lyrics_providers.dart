@@ -98,6 +98,8 @@ String? lyricsSourceToProviderId(String source) {
   if (s.startsWith('video-match')) return LyricsProviderId.simpMusic.id;
   if (s.startsWith('catalog')) return LyricsProviderId.musixmatch.id;
   if (s.contains('lrclib')) return LyricsProviderId.lrclib.id;
+  if (s.startsWith('genius')) return geniusProviderId;
+  if (s.startsWith('binilyrics')) return biniLyricsProviderId;
   return null;
 }
 
@@ -1393,6 +1395,242 @@ Future<({List<LyricLine> lines, bool wordSynced})?> fetchSimpMusic({
     final lines = parseLrc(synced);
     if (lines.isEmpty) return null;
     return (lines: lines, wordSynced: false);
+  } catch (_) {
+    return null;
+  }
+}
+
+// -- Opt-in providers (default OFF): Genius, BiniLyrics -----------------------
+// Megalobiz was live-probed during S9: www.megalobiz.com/search returns HTTP
+// 410 "Gone" and points at api.megalobiz.com (a host outside the pinned
+// privacy allowlist), so the Megalobiz provider is intentionally NOT shipped.
+
+const geniusProviderId = 'genius';
+const biniLyricsProviderId = 'bini_lyrics';
+const biniLyricsBase = 'https://lyrics-api.binimum.org/';
+
+const _browserHeaders = {
+  'User-Agent':
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/124 Safari/537.36',
+};
+
+class GeniusHit {
+  const GeniusHit({required this.title, required this.artist, required this.url});
+  final String title, artist, url;
+}
+
+List<GeniusHit> parseGeniusSearch(String raw) {
+  try {
+    final j = jsonDecode(raw);
+    if (j is! Map) return const [];
+    final response = j['response'];
+    if (response is! Map) return const [];
+    final sections = response['sections'];
+    if (sections is! List) return const [];
+    final out = <GeniusHit>[];
+    for (final section in sections) {
+      if (section is! Map) continue;
+      final hits = section['hits'];
+      if (hits is! List) continue;
+      for (final hit in hits) {
+        if (hit is! Map) continue;
+        final result = hit['result'];
+        if (result is! Map) continue;
+        final type = result['_type'] ?? hit['type'];
+        if (type != 'song') continue;
+        var url = result['url']?.toString() ?? '';
+        final path = result['api_path']?.toString() ?? '';
+        if (url.isEmpty && path.isNotEmpty) url = 'https://genius.com$path';
+        final title = result['title']?.toString() ?? '';
+        if (title.isEmpty || url.isEmpty) continue;
+        out.add(
+          GeniusHit(
+            title: title,
+            artist: result['artist_names']?.toString() ?? '',
+            url: url,
+          ),
+        );
+      }
+    }
+    return out;
+  } catch (_) {
+    return const [];
+  }
+}
+
+String _decodeHtmlEntities(String s) => s
+    .replaceAll('&#x27;', "'")
+    .replaceAll('&#39;', "'")
+    .replaceAll('&quot;', '"')
+    .replaceAll('&apos;', "'")
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&nbsp;', ' ')
+    .replaceAll('&amp;', '&')
+    .replaceAllMapped(
+      RegExp(r'&#x([0-9a-fA-F]+);'),
+      (m) => String.fromCharCode(int.parse(m.group(1)!, radix: 16)),
+    )
+    .replaceAllMapped(
+      RegExp(r'&#(\d+);'),
+      (m) => String.fromCharCode(int.parse(m.group(1)!)),
+    );
+
+/// Extracts plain lyric text from Genius song-page HTML containers.
+String parseGeniusLyricsHtml(String html) {
+  final blocks = <String>[];
+  final openRe = RegExp(
+    r'<div[^>]*data-lyrics-container="true"[^>]*>',
+    caseSensitive: false,
+  );
+  for (final m in openRe.allMatches(html)) {
+    var i = m.end;
+    final start = i;
+    var depth = 1;
+    final openDiv = RegExp(r'<div\b', caseSensitive: false);
+    while (i < html.length && depth > 0) {
+      final nextOpen = openDiv.firstMatch(html.substring(i));
+      final nextClose = html.indexOf('</div>', i);
+      if (nextClose < 0) break;
+      if (nextOpen != null && i + nextOpen.start < nextClose) {
+        depth++;
+        i = i + nextOpen.end;
+      } else {
+        depth--;
+        if (depth == 0) {
+          blocks.add(html.substring(start, nextClose));
+          break;
+        }
+        i = nextClose + 6;
+      }
+    }
+  }
+  if (blocks.isEmpty) return '';
+  final out = <String>[];
+  for (final block in blocks) {
+    var text = block
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'<[^>]+>'), '');
+    text = _decodeHtmlEntities(text);
+    for (final line in text.split('\n')) {
+      final t = line.trim();
+      if (t.isNotEmpty) out.add(t);
+    }
+  }
+  return out.join('\n').trim();
+}
+
+Future<LyricsResult?> fetchGenius({
+  required String title,
+  required String artist,
+  Future<String?> Function(
+    String url, {
+    Map<String, String>? query,
+    Map<String, String>? headers,
+  })?
+  httpGet,
+}) async {
+  if (title.trim().isEmpty) return null;
+  final get = httpGet ?? lyricsHttpGet;
+  final query = artist.trim().isEmpty
+      ? title.trim()
+      : '${title.trim()} ${artist.trim()}';
+  try {
+    final raw = await get(
+      'https://genius.com/api/search/multi',
+      query: {'q': query},
+      headers: {..._browserHeaders, 'Accept': 'application/json'},
+    );
+    if (raw == null || raw.isEmpty) return null;
+    final hits = parseGeniusSearch(raw);
+    GeniusHit? picked;
+    for (final hit in hits) {
+      if (!lyricsSameVersion(title, hit.title)) continue;
+      if (lyricsExactFoldTitle(lyricsForSearchTitle(hit.title)) !=
+          lyricsExactFoldTitle(lyricsForSearchTitle(title))) {
+        continue;
+      }
+      if (artist.trim().isNotEmpty &&
+          hit.artist.trim().isNotEmpty &&
+          !_artistMatchesLoose(hit.artist, artist)) {
+        continue;
+      }
+      picked = hit;
+      break;
+    }
+    if (picked == null) return null;
+    final html = await get(
+      picked.url,
+      headers: {..._browserHeaders, 'Accept': 'text/html'},
+    );
+    if (html == null || html.isEmpty) return null;
+    final text = parseGeniusLyricsHtml(html);
+    if (text.isEmpty) return null;
+    return LyricsResult(
+      isSynced: false,
+      plainLyrics: text,
+      source: 'Genius',
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<LyricsResult?> fetchBiniLyrics({
+  required String title,
+  required String artist,
+  String? album,
+  int? durationSeconds,
+  Future<dynamic> Function(
+    String url, {
+    Map<String, String>? query,
+    Map<String, String>? headers,
+  })?
+  httpGetJson,
+  Future<List<LyricLine>?> Function(LrcRedHit hit)? fetchLines,
+}) async {
+  if (title.trim().isEmpty) return null;
+  final getJson = httpGetJson ?? lyricsHttpGetJson;
+  final getLines = fetchLines ?? fetchLrcRedLines;
+  try {
+    final data = await getJson(
+      biniLyricsBase,
+      query: {
+        'track': title.trim(),
+        if (artist.trim().isNotEmpty) 'artist': artist.trim(),
+        if (album != null && album.trim().isNotEmpty) 'album': album.trim(),
+        if (durationSeconds != null && durationSeconds > 0)
+          'duration': '$durationSeconds',
+      },
+      headers: _browserHeaders,
+    );
+    final results = data is Map ? data['results'] : null;
+    if (results is! List) return null;
+    final hits = [
+      for (final item in results)
+        if (item is Map) LrcRedHit.fromJson(Map<String, dynamic>.from(item)),
+    ];
+    final hit = selectLrcRedBest(
+      hits,
+      title: title,
+      artist: artist,
+      durationSeconds: durationSeconds,
+    );
+    if (hit == null) return null;
+    final lines = await getLines(hit);
+    if (lines == null || lines.isEmpty) return null;
+    if (!lyricsPlausibleDuration(lines, durationSeconds)) return null;
+    final wordSynced = hit.timingType?.toLowerCase() == 'word';
+    return LyricsResult(
+      lines: lines,
+      isSynced: true,
+      isWordSynced: wordSynced,
+      plainLyrics: lines.map((l) => l.text).join('\n'),
+      source: wordSynced
+          ? 'BiniLyrics (Word-Sync)'
+          : 'BiniLyrics (Line-Sync)',
+    );
   } catch (_) {
     return null;
   }

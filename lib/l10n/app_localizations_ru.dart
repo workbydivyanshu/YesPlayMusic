@@ -2566,4 +2566,38 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get playbackSpeed => 'Скорость воспроизведения';
+
+  @override
+  String get lyricsExtraProviders => 'Дополнительные источники';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => 'Размер текста песен';
+
+  @override
+  String get lyricsAutoHide => 'Автоскрытие элементов управления';
+
+  @override
+  String get lyricsAutoHideHint =>
+      'Скрывает элементы управления плеером после 10 секунд бездействия над текстом.';
+
+  @override
+  String get lyricsTranslation => 'Переводить текст песни';
+
+  @override
+  String get lyricsTranslationLang => 'Язык перевода';
+
+  @override
+  String get lyricsTranslationFailed => 'Не удалось перевести текст песни';
+
+  @override
+  String get lyricsShare => 'Поделиться карточкой текста';
+
+  @override
+  String get lyricsShareFailed => 'Не удалось сохранить карточку текста';
 }

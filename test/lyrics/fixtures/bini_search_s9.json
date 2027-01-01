@@ -1,0 +1,14 @@
+{
+  "results": [
+    {
+      "album_name": "Sample Album",
+      "artist_name": "Sample Artist",
+      "duration": 213,
+      "id": "SAMPLE123",
+      "isrc": "SAMPLE123",
+      "lyricsUrl": "https://lrc.red/s/SAMPLE123.ttml",
+      "timing_type": "word",
+      "track_name": "Sample Song"
+    }
+  ]
+}

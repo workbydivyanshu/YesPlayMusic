@@ -775,5 +775,16 @@
   "audioDeviceAuto": "Mặc định hệ thống",
   "settingsSystemVolume": "Điều khiển âm lượng hệ thống",
   "settingsSystemVolumeHint": "Dùng pactl (PipeWire/PulseAudio).",
-  "playbackSpeed": "Tốc độ phát"
+  "playbackSpeed": "Tốc độ phát",
+  "lyricsExtraProviders": "Nhà cung cấp bổ sung",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "Cỡ chữ lời bài hát",
+  "lyricsAutoHide": "Tự động ẩn điều khiển",
+  "lyricsAutoHideHint": "Ẩn điều khiển trình phát sau 10 giây không hoạt động trên lời bài hát.",
+  "lyricsTranslation": "Dịch lời bài hát",
+  "lyricsTranslationLang": "Ngôn ngữ dịch",
+  "lyricsTranslationFailed": "Dịch lời bài hát thất bại",
+  "lyricsShare": "Chia sẻ thẻ lời bài hát",
+  "lyricsShareFailed": "Không thể lưu thẻ lời bài hát"
 }

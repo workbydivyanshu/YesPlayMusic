@@ -762,5 +762,16 @@
   "audioDeviceAuto": "시스템 기본값",
   "settingsSystemVolume": "시스템 볼륨 제어",
   "settingsSystemVolumeHint": "pactl(PipeWire/PulseAudio)을 사용합니다.",
-  "playbackSpeed": "재생 속도"
+  "playbackSpeed": "재생 속도",
+  "lyricsExtraProviders": "추가 제공자",
+  "lyricsProviderGenius": "Genius",
+  "lyricsProviderBiniLyrics": "BiniLyrics",
+  "lyricsTextScale": "가사 글자 크기",
+  "lyricsAutoHide": "컨트롤 자동 숨기기",
+  "lyricsAutoHideHint": "가사 위에서 10초 동안 움직임이 없으면 플레이어 컨트롤을 숨깁니다.",
+  "lyricsTranslation": "가사 번역",
+  "lyricsTranslationLang": "번역 언어",
+  "lyricsTranslationFailed": "가사 번역 실패",
+  "lyricsShare": "가사 카드 공유",
+  "lyricsShareFailed": "가사 카드를 저장하지 못했습니다"
 }

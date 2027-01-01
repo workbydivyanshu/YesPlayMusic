@@ -2513,4 +2513,37 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get playbackSpeed => '재생 속도';
+
+  @override
+  String get lyricsExtraProviders => '추가 제공자';
+
+  @override
+  String get lyricsProviderGenius => 'Genius';
+
+  @override
+  String get lyricsProviderBiniLyrics => 'BiniLyrics';
+
+  @override
+  String get lyricsTextScale => '가사 글자 크기';
+
+  @override
+  String get lyricsAutoHide => '컨트롤 자동 숨기기';
+
+  @override
+  String get lyricsAutoHideHint => '가사 위에서 10초 동안 움직임이 없으면 플레이어 컨트롤을 숨깁니다.';
+
+  @override
+  String get lyricsTranslation => '가사 번역';
+
+  @override
+  String get lyricsTranslationLang => '번역 언어';
+
+  @override
+  String get lyricsTranslationFailed => '가사 번역 실패';
+
+  @override
+  String get lyricsShare => '가사 카드 공유';
+
+  @override
+  String get lyricsShareFailed => '가사 카드를 저장하지 못했습니다';
 }
