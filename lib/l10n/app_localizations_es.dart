@@ -2605,4 +2605,83 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get lyricsShareFailed => 'No se pudo guardar la tarjeta de letra';
+
+  @override
+  String get settingsAutoEq => 'Perfiles AutoEQ';
+
+  @override
+  String get autoEqChoose => 'Elegir perfil AutoEQ…';
+
+  @override
+  String get autoEqSearchPlaceholder => 'Buscar auriculares…';
+
+  @override
+  String autoEqApplied(String name) {
+    return 'Aplicado «$name»';
+  }
+
+  @override
+  String get autoEqClear => 'Borrar AutoEQ';
+
+  @override
+  String get autoEqFetchFailed => 'No se pudieron cargar los perfiles AutoEQ';
+
+  @override
+  String get autoEqInvalid => 'No se encontraron bandas PK compatibles';
+
+  @override
+  String get aboutExportDiagnostics => 'Exportar diagnóstico…';
+
+  @override
+  String get folderExclude => 'Excluir carpeta';
+
+  @override
+  String get folderExcludedSection => 'Excluidas';
+
+  @override
+  String get folderRestoreRescan =>
+      'Carpeta restaurada: volviendo a escanear la biblioteca.';
+
+  @override
+  String get hiddenTracksSection => 'Canciones ocultas';
+
+  @override
+  String get menuHideTrack => 'Ocultar esta canción';
+
+  @override
+  String get toastTrackHidden => 'Canción oculta de la biblioteca';
+
+  @override
+  String get commandPalette => 'Paleta de comandos';
+
+  @override
+  String get commandPaletteHint => 'Escribe un comando o busca canciones…';
+
+  @override
+  String get commandPaletteNoResults => 'Sin resultados';
+
+  @override
+  String get commandPaletteFocusFilter => 'Enfocar filtro de canciones';
+
+  @override
+  String get commandPaletteToggleTheme => 'Cambiar tema';
+
+  @override
+  String get settingsReduceMotion => 'Reducir movimiento';
+
+  @override
+  String get settingsReduceMotionHint =>
+      'Desactiva las animaciones en toda la app.';
+
+  @override
+  String get autoEqNote =>
+      'Solo se aplican filtros de pico (PK); se ignoran el preamplificador y los filtros shelf.';
+
+  @override
+  String get folderRestore => 'Restaurar';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return 'Buscar «$q»';
+  }
 }

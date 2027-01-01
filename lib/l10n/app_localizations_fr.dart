@@ -2616,4 +2616,84 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get lyricsShareFailed =>
       'Impossible d’enregistrer la carte de paroles';
+
+  @override
+  String get settingsAutoEq => 'Profils AutoEQ';
+
+  @override
+  String get autoEqChoose => 'Choisir un profil AutoEQ…';
+
+  @override
+  String get autoEqSearchPlaceholder => 'Rechercher un casque…';
+
+  @override
+  String autoEqApplied(String name) {
+    return '« $name » appliqué';
+  }
+
+  @override
+  String get autoEqClear => 'Effacer AutoEQ';
+
+  @override
+  String get autoEqFetchFailed => 'Impossible de charger les profils AutoEQ';
+
+  @override
+  String get autoEqInvalid => 'Aucune bande PK compatible trouvée';
+
+  @override
+  String get aboutExportDiagnostics => 'Exporter le diagnostic…';
+
+  @override
+  String get folderExclude => 'Exclure le dossier';
+
+  @override
+  String get folderExcludedSection => 'Exclus';
+
+  @override
+  String get folderRestoreRescan =>
+      'Dossier restauré — nouvelle analyse de la bibliothèque.';
+
+  @override
+  String get hiddenTracksSection => 'Titres masqués';
+
+  @override
+  String get menuHideTrack => 'Masquer ce titre';
+
+  @override
+  String get toastTrackHidden => 'Titre masqué de la bibliothèque';
+
+  @override
+  String get commandPalette => 'Palette de commandes';
+
+  @override
+  String get commandPaletteHint =>
+      'Saisissez une commande ou recherchez des titres…';
+
+  @override
+  String get commandPaletteNoResults => 'Aucun résultat';
+
+  @override
+  String get commandPaletteFocusFilter => 'Cibler le filtre des titres';
+
+  @override
+  String get commandPaletteToggleTheme => 'Changer de thème';
+
+  @override
+  String get settingsReduceMotion => 'Réduire les animations';
+
+  @override
+  String get settingsReduceMotionHint =>
+      'Désactiver les animations dans toute l’application.';
+
+  @override
+  String get autoEqNote =>
+      'Seuls les filtres en cloche (PK) sont appliqués ; le préampli et les filtres shelving sont ignorés.';
+
+  @override
+  String get folderRestore => 'Restaurer';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return 'Rechercher « $q »';
+  }
 }

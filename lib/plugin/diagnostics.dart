@@ -197,6 +197,9 @@ class PluginDiagnosticsStore {
 
   PluginDiagnostics? existing(String dir) => _byDir[dir];
 
+  /// All diagnostics buffers created this session (dir → diagnostics).
+  Map<String, PluginDiagnostics> get all => Map.unmodifiable(_byDir);
+
   void remove(String dir) {
     _byDir.remove(dir)?.dispose();
   }

@@ -9,6 +9,7 @@ import 'data.dart';
 import 'l10n/l10n.dart';
 import 'menus.dart';
 import 'pages/album.dart';
+import 'pages/command_palette.dart';
 import 'pages/coverflow.dart';
 import 'pages/library.dart';
 import 'pages/folders.dart' show FolderDetailPage;
@@ -297,6 +298,8 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
           // app dialogs opened as overlay entries stay above them instead of being removed or replaced.
           const Positioned.fill(child: PluginDialogLayer()),
           const Positioned.fill(child: SignInPromptLayer()),
+          if (app.commandPaletteOpen)
+            const Positioned.fill(child: CommandPalette()),
           // 轻提示在底部、播放条上方 12，和播放条一样在页面区域里居中：
           // 悬浮播放条底边 16 + 高 64；正在播放页的播放条底边 32 + 高 72。
           Positioned(

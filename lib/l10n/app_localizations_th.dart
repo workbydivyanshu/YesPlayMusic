@@ -2572,4 +2572,81 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get lyricsShareFailed => 'บันทึกการ์ดเนื้อเพลงไม่สำเร็จ';
+
+  @override
+  String get settingsAutoEq => 'โปรไฟล์ AutoEQ';
+
+  @override
+  String get autoEqChoose => 'เลือกโปรไฟล์ AutoEQ…';
+
+  @override
+  String get autoEqSearchPlaceholder => 'ค้นหาหูฟัง…';
+
+  @override
+  String autoEqApplied(String name) {
+    return 'ใช้ “$name” แล้ว';
+  }
+
+  @override
+  String get autoEqClear => 'ล้าง AutoEQ';
+
+  @override
+  String get autoEqFetchFailed => 'โหลดโปรไฟล์ AutoEQ ไม่สำเร็จ';
+
+  @override
+  String get autoEqInvalid => 'ไม่พบแบนด์ PK ที่รองรับ';
+
+  @override
+  String get aboutExportDiagnostics => 'ส่งออกข้อมูลวินิจฉัย…';
+
+  @override
+  String get folderExclude => 'ยกเว้นโฟลเดอร์';
+
+  @override
+  String get folderExcludedSection => 'ยกเว้นแล้ว';
+
+  @override
+  String get folderRestoreRescan => 'กู้คืนโฟลเดอร์แล้ว กำลังสแกนคลังเพลงใหม่';
+
+  @override
+  String get hiddenTracksSection => 'เพลงที่ซ่อน';
+
+  @override
+  String get menuHideTrack => 'ซ่อนเพลงนี้';
+
+  @override
+  String get toastTrackHidden => 'ซ่อนเพลงจากคลังเพลงแล้ว';
+
+  @override
+  String get commandPalette => 'พาเลตต์คำสั่ง';
+
+  @override
+  String get commandPaletteHint => 'พิมพ์คำสั่งหรือค้นหาเพลง…';
+
+  @override
+  String get commandPaletteNoResults => 'ไม่มีผลลัพธ์';
+
+  @override
+  String get commandPaletteFocusFilter => 'โฟกัสตัวกรองเพลง';
+
+  @override
+  String get commandPaletteToggleTheme => 'สลับธีม';
+
+  @override
+  String get settingsReduceMotion => 'ลดการเคลื่อนไหว';
+
+  @override
+  String get settingsReduceMotionHint => 'ปิดแอนิเมชันทั่วทั้งแอป';
+
+  @override
+  String get autoEqNote =>
+      'ใช้เฉพาะตัวกรองแบบพีค (PK) เท่านั้น ระบบจะข้ามพรีแอมป์และตัวกรองเชลฟ์';
+
+  @override
+  String get folderRestore => 'กู้คืน';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return 'ค้นหา “$q”';
+  }
 }

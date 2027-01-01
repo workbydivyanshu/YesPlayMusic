@@ -103,46 +103,130 @@ class FoldersBody extends StatelessWidget {
       app.musicFolders,
       app.library?.tracks ?? const [],
     );
-    if (folders.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 18),
-        child: Align(
-          alignment: const Alignment(0, -0.3),
-          child: EmptyMessage(title: l.libraryNoFolders),
-        ),
-      );
-    }
-    return LayoutBuilder(
-      builder: (context, box) {
-        final cols = box.maxWidth >= 900
-            ? 4
-            : box.maxWidth >= 560
-            ? 3
-            : 2;
-        final cw = ((box.maxWidth - 80 - (cols - 1) * 16) / cols)
-            .floorToDouble()
-            .clamp(120.0, 600.0);
-        return ScrollEdgeFade(
-          child: GridView.builder(
-            padding: const EdgeInsets.fromLTRB(40, 8, 40, 120),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: cols,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-              childAspectRatio: cw / 314,
+    final hasExclusions =
+        app.excludedFolders.isNotEmpty || app.hiddenTracks.isNotEmpty;
+    final grid = folders.isEmpty
+        ? Padding(
+            padding: const EdgeInsets.only(top: 18),
+            child: Align(
+              alignment: const Alignment(0, -0.3),
+              child: EmptyMessage(title: l.libraryNoFolders),
             ),
-            itemCount: folders.length,
-            itemBuilder: (_, i) {
-              final f = folders[i];
-              return FadeIn(
-                delay: math.min(i, 10) * 40,
-                dy: 16,
-                child: _FolderCard(folder: f, width: cw),
+          )
+        : LayoutBuilder(
+            builder: (context, box) {
+              final cols = box.maxWidth >= 900
+                  ? 4
+                  : box.maxWidth >= 560
+                  ? 3
+                  : 2;
+              final cw = ((box.maxWidth - 80 - (cols - 1) * 16) / cols)
+                  .floorToDouble()
+                  .clamp(120.0, 600.0);
+              return ScrollEdgeFade(
+                child: GridView.builder(
+                  padding: const EdgeInsets.fromLTRB(40, 8, 40, 120),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: cols,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    childAspectRatio: cw / 314,
+                  ),
+                  itemCount: folders.length,
+                  itemBuilder: (_, i) {
+                    final f = folders[i];
+                    return FadeIn(
+                      delay: math.min(i, 10) * 40,
+                      dy: 16,
+                      child: _FolderCard(folder: f, width: cw),
+                    );
+                  },
+                ),
               );
             },
-          ),
-        );
-      },
+          );
+    if (!hasExclusions) return grid;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        _ExcludedPanel(excludedFolders: app.excludedFolders),
+        Expanded(child: grid),
+      ],
+    );
+  }
+}
+
+class _ExcludedPanel extends StatelessWidget {
+  const _ExcludedPanel({required this.excludedFolders});
+  final List<String> excludedFolders;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final l = context.l10n;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(40, 0, 40, 12),
+      padding: const EdgeInsets.all(16),
+      decoration: squircle(20, color: P.surface),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (excludedFolders.isNotEmpty) ...[
+            tx(l.folderExcludedSection, 14, w: w700),
+            const SizedBox(height: 8),
+            for (final path in excludedFolders)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: tx(p.basename(path), 13, w: w600, c: P.ink),
+                    ),
+                    Btn(
+                      key: ValueKey('folder-restore-$path'),
+                      label: l.folderRestore,
+                      size: BtnSize.s,
+                      onTap: () async {
+                        await app.setFolderExcluded(path, false);
+                        showToast(l.folderRestoreRescan);
+                        await app.loadLibrary();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          if (excludedFolders.isNotEmpty && app.hiddenTracks.isNotEmpty)
+            const SizedBox(height: 10),
+          if (app.hiddenTracks.isNotEmpty) ...[
+            tx(l.hiddenTracksSection, 14, w: w700),
+            const SizedBox(height: 8),
+            for (final key in app.hiddenTracks)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: tx(
+                        app.hiddenTrackLabel(key),
+                        13,
+                        w: w600,
+                        c: P.ink,
+                      ),
+                    ),
+                    Btn(
+                      key: ValueKey('hidden-unhide-$key'),
+                      label: l.actionShow,
+                      size: BtnSize.s,
+                      onTap: () => app.unhideTrack(key),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -254,6 +338,31 @@ class _FolderCard extends StatelessWidget {
                               ],
                             ),
                           ),
+                          Tap(
+                            key: ValueKey('folder-exclude-${f.path}'),
+                            tip: l.folderExclude,
+                            onTap: () => app.setFolderExcluded(f.path, true),
+                            builder: (_, hh, pp) => PressScale(
+                              pressed: pp,
+                              hover: hh,
+                              up: 1.1,
+                              child: Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: pal.darkText ? darkInk : white,
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Ico(
+                                  'eye-off',
+                                  size: 16,
+                                  color: pal.darkText ? white : darkInk,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
                           Tap(
                             key: ValueKey('folder-play-${f.path}'),
                             tip: l.actionPlay,

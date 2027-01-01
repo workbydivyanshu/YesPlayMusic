@@ -20,6 +20,7 @@ import 'local_playlist_store.dart';
 import 'data.dart';
 import 'l10n/l10n.dart';
 import 'library_pagination.dart';
+import 'log.dart';
 import 'lyrics/lyrics_models.dart' as lm;
 import 'lyrics/lyrics_repository.dart' as lr;
 import 'lyrics/lyrics_providers.dart' as lp;
@@ -35,6 +36,7 @@ import 'cache/swr.dart';
 import 'comments.dart';
 import 'mcp/config.dart';
 import 'mcp/mcp_server.dart';
+import 'music/autoeq.dart';
 import 'music/models.dart' as m;
 import 'music/eq.dart';
 import 'music/player.dart';
@@ -57,7 +59,7 @@ import 'system_volume.dart';
 import 'theme.dart';
 import 'ui.dart' show showToast;
 import 'ui/scroll_restoration.dart';
-import 'version.dart' show compareVersions;
+import 'version.dart' show appVersion, compareVersions;
 import 'web_sign_in.dart';
 
 enum NpTab { lyrics, queue, similar, comments }
@@ -318,7 +320,21 @@ class AppState extends ChangeNotifier {
 
   /// ⌘F：去搜索页并让搜索框获得焦点（已经在搜索页也会重新聚焦）。
   final ValueNotifier<int> searchFocus = ValueNotifier(0);
+  final ValueNotifier<int> searchRequest = ValueNotifier(0);
   void focusSearch() {
+    go('/search');
+    searchFocus.value++;
+  }
+
+  /// Set by the command palette to prefill the next/active search page.
+  String? pendingSearchQuery;
+
+  void searchFor(String query) {
+    final q = query.trim();
+    if (q.isEmpty) return;
+    pendingSearchQuery = q;
+    searchRequest.value++;
+    closeCommandPalette();
     go('/search');
     searchFocus.value++;
   }
@@ -371,7 +387,8 @@ class AppState extends ChangeNotifier {
   // ───── Opt-in lyric providers (default OFF) ─────
   List<String> lyricsExtraProviders = [
     for (final x in (_prefs()['lyricsExtraProviders'] as List? ?? const []))
-      if (x is String && (x == lp.geniusProviderId || x == lp.biniLyricsProviderId))
+      if (x is String &&
+          (x == lp.geniusProviderId || x == lp.biniLyricsProviderId))
         x,
   ];
 
@@ -469,6 +486,42 @@ class AppState extends ChangeNotifier {
     lyricAutoHide = v;
     _savePrefs({'lyricAutoHide': v});
     notifyListeners();
+  }
+
+  /// App-wide reduce-motion preference (OR-ed with the OS setting in main).
+  bool reduceMotion = _prefs()['reduceMotion'] == true;
+
+  void setReduceMotion(bool v) {
+    if (reduceMotion == v) return;
+    reduceMotion = v;
+    _savePrefs({'reduceMotion': v});
+    notifyListeners();
+  }
+
+  // ───── Command palette ─────
+  bool commandPaletteOpen = false;
+
+  void openCommandPalette() {
+    if (commandPaletteOpen) return;
+    commandPaletteOpen = true;
+    notifyListeners();
+  }
+
+  void closeCommandPalette() {
+    if (!commandPaletteOpen) return;
+    commandPaletteOpen = false;
+    notifyListeners();
+  }
+
+  final ValueNotifier<int> songsFilterFocus = ValueNotifier(0);
+
+  void focusSongsFilter() {
+    closeCommandPalette();
+    go('/library/songs');
+    // Defer until the Library page (re)mounts and attaches its listener.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      songsFilterFocus.value++;
+    });
   }
 
   /// 用户选中的独立歌词提供者插件 id；空表示原有歌词（默认，永不自动选）。
@@ -621,6 +674,86 @@ class AppState extends ChangeNotifier {
       '$x',
   ];
 
+  /// Library-only exclusions (local source): scanner skips excluded folders;
+  /// hidden tracks are filtered from library surfaces, while playlists/queue
+  /// keep resolving them.
+  List<String> excludedFolders = [
+    for (final x in (_prefs()['excludedFolders'] as List? ?? const []))
+      if (x is String && x.trim().isNotEmpty) p.normalize(x),
+  ];
+  List<String> hiddenTracks = [
+    for (final x in (_prefs()['hiddenTracks'] as List? ?? const []))
+      if (x is String && x.isNotEmpty) x,
+  ];
+
+  Set<String> get _hiddenLocalPaths => {
+    for (final k in hiddenTracks)
+      if (k.startsWith('local:')) k.substring(6),
+  };
+
+  LocalSource _newLocalSource(List<String> folders) => LocalSource(
+    folders: folders,
+    cacheDir: _cacheDir(),
+    hiddenPaths: _hiddenLocalPaths,
+    excludedFolders: excludedFolders,
+  );
+
+  bool isFolderExcluded(String path) {
+    final n = p.normalize(path);
+    return excludedFolders.any((f) => f == n);
+  }
+
+  void _refreshLocalFilter() {
+    final l = local;
+    if (l != null) {
+      l.hiddenPaths = _hiddenLocalPaths;
+      l.excludedFolders = excludedFolders;
+      libraryAlbums = _buildLocalShelf(l);
+    }
+    _libraries.remove('local');
+    notifyListeners();
+  }
+
+  Future<void> setFolderExcluded(String path, bool excluded) async {
+    final n = p.normalize(path);
+    final next = [...excludedFolders]..removeWhere((f) => f == n);
+    if (excluded) next.add(n);
+    if (next.length == excludedFolders.length &&
+        next.every(excludedFolders.contains)) {
+      return;
+    }
+    excludedFolders = next;
+    _savePrefs({'excludedFolders': excludedFolders});
+    _refreshLocalFilter();
+  }
+
+  void hideTrack(Track t) {
+    final r = t.ref;
+    if (r == null || r.source != 'local') return;
+    if (hiddenTracks.contains(t.key)) return;
+    hiddenTracks = [...hiddenTracks, t.key];
+    _savePrefs({'hiddenTracks': hiddenTracks});
+    _refreshLocalFilter();
+  }
+
+  void unhideTrack(String key) {
+    if (!hiddenTracks.contains(key)) return;
+    hiddenTracks = hiddenTracks.where((k) => k != key).toList();
+    _savePrefs({'hiddenTracks': hiddenTracks});
+    _refreshLocalFilter();
+  }
+
+  String hiddenTrackLabel(String key) {
+    final l = local;
+    if (l != null && key.startsWith('local:')) {
+      final path = key.substring(6);
+      for (final e in l.entries) {
+        if (e.path == path) return e.title;
+      }
+    }
+    return key;
+  }
+
   /// 启动时先从磁盘缓存水合本地音乐库，再仅在本地模式处于激活状态时跑增量扫描
   /// （插件模式则推迟磁盘扫描，等需要时再做）。
   Future<void> initLocalLibrary() async {
@@ -639,8 +772,7 @@ class AppState extends ChangeNotifier {
     if (local != null || musicFolders.isEmpty) return;
     final cached = loadLocalIndex(_localIndexPath());
     if (cached.isEmpty) return;
-    final src = LocalSource(folders: musicFolders, cacheDir: _cacheDir())
-      ..hydrate(cached);
+    final src = _newLocalSource(musicFolders)..hydrate(cached);
     if (src.trackCount == 0) return;
     local = src;
     sources.add(src);
@@ -750,7 +882,7 @@ class AppState extends ChangeNotifier {
         : (customFolders
               ? const <LocalEntry>[]
               : loadLocalIndex(_localIndexPath()));
-    final src = LocalSource(folders: targetFolders, cacheDir: _cacheDir());
+    final src = _newLocalSource(targetFolders);
     _scanSrc = src;
     final sinceNotify = Stopwatch()..start();
     await src.scan(
@@ -1712,10 +1844,7 @@ class AppState extends ChangeNotifier {
 
   static void _savePrefs(Map<String, Object?> change) {
     try {
-      atomicWriteStringSync(
-        _prefsPath(),
-        jsonEncode({..._prefs(), ...change}),
-      );
+      atomicWriteStringSync(_prefsPath(), jsonEncode({..._prefs(), ...change}));
     } on FileSystemException catch (e) {
       debugPrint('prefs: $e');
     }
@@ -3087,15 +3216,15 @@ class AppState extends ChangeNotifier {
       list = const [];
     }
     audioDevices = list;
-    if (audioDevice.isNotEmpty && list.isNotEmpty &&
+    if (audioDevice.isNotEmpty &&
+        list.isNotEmpty &&
         !list.any((d) => d.id == audioDevice)) {
       // Saved device disappeared: fall back to auto, clear pref, no error.
       audioDevice = '';
       _savePrefs({'audioDevice': ''});
       await engine.setAudioDevice('');
       if (playing) pause();
-    } else if (audioDevice.isNotEmpty &&
-        list.any((d) => d.id == audioDevice)) {
+    } else if (audioDevice.isNotEmpty && list.any((d) => d.id == audioDevice)) {
       await engine.setAudioDevice(audioDevice);
     }
     notifyListeners();
@@ -3184,6 +3313,48 @@ class AppState extends ChangeNotifier {
 
   Uint8List exportBackupBytes() => buildBackupZip(supportDir());
 
+  String _pluginDiagnosticsSnapshotText() {
+    final out = StringBuffer();
+    final seen = <String>{};
+    void add(String label, String dir, [PluginDiagnostics? direct]) {
+      if (!seen.add(dir)) return;
+      final d = direct ?? existingPluginDiagnostics(dir);
+      if (d == null || d.entries.isEmpty) return;
+      out.writeln('# $label');
+      out.write(d.asText((at) => at.toUtc().toIso8601String()));
+      out.writeln();
+    }
+
+    for (final s in plugins) {
+      add(s.info.id, s.dir);
+    }
+    for (final e in disabledPlugins.entries) {
+      add(e.key, p.join(pluginsDir(), e.key));
+    }
+    for (final e in _pluginDiagnostics.all.entries) {
+      add(p.basename(e.key), e.key, e.value);
+    }
+    return out.toString().trim();
+  }
+
+  /// Diagnostics bundle: logs.txt + prefs-scrubbed.json + system.txt (+ plugins.txt).
+  Uint8List exportDiagnosticsBytes() {
+    final system = [
+      'appVersion: $appVersion',
+      'os: ${Platform.operatingSystem}',
+      'osVersion: ${Platform.operatingSystemVersion}',
+      'dart/flutter: ${Platform.version}',
+      'locale: ${Platform.localeName}',
+      'processors: ${Platform.numberOfProcessors}',
+    ].join('\n');
+    return buildDiagnosticsZip(
+      logs: AppLog.readTail(),
+      prefs: _prefs(),
+      system: system,
+      plugins: _pluginDiagnosticsSnapshotText(),
+    );
+  }
+
   /// Validates the whole bundle before writing anything, snapshots the current
   /// data into backup/pre-restore-*.zip, writes the restored stores + prefs
   /// overlay atomically, then reloads everything in-place.
@@ -3242,6 +3413,11 @@ class AppState extends ChangeNotifier {
       prefsMap['lang'] is String ? prefsMap['lang'] as String : 'system',
     ).code;
     eq = EqSettings.fromJson(prefsMap['eq']);
+    autoEqProfile = prefsMap['autoeqProfile'] is String
+        ? prefsMap['autoeqProfile'] as String
+        : '';
+    reduceMotion = prefsMap['reduceMotion'] == true;
+    showLibraryFolders = prefsMap['showLibraryFolders'] == true;
     playbackRate = _playbackRateOf(prefsMap['playbackRate']);
     audioDevice = prefsMap['audioDevice'] is String
         ? prefsMap['audioDevice'] as String
@@ -3260,10 +3436,20 @@ class AppState extends ChangeNotifier {
       debugPrint('mcp restore: $e');
     }
     final oldFolders = musicFolders;
+    final oldExcluded = excludedFolders;
+    final oldHidden = hiddenTracks;
     musicFolders = [
       for (final x
           in (prefsMap['musicFolders'] as List?) ?? defaultMusicFolders())
         '$x',
+    ];
+    excludedFolders = [
+      for (final x in (prefsMap['excludedFolders'] as List? ?? const []))
+        if (x is String && x.trim().isNotEmpty) p.normalize(x),
+    ];
+    hiddenTracks = [
+      for (final x in (prefsMap['hiddenTracks'] as List? ?? const []))
+        if (x is String && x.isNotEmpty) x,
     ];
     _sourceId = prefsMap['source'] is String
         ? prefsMap['source'] as String
@@ -3271,8 +3457,14 @@ class AppState extends ChangeNotifier {
     await loadPlugins();
     final applyAudio = audioDeviceApplier;
     if (applyAudio != null) await applyAudio();
-    if (local != null && !listEquals(oldFolders, musicFolders)) {
-      unawaited(loadLibrary());
+    if (local != null) {
+      final filterChanged =
+          !listEquals(oldExcluded, excludedFolders) ||
+          !listEquals(oldHidden, hiddenTracks);
+      if (filterChanged) _refreshLocalFilter();
+      if (!listEquals(oldFolders, musicFolders) || filterChanged) {
+        unawaited(loadLibrary());
+      }
     }
     notifyListeners();
   }
@@ -4293,6 +4485,39 @@ class AppState extends ChangeNotifier {
   }
 
   // ───── 均衡器 ─────
+  String autoEqProfile = _prefs()['autoeqProfile'] as String? ?? '';
+
+  Future<bool> applyAutoEqProfile(
+    AutoEqProfile profile, {
+    AutoEqHttpGet? httpGet,
+  }) async {
+    final raw = await fetchAutoEqParametricText(profile.url, httpGet: httpGet);
+    if (raw == null || raw.trim().isEmpty) {
+      showToast(L.autoEqFetchFailed);
+      return false;
+    }
+    final filters = parseAutoEqParametric(raw);
+    if (filters.isEmpty) {
+      showToast(L.autoEqInvalid);
+      return false;
+    }
+    final gains = mapAutoEqToBands(filters);
+    autoEqProfile = profile.name;
+    _savePrefs({'autoeqProfile': profile.name});
+    setEq(EqSettings(enabled: true, preset: EqPreset.custom, custom: gains));
+    showToast(L.autoEqApplied(profile.name));
+    return true;
+  }
+
+  void clearAutoEq() {
+    autoEqProfile = '';
+    _savePrefs({'autoeqProfile': ''});
+    setEq(
+      eq.copyWith(preset: EqPreset.flat, custom: eqPresetGains[EqPreset.flat]),
+    );
+    notifyListeners();
+  }
+
   EqSettings eq = EqSettings.fromJson(_prefs()['eq']);
   Timer? _eqSave;
 

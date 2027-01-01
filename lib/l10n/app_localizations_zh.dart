@@ -2532,6 +2532,82 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lyricsShareFailed => '保存歌词卡片失败';
+
+  @override
+  String get settingsAutoEq => 'AutoEQ 配置';
+
+  @override
+  String get autoEqChoose => '选择 AutoEQ 配置…';
+
+  @override
+  String get autoEqSearchPlaceholder => '搜索耳机…';
+
+  @override
+  String autoEqApplied(String name) {
+    return '已应用「$name」';
+  }
+
+  @override
+  String get autoEqClear => '清除 AutoEQ';
+
+  @override
+  String get autoEqFetchFailed => '无法加载 AutoEQ 配置';
+
+  @override
+  String get autoEqInvalid => '未找到兼容的 PK 频段';
+
+  @override
+  String get aboutExportDiagnostics => '导出诊断…';
+
+  @override
+  String get folderExclude => '排除文件夹';
+
+  @override
+  String get folderExcludedSection => '已排除';
+
+  @override
+  String get folderRestoreRescan => '文件夹已恢复，正在重新扫描音乐库。';
+
+  @override
+  String get hiddenTracksSection => '已隐藏的歌曲';
+
+  @override
+  String get menuHideTrack => '隐藏这首歌';
+
+  @override
+  String get toastTrackHidden => '已从音乐库隐藏歌曲';
+
+  @override
+  String get commandPalette => '命令面板';
+
+  @override
+  String get commandPaletteHint => '输入命令或搜索歌曲…';
+
+  @override
+  String get commandPaletteNoResults => '没有结果';
+
+  @override
+  String get commandPaletteFocusFilter => '聚焦歌曲筛选';
+
+  @override
+  String get commandPaletteToggleTheme => '切换主题';
+
+  @override
+  String get settingsReduceMotion => '减少动态效果';
+
+  @override
+  String get settingsReduceMotionHint => '关闭应用内的动画效果。';
+
+  @override
+  String get autoEqNote => '仅应用峰值（PK）滤波器，忽略前级与搁架滤波器。';
+
+  @override
+  String get folderRestore => '恢复';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return '搜索“$q”';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -5061,4 +5137,80 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get lyricsShareFailed => '儲存歌詞卡片失敗';
+
+  @override
+  String get settingsAutoEq => 'AutoEQ 設定';
+
+  @override
+  String get autoEqChoose => '選擇 AutoEQ 設定…';
+
+  @override
+  String get autoEqSearchPlaceholder => '搜尋耳機…';
+
+  @override
+  String autoEqApplied(String name) {
+    return '已套用「$name」';
+  }
+
+  @override
+  String get autoEqClear => '清除 AutoEQ';
+
+  @override
+  String get autoEqFetchFailed => '無法載入 AutoEQ 設定';
+
+  @override
+  String get autoEqInvalid => '找不到相容的 PK 頻段';
+
+  @override
+  String get aboutExportDiagnostics => '匯出診斷…';
+
+  @override
+  String get folderExclude => '排除資料夾';
+
+  @override
+  String get folderExcludedSection => '已排除';
+
+  @override
+  String get folderRestoreRescan => '資料夾已還原，正在重新掃描音樂庫。';
+
+  @override
+  String get hiddenTracksSection => '已隱藏的歌曲';
+
+  @override
+  String get menuHideTrack => '隱藏這首歌';
+
+  @override
+  String get toastTrackHidden => '已從音樂庫隱藏歌曲';
+
+  @override
+  String get commandPalette => '命令面板';
+
+  @override
+  String get commandPaletteHint => '輸入命令或搜尋歌曲…';
+
+  @override
+  String get commandPaletteNoResults => '沒有結果';
+
+  @override
+  String get commandPaletteFocusFilter => '聚焦歌曲篩選';
+
+  @override
+  String get commandPaletteToggleTheme => '切換主題';
+
+  @override
+  String get settingsReduceMotion => '減少動態效果';
+
+  @override
+  String get settingsReduceMotionHint => '關閉應用程式內的動畫效果。';
+
+  @override
+  String get autoEqNote => '僅套用峰值（PK）濾波器，忽略前級與擱架濾波器。';
+
+  @override
+  String get folderRestore => '恢復';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return '搜尋「$q」';
+  }
 }

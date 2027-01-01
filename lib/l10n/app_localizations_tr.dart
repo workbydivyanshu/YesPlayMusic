@@ -2593,4 +2593,83 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get lyricsShareFailed => 'Şarkı sözü kartı kaydedilemedi';
+
+  @override
+  String get settingsAutoEq => 'AutoEQ profilleri';
+
+  @override
+  String get autoEqChoose => 'AutoEQ profili seç…';
+
+  @override
+  String get autoEqSearchPlaceholder => 'Kulaklık ara…';
+
+  @override
+  String autoEqApplied(String name) {
+    return '“$name” uygulandı';
+  }
+
+  @override
+  String get autoEqClear => 'AutoEQ temizle';
+
+  @override
+  String get autoEqFetchFailed => 'AutoEQ profilleri yüklenemedi';
+
+  @override
+  String get autoEqInvalid => 'Uyumlu PK bandı bulunamadı';
+
+  @override
+  String get aboutExportDiagnostics => 'Tanılamayı dışa aktar…';
+
+  @override
+  String get folderExclude => 'Klasörü hariç tut';
+
+  @override
+  String get folderExcludedSection => 'Hariç tutulanlar';
+
+  @override
+  String get folderRestoreRescan =>
+      'Klasör geri yüklendi — kitaplık yeniden taranıyor.';
+
+  @override
+  String get hiddenTracksSection => 'Gizli parçalar';
+
+  @override
+  String get menuHideTrack => 'Bu parçayı gizle';
+
+  @override
+  String get toastTrackHidden => 'Parça kitaplıktan gizlendi';
+
+  @override
+  String get commandPalette => 'Komut paleti';
+
+  @override
+  String get commandPaletteHint => 'Bir komut yaz veya şarkı ara…';
+
+  @override
+  String get commandPaletteNoResults => 'Sonuç yok';
+
+  @override
+  String get commandPaletteFocusFilter => 'Şarkı filtresine odaklan';
+
+  @override
+  String get commandPaletteToggleTheme => 'Temayı değiştir';
+
+  @override
+  String get settingsReduceMotion => 'Hareketi azalt';
+
+  @override
+  String get settingsReduceMotionHint =>
+      'Uygulama genelinde animasyonları kapat.';
+
+  @override
+  String get autoEqNote =>
+      'Yalnızca tepe (PK) filtreleri uygulanır; ön yükselteç ve raf filtreleri yok sayılır.';
+
+  @override
+  String get folderRestore => 'Geri yükle';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return '“$q” ara';
+  }
 }

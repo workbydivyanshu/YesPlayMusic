@@ -2606,4 +2606,83 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get lyricsShareFailed => 'Impossibile salvare la scheda testo';
+
+  @override
+  String get settingsAutoEq => 'Profili AutoEQ';
+
+  @override
+  String get autoEqChoose => 'Scegli profilo AutoEQ…';
+
+  @override
+  String get autoEqSearchPlaceholder => 'Cerca cuffie…';
+
+  @override
+  String autoEqApplied(String name) {
+    return 'Applicato «$name»';
+  }
+
+  @override
+  String get autoEqClear => 'Pulisci AutoEQ';
+
+  @override
+  String get autoEqFetchFailed => 'Impossibile caricare i profili AutoEQ';
+
+  @override
+  String get autoEqInvalid => 'Nessuna banda PK compatibile trovata';
+
+  @override
+  String get aboutExportDiagnostics => 'Esporta diagnostica…';
+
+  @override
+  String get folderExclude => 'Escludi cartella';
+
+  @override
+  String get folderExcludedSection => 'Escluse';
+
+  @override
+  String get folderRestoreRescan =>
+      'Cartella ripristinata: nuova scansione della libreria.';
+
+  @override
+  String get hiddenTracksSection => 'Brani nascosti';
+
+  @override
+  String get menuHideTrack => 'Nascondi questo brano';
+
+  @override
+  String get toastTrackHidden => 'Brano nascosto dalla libreria';
+
+  @override
+  String get commandPalette => 'Palette dei comandi';
+
+  @override
+  String get commandPaletteHint => 'Digita un comando o cerca brani…';
+
+  @override
+  String get commandPaletteNoResults => 'Nessun risultato';
+
+  @override
+  String get commandPaletteFocusFilter => 'Metti a fuoco il filtro brani';
+
+  @override
+  String get commandPaletteToggleTheme => 'Cambia tema';
+
+  @override
+  String get settingsReduceMotion => 'Riduci movimento';
+
+  @override
+  String get settingsReduceMotionHint =>
+      'Disattiva le animazioni in tutta l’app.';
+
+  @override
+  String get autoEqNote =>
+      'Si applicano solo i filtri di picco (PK); preamplificatore e filtri shelf vengono ignorati.';
+
+  @override
+  String get folderRestore => 'Ripristina';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return 'Cerca “$q”';
+  }
 }

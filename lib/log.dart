@@ -126,6 +126,34 @@ class AppLog {
     }
   }
 
+  /// Reads the tail of the current log file (up to [maxBytes] bytes).
+  /// No capture changes; used by the diagnostics bundle export.
+  static String readTail({int maxBytes = 512 * 1024}) {
+    final p = _path;
+    if (p == null) return '';
+    try {
+      final f = File(p);
+      if (!f.existsSync()) return '';
+      final len = f.lengthSync();
+      final raf = f.openSync();
+      try {
+        final start = len > maxBytes ? len - maxBytes : 0;
+        raf.setPositionSync(start);
+        final bytes = raf.readSync(len - start);
+        var text = utf8.decode(bytes, allowMalformed: true);
+        if (start > 0) {
+          final nl = text.indexOf('\n');
+          if (nl >= 0) text = text.substring(nl + 1);
+        }
+        return text;
+      } finally {
+        raf.closeSync();
+      }
+    } catch (_) {
+      return '';
+    }
+  }
+
   /// 关掉文件，恢复接管前的回调（测试用）。
   static void close() {
     try {

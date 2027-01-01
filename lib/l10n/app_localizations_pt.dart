@@ -2602,4 +2602,83 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get lyricsShareFailed => 'Não foi possível salvar o cartão da letra';
+
+  @override
+  String get settingsAutoEq => 'Perfis AutoEQ';
+
+  @override
+  String get autoEqChoose => 'Escolher perfil AutoEQ…';
+
+  @override
+  String get autoEqSearchPlaceholder => 'Pesquisar fones…';
+
+  @override
+  String autoEqApplied(String name) {
+    return '“$name” aplicado';
+  }
+
+  @override
+  String get autoEqClear => 'Limpar AutoEQ';
+
+  @override
+  String get autoEqFetchFailed => 'Não foi possível carregar os perfis AutoEQ';
+
+  @override
+  String get autoEqInvalid => 'Nenhuma banda PK compatível encontrada';
+
+  @override
+  String get aboutExportDiagnostics => 'Exportar diagnóstico…';
+
+  @override
+  String get folderExclude => 'Excluir pasta';
+
+  @override
+  String get folderExcludedSection => 'Excluídas';
+
+  @override
+  String get folderRestoreRescan =>
+      'Pasta restaurada — reanalisando a biblioteca.';
+
+  @override
+  String get hiddenTracksSection => 'Faixas ocultas';
+
+  @override
+  String get menuHideTrack => 'Ocultar esta faixa';
+
+  @override
+  String get toastTrackHidden => 'Faixa oculta da biblioteca';
+
+  @override
+  String get commandPalette => 'Paleta de comandos';
+
+  @override
+  String get commandPaletteHint => 'Digite um comando ou pesquise músicas…';
+
+  @override
+  String get commandPaletteNoResults => 'Sem resultados';
+
+  @override
+  String get commandPaletteFocusFilter => 'Focar filtro de músicas';
+
+  @override
+  String get commandPaletteToggleTheme => 'Alternar tema';
+
+  @override
+  String get settingsReduceMotion => 'Reduzir movimento';
+
+  @override
+  String get settingsReduceMotionHint =>
+      'Desativa as animações em todo o aplicativo.';
+
+  @override
+  String get autoEqNote =>
+      'Apenas filtros de pico (PK) são aplicados; pré-amplificador e filtros shelf são ignorados.';
+
+  @override
+  String get folderRestore => 'Restaurar';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return 'Pesquisar “$q”';
+  }
 }

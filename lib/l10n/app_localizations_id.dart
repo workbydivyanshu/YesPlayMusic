@@ -2589,4 +2589,82 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get lyricsShareFailed => 'Tidak dapat menyimpan kartu lirik';
+
+  @override
+  String get settingsAutoEq => 'Profil AutoEQ';
+
+  @override
+  String get autoEqChoose => 'Pilih profil AutoEQ…';
+
+  @override
+  String get autoEqSearchPlaceholder => 'Cari headphone…';
+
+  @override
+  String autoEqApplied(String name) {
+    return 'Menerapkan “$name”';
+  }
+
+  @override
+  String get autoEqClear => 'Hapus AutoEQ';
+
+  @override
+  String get autoEqFetchFailed => 'Tidak dapat memuat profil AutoEQ';
+
+  @override
+  String get autoEqInvalid => 'Tidak ada pita PK yang kompatibel';
+
+  @override
+  String get aboutExportDiagnostics => 'Ekspor diagnostik…';
+
+  @override
+  String get folderExclude => 'Kecualikan folder';
+
+  @override
+  String get folderExcludedSection => 'Dikecualikan';
+
+  @override
+  String get folderRestoreRescan =>
+      'Folder dipulihkan — memindai ulang pustaka.';
+
+  @override
+  String get hiddenTracksSection => 'Lagu tersembunyi';
+
+  @override
+  String get menuHideTrack => 'Sembunyikan lagu ini';
+
+  @override
+  String get toastTrackHidden => 'Lagu disembunyikan dari pustaka';
+
+  @override
+  String get commandPalette => 'Palet perintah';
+
+  @override
+  String get commandPaletteHint => 'Ketik perintah atau cari lagu…';
+
+  @override
+  String get commandPaletteNoResults => 'Tidak ada hasil';
+
+  @override
+  String get commandPaletteFocusFilter => 'Fokus ke filter lagu';
+
+  @override
+  String get commandPaletteToggleTheme => 'Ubah tema';
+
+  @override
+  String get settingsReduceMotion => 'Kurangi gerakan';
+
+  @override
+  String get settingsReduceMotionHint => 'Matikan animasi di seluruh aplikasi.';
+
+  @override
+  String get autoEqNote =>
+      'Hanya filter puncak (PK) yang diterapkan; preamp dan filter rak diabaikan.';
+
+  @override
+  String get folderRestore => 'Pulihkan';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return 'Cari “$q”';
+  }
 }

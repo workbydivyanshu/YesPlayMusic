@@ -2588,4 +2588,82 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get lyricsShareFailed => 'Không thể lưu thẻ lời bài hát';
+
+  @override
+  String get settingsAutoEq => 'Hồ sơ AutoEQ';
+
+  @override
+  String get autoEqChoose => 'Chọn hồ sơ AutoEQ…';
+
+  @override
+  String get autoEqSearchPlaceholder => 'Tìm tai nghe…';
+
+  @override
+  String autoEqApplied(String name) {
+    return 'Đã áp dụng “$name”';
+  }
+
+  @override
+  String get autoEqClear => 'Xóa AutoEQ';
+
+  @override
+  String get autoEqFetchFailed => 'Không thể tải hồ sơ AutoEQ';
+
+  @override
+  String get autoEqInvalid => 'Không tìm thấy dải PK tương thích';
+
+  @override
+  String get aboutExportDiagnostics => 'Xuất chẩn đoán…';
+
+  @override
+  String get folderExclude => 'Loại trừ thư mục';
+
+  @override
+  String get folderExcludedSection => 'Đã loại trừ';
+
+  @override
+  String get folderRestoreRescan =>
+      'Đã khôi phục thư mục — đang quét lại thư viện.';
+
+  @override
+  String get hiddenTracksSection => 'Bài hát đã ẩn';
+
+  @override
+  String get menuHideTrack => 'Ẩn bài hát này';
+
+  @override
+  String get toastTrackHidden => 'Đã ẩn bài hát khỏi thư viện';
+
+  @override
+  String get commandPalette => 'Bảng lệnh';
+
+  @override
+  String get commandPaletteHint => 'Nhập lệnh hoặc tìm bài hát…';
+
+  @override
+  String get commandPaletteNoResults => 'Không có kết quả';
+
+  @override
+  String get commandPaletteFocusFilter => 'Tập trung bộ lọc bài hát';
+
+  @override
+  String get commandPaletteToggleTheme => 'Chuyển giao diện';
+
+  @override
+  String get settingsReduceMotion => 'Giảm chuyển động';
+
+  @override
+  String get settingsReduceMotionHint => 'Tắt hoạt ảnh trên toàn ứng dụng.';
+
+  @override
+  String get autoEqNote =>
+      'Chỉ áp dụng bộ lọc đỉnh (PK); bỏ qua tiền khuếch đại và bộ lọc shelf.';
+
+  @override
+  String get folderRestore => 'Khôi phục';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return 'Tìm “$q”';
+  }
 }

@@ -4602,6 +4602,150 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'保存歌词卡片失败'**
   String get lyricsShareFailed;
+
+  /// No description provided for @settingsAutoEq.
+  ///
+  /// In zh, this message translates to:
+  /// **'AutoEQ 配置'**
+  String get settingsAutoEq;
+
+  /// No description provided for @autoEqChoose.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择 AutoEQ 配置…'**
+  String get autoEqChoose;
+
+  /// No description provided for @autoEqSearchPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索耳机…'**
+  String get autoEqSearchPlaceholder;
+
+  /// No description provided for @autoEqApplied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已应用「{name}」'**
+  String autoEqApplied(String name);
+
+  /// No description provided for @autoEqClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除 AutoEQ'**
+  String get autoEqClear;
+
+  /// No description provided for @autoEqFetchFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法加载 AutoEQ 配置'**
+  String get autoEqFetchFailed;
+
+  /// No description provided for @autoEqInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到兼容的 PK 频段'**
+  String get autoEqInvalid;
+
+  /// No description provided for @aboutExportDiagnostics.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出诊断…'**
+  String get aboutExportDiagnostics;
+
+  /// No description provided for @folderExclude.
+  ///
+  /// In zh, this message translates to:
+  /// **'排除文件夹'**
+  String get folderExclude;
+
+  /// No description provided for @folderExcludedSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'已排除'**
+  String get folderExcludedSection;
+
+  /// No description provided for @folderRestoreRescan.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件夹已恢复，正在重新扫描音乐库。'**
+  String get folderRestoreRescan;
+
+  /// No description provided for @hiddenTracksSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'已隐藏的歌曲'**
+  String get hiddenTracksSection;
+
+  /// No description provided for @menuHideTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏这首歌'**
+  String get menuHideTrack;
+
+  /// No description provided for @toastTrackHidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'已从音乐库隐藏歌曲'**
+  String get toastTrackHidden;
+
+  /// No description provided for @commandPalette.
+  ///
+  /// In zh, this message translates to:
+  /// **'命令面板'**
+  String get commandPalette;
+
+  /// No description provided for @commandPaletteHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入命令或搜索歌曲…'**
+  String get commandPaletteHint;
+
+  /// No description provided for @commandPaletteNoResults.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有结果'**
+  String get commandPaletteNoResults;
+
+  /// No description provided for @commandPaletteFocusFilter.
+  ///
+  /// In zh, this message translates to:
+  /// **'聚焦歌曲筛选'**
+  String get commandPaletteFocusFilter;
+
+  /// No description provided for @commandPaletteToggleTheme.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换主题'**
+  String get commandPaletteToggleTheme;
+
+  /// No description provided for @settingsReduceMotion.
+  ///
+  /// In zh, this message translates to:
+  /// **'减少动态效果'**
+  String get settingsReduceMotion;
+
+  /// No description provided for @settingsReduceMotionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭应用内的动画效果。'**
+  String get settingsReduceMotionHint;
+
+  /// No description provided for @autoEqNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅应用峰值（PK）滤波器，忽略前级与搁架滤波器。'**
+  String get autoEqNote;
+
+  /// No description provided for @folderRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复'**
+  String get folderRestore;
+
+  /// No description provided for @commandPaletteSearchFor.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索“{q}”'**
+  String commandPaletteSearchFor(String q);
 }
 
 class _AppLocalizationsDelegate

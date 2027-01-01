@@ -284,13 +284,35 @@ ParsedBackup parseBackupBytes(List<int> bytes) {
   );
 }
 
+/// Diagnostics bundle: logs.txt + prefs-scrubbed.json + system.txt (+ plugins.txt
+/// snapshot if present). Plugin settings/storage are never read or included.
+Uint8List buildDiagnosticsZip({
+  required String logs,
+  required Map<String, Object?> prefs,
+  required String system,
+  String plugins = '',
+}) {
+  final files = <String, List<int>>{
+    'logs.txt': utf8.encode(logs),
+    'prefs-scrubbed.json': utf8.encode(jsonEncode(scrubForExport(prefs))),
+    'system.txt': utf8.encode(system),
+  };
+  if (plugins.isNotEmpty) files['plugins.txt'] = utf8.encode(plugins);
+  final archive = Archive();
+  for (final e in files.entries) {
+    archive.addFile(ArchiveFile(e.key, e.value.length, e.value));
+  }
+  return Uint8List.fromList(ZipEncoder().encode(archive));
+}
+
 /// Writes a pre-restore snapshot zip into supportDir/backup/.
 String writePreRestoreZip(String supportDir, {DateTime? now}) {
   final at = now ?? DateTime.now();
   String two(int n) => n.toString().padLeft(2, '0');
   final stamp =
       '${at.year}${two(at.month)}${two(at.day)}-${two(at.hour)}${two(at.minute)}${two(at.second)}';
-  final dir = Directory(p.join(supportDir, 'backup'))..createSync(recursive: true);
+  final dir = Directory(p.join(supportDir, 'backup'))
+    ..createSync(recursive: true);
   final file = File(p.join(dir.path, 'pre-restore-$stamp.zip'));
   final bytes = buildBackupZip(supportDir, now: at);
   file.writeAsBytesSync(bytes, flush: true);

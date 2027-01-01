@@ -2600,4 +2600,83 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get lyricsShareFailed => 'Не удалось сохранить карточку текста';
+
+  @override
+  String get settingsAutoEq => 'Профили AutoEQ';
+
+  @override
+  String get autoEqChoose => 'Выбрать профиль AutoEQ…';
+
+  @override
+  String get autoEqSearchPlaceholder => 'Поиск наушников…';
+
+  @override
+  String autoEqApplied(String name) {
+    return 'Применён профиль «$name»';
+  }
+
+  @override
+  String get autoEqClear => 'Очистить AutoEQ';
+
+  @override
+  String get autoEqFetchFailed => 'Не удалось загрузить профили AutoEQ';
+
+  @override
+  String get autoEqInvalid => 'Совместимые полосы PK не найдены';
+
+  @override
+  String get aboutExportDiagnostics => 'Экспорт диагностики…';
+
+  @override
+  String get folderExclude => 'Исключить папку';
+
+  @override
+  String get folderExcludedSection => 'Исключено';
+
+  @override
+  String get folderRestoreRescan =>
+      'Папка восстановлена — библиотека сканируется заново.';
+
+  @override
+  String get hiddenTracksSection => 'Скрытые треки';
+
+  @override
+  String get menuHideTrack => 'Скрыть этот трек';
+
+  @override
+  String get toastTrackHidden => 'Трек скрыт из библиотеки';
+
+  @override
+  String get commandPalette => 'Палитра команд';
+
+  @override
+  String get commandPaletteHint => 'Введите команду или найдите трек…';
+
+  @override
+  String get commandPaletteNoResults => 'Нет результатов';
+
+  @override
+  String get commandPaletteFocusFilter => 'Фокус на фильтр треков';
+
+  @override
+  String get commandPaletteToggleTheme => 'Переключить тему';
+
+  @override
+  String get settingsReduceMotion => 'Уменьшить движение';
+
+  @override
+  String get settingsReduceMotionHint =>
+      'Отключить анимацию во всём приложении.';
+
+  @override
+  String get autoEqNote =>
+      'Применяются только пиковые (PK) фильтры; предусиление и полочные фильтры игнорируются.';
+
+  @override
+  String get folderRestore => 'Восстановить';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return 'Найти «$q»';
+  }
 }

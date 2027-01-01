@@ -77,10 +77,35 @@ class LocalEntry {
 
 class LocalSource extends Source {
   /// [folders]：要扫描的文件夹；[cacheDir]：存放从标签里提取出的封面。
-  LocalSource({required this.folders, required this.cacheDir});
+  LocalSource({
+    required this.folders,
+    required this.cacheDir,
+    this.hiddenPaths = const {},
+    this.excludedFolders = const [],
+  });
 
   final List<String> folders;
   final String cacheDir;
+
+  /// Track keys/paths hidden from library surfaces only (playlists/queue keep resolving them).
+  Set<String> hiddenPaths;
+
+  /// Absolute folder paths skipped by the scanner and library surfaces.
+  List<String> excludedFolders;
+
+  bool isHiddenEntry(LocalEntry e) {
+    final path = p.normalize(e.path);
+    if (hiddenPaths.contains(path) || hiddenPaths.contains(e.path)) {
+      return true;
+    }
+    for (final ex in excludedFolders) {
+      final n = p.normalize(ex);
+      if (path == n || p.isWithin(n, path)) return true;
+    }
+    return false;
+  }
+
+  Iterable<LocalEntry> get _visible => _entries.where((e) => !isHiddenEntry(e));
 
   @override
   SourceInfo get info => SourceInfo(id: 'local', name: L.sourceLocal);
@@ -149,11 +174,12 @@ class LocalSource extends Source {
 
   /// 同步的专辑列表，按名称排序，用于快速水合书架。
   List<Album> get albums =>
-      _albums(_entries)..sort((a, b) => fold(a.name).compareTo(fold(b.name)));
+      _albums(_visible)..sort((a, b) => fold(a.name).compareTo(fold(b.name)));
 
   /// 同步返回某专辑 id 的曲目列表。
   List<Track> tracksOfAlbum(String id) => [
-    for (final e in _byAlbum[id] ?? const <LocalEntry>[]) track(e),
+    for (final e in _byAlbum[id] ?? const <LocalEntry>[])
+      if (!isHiddenEntry(e)) track(e),
   ];
 
   /// 重新扫描所有文件夹。读标签是同步 IO，所以每个文件夹都在自己的后台
@@ -187,6 +213,7 @@ class LocalSource extends Source {
           forceFull ? const {} : folderCaches[folder]!,
           stall,
           _cancel.future,
+          excludedFolders,
           () {
             onProgress?.call(++done);
           },
@@ -305,7 +332,7 @@ class LocalSource extends Source {
 
   List<Artist> _artists() {
     final names = <String, String>{};
-    for (final e in _entries) {
+    for (final e in _visible) {
       for (final a in e.artists) {
         names.putIfAbsent(artistId(a), () => a);
       }
@@ -319,9 +346,9 @@ class LocalSource extends Source {
 
   @override
   Future<Browse> home() async {
-    final recent = List.of(_entries)
+    final recent = List.of(_visible)
       ..sort((a, b) => b.modified.compareTo(a.modified));
-    final albums = _albums(_entries)
+    final albums = _albums(_visible)
       ..sort((a, b) => fold(a.name).compareTo(fold(b.name)));
     return Browse(
       sections: [
@@ -353,7 +380,7 @@ class LocalSource extends Source {
     switch (kind) {
       case SearchKind.tracks:
         final all = [
-          for (final e in _entries)
+          for (final e in _visible)
             if (hit(e.title) || e.artists.any(hit) || hit(e.album)) e,
         ];
         return SearchResult(
@@ -363,7 +390,7 @@ class LocalSource extends Source {
         );
       case SearchKind.albums:
         final all = _albums(
-          _entries.where((e) => hit(e.album) || hit(e.albumArtist)),
+          _visible.where((e) => hit(e.album) || hit(e.albumArtist)),
         );
         return SearchResult(
           albums: page(all),
@@ -388,8 +415,8 @@ class LocalSource extends Source {
   Future<SearchResult> library(SearchKind kind, {int offset = 0}) async {
     if (offset > 0) return const SearchResult();
     return switch (kind) {
-      SearchKind.tracks => SearchResult(tracks: _entries.map(track).toList()),
-      SearchKind.albums => SearchResult(albums: _albums(_entries)),
+      SearchKind.tracks => SearchResult(tracks: _visible.map(track).toList()),
+      SearchKind.albums => SearchResult(albums: _albums(_visible)),
       SearchKind.artists => SearchResult(artists: _artists()),
       _ => const SearchResult(),
     };
@@ -397,8 +424,13 @@ class LocalSource extends Source {
 
   @override
   Future<AlbumPage> album(String id) async {
-    final es = _byAlbum[id];
-    if (es == null) throw SourceError(SourceErrorKind.failed, L.albumNotFound);
+    final all = _byAlbum[id];
+    if (all == null) throw SourceError(SourceErrorKind.failed, L.albumNotFound);
+    final es = [
+      for (final e in all)
+        if (!isHiddenEntry(e)) e,
+    ];
+    if (es.isEmpty) throw SourceError(SourceErrorKind.failed, L.albumNotFound);
     return AlbumPage(
       album: _album(es.first, withAlbumCover: true),
       tracks: es.map(track).toList(),
@@ -407,8 +439,16 @@ class LocalSource extends Source {
 
   @override
   Future<ArtistPage> artist(String id) async {
-    final es = _byArtist[id] ?? const [];
-    final albumEs = _byAlbumArtist[id] ?? const [];
+    final allEs = _byArtist[id] ?? const [];
+    final allAlbumEs = _byAlbumArtist[id] ?? const [];
+    final es = [
+      for (final e in allEs)
+        if (!isHiddenEntry(e)) e,
+    ];
+    final albumEs = [
+      for (final e in allAlbumEs)
+        if (!isHiddenEntry(e)) e,
+    ];
     if (es.isEmpty && albumEs.isEmpty) {
       throw SourceError(SourceErrorKind.failed, L.localArtistNotFound);
     }
@@ -544,6 +584,7 @@ Future<_Done?> _scanFolder(
   Map<String, LocalEntry> cached,
   Duration stall,
   Future<void> cancel,
+  List<String> excludedFolders,
   void Function() onFile,
 ) async {
   final port = ReceivePort();
@@ -581,7 +622,7 @@ Future<_Done?> _scanFolder(
   try {
     iso = await Isolate.spawn(
       _folderWorker,
-      (port.sendPort, folder, cacheDir, cached),
+      (port.sendPort, folder, cacheDir, cached, excludedFolders),
       onError: port.sendPort,
       onExit: port.sendPort,
     );
@@ -595,13 +636,21 @@ Future<_Done?> _scanFolder(
 /// 在 worker isolate 里运行。每列一个目录发 0，每处理一个文件发 1
 /// （两者都会重置看门狗），最后用 [_Done] 带上所有识别到的音频文件。读不出
 /// 标签的文件也收录，用文件名兜底。
-void _folderWorker((SendPort, String, String, Map<String, LocalEntry>) args) {
-  final (out, folder, cacheDir, cached) = args;
+void _folderWorker(
+  (SendPort, String, String, Map<String, LocalEntry>, List<String>) args,
+) {
+  final (out, folder, cacheDir, cached, excludedFolders) = args;
   final root = Directory(folder);
   // 文件夹不存在（比如没插上的移动硬盘或默认目录不存在）就当空的。
   if (!root.existsSync()) return out.send(const _Done([], 0));
   final files = <File>[];
-  _walk(root, files, () => out.send(0), isRoot: true);
+  _walk(
+    root,
+    files,
+    () => out.send(0),
+    isRoot: true,
+    excluded: excludedFolders,
+  );
   files.sort((a, b) => a.path.compareTo(b.path));
   final folderCovers = <String, String>{};
   final tagCovers = <String, String>{}; // 专辑键 → 已提取的封面
@@ -630,6 +679,7 @@ void _walk(
   List<File> out,
   void Function() onDir, {
   bool isRoot = false,
+  List<String> excluded = const [],
 }) {
   final List<FileSystemEntity> items;
   try {
@@ -641,8 +691,13 @@ void _walk(
   onDir();
   for (final e in items) {
     if (e is Directory) {
-      if (!p.basename(e.path).startsWith('.')) {
-        _walk(e, out, onDir);
+      final path = p.normalize(e.path);
+      final skip = excluded.any((ex) {
+        final n = p.normalize(ex);
+        return path == n || p.isWithin(n, path);
+      });
+      if (!skip && !p.basename(e.path).startsWith('.')) {
+        _walk(e, out, onDir, excluded: excluded);
       }
     } else if (e is File &&
         audioTypes.containsKey(p.extension(e.path).toLowerCase()) &&

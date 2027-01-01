@@ -15,6 +15,7 @@ import 'l10n/l10n.dart';
 import 'log.dart';
 import 'music/player.dart';
 import 'media_session.dart';
+import 'motion.dart';
 import 'net/proxy.dart';
 import 'shell.dart';
 import 'shortcuts.dart';
@@ -166,17 +167,23 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
           listenable: state,
           builder: (context, _) {
             state.applyTheme();
-            return KeyedSubtree(
-              child: AppScope(
-                state: state,
-                child: DefaultTextStyle(
-                  style: ts(14),
-                  child: AppMenuBar(
-                    app: state,
-                    child: Overlay(
-                      initialEntries: [
-                        OverlayEntry(builder: (_) => const Shell()),
-                      ],
+            final mq =
+                MediaQuery.maybeOf(context) ??
+                MediaQueryData.fromView(View.of(context));
+            return MediaQuery(
+              data: withReduceMotion(mq, state.reduceMotion),
+              child: KeyedSubtree(
+                child: AppScope(
+                  state: state,
+                  child: DefaultTextStyle(
+                    style: ts(14),
+                    child: AppMenuBar(
+                      app: state,
+                      child: Overlay(
+                        initialEntries: [
+                          OverlayEntry(builder: (_) => const Shell()),
+                        ],
+                      ),
                     ),
                   ),
                 ),

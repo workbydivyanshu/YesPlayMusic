@@ -7,10 +7,7 @@ import 'music/models.dart' as m;
 import 'music/source.dart' show Op;
 import 'pages/common.dart' show askName, confirmAction;
 import 'pages/playlist_transfer.dart'
-    show
-        exportPlaylistCsv,
-        exportPlaylistM3u,
-        pickLocalPlaylistCover;
+    show exportPlaylistCsv, exportPlaylistM3u, pickLocalPlaylistCover;
 import 'pages/track_properties.dart' show showTrackProperties;
 import 'state.dart';
 import 'ui.dart';
@@ -214,9 +211,20 @@ MenuSpec trackMenu(
           id: 'properties',
           onTap: () => showTrackProperties(context, t),
         ),
+        if (isLocal)
+          MenuItem(
+            'eye-off',
+            l.menuHideTrack,
+            id: 'hideTrack',
+            onTap: () {
+              app.hideTrack(t);
+              showToast(l.toastTrackHidden);
+            },
+          ),
       ],
       [
-        if (playlist.isNotEmpty && (can(Op.removeFromPlaylist) || localPlaylist))
+        if (playlist.isNotEmpty &&
+            (can(Op.removeFromPlaylist) || localPlaylist))
           MenuItem(
             'close',
             l.menuRemoveFromPlaylist,
@@ -629,8 +637,7 @@ MenuSpec npMoreMenu(BuildContext context, {VoidCallback? onLyricsControl}) {
 MenuItem speedMenuItem(BuildContext context) {
   final app = context.appRead;
   final l = context.l10n;
-  String label(double r) =>
-      '${r == r.roundToDouble() ? r.toInt() : r}×';
+  String label(double r) => '${r == r.roundToDouble() ? r.toInt() : r}×';
   return MenuItem(
     '',
     l.playbackSpeed,

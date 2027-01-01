@@ -2590,4 +2590,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lyricsShareFailed => 'Could not save lyric card';
+
+  @override
+  String get settingsAutoEq => 'AutoEQ profiles';
+
+  @override
+  String get autoEqChoose => 'Choose AutoEQ profile…';
+
+  @override
+  String get autoEqSearchPlaceholder => 'Search headphones…';
+
+  @override
+  String autoEqApplied(String name) {
+    return 'Applied “$name”';
+  }
+
+  @override
+  String get autoEqClear => 'Clear AutoEQ';
+
+  @override
+  String get autoEqFetchFailed => 'Could not load AutoEQ profiles';
+
+  @override
+  String get autoEqInvalid => 'No compatible PK bands found';
+
+  @override
+  String get aboutExportDiagnostics => 'Export diagnostics…';
+
+  @override
+  String get folderExclude => 'Exclude folder';
+
+  @override
+  String get folderExcludedSection => 'Excluded';
+
+  @override
+  String get folderRestoreRescan => 'Folder restored — rescanning library.';
+
+  @override
+  String get hiddenTracksSection => 'Hidden tracks';
+
+  @override
+  String get menuHideTrack => 'Hide this track';
+
+  @override
+  String get toastTrackHidden => 'Track hidden from library';
+
+  @override
+  String get commandPalette => 'Command palette';
+
+  @override
+  String get commandPaletteHint => 'Type a command or search songs…';
+
+  @override
+  String get commandPaletteNoResults => 'No results';
+
+  @override
+  String get commandPaletteFocusFilter => 'Focus songs filter';
+
+  @override
+  String get commandPaletteToggleTheme => 'Toggle theme';
+
+  @override
+  String get settingsReduceMotion => 'Reduce motion';
+
+  @override
+  String get settingsReduceMotionHint => 'Turn off animations across the app.';
+
+  @override
+  String get autoEqNote =>
+      'Only peaking (PK) filters are applied; preamp and shelf filters are ignored.';
+
+  @override
+  String get folderRestore => 'Restore';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return 'Search for “$q”';
+  }
 }

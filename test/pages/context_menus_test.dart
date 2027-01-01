@@ -583,16 +583,13 @@ void main() {
     expect(emptySpec.groups, hasLength(1));
     expect(emptySpec.groups.single.map((m) => m.label).toList(), [
       '歌词',
+      '播放速度',
       '睡眠定时',
     ]);
   });
 
   group('track menu copy items', () {
-    Future<MenuSpec> specFor(
-      WidgetTester t,
-      AppState app,
-      Track track,
-    ) async {
+    Future<MenuSpec> specFor(WidgetTester t, AppState app, Track track) async {
       late MenuSpec spec;
       await t.pumpWidget(
         appFor(
@@ -627,12 +624,15 @@ void main() {
         final calls = <MethodCall>[];
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-        messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (
+          call,
+        ) async {
           if (call.method == 'Clipboard.setData') calls.add(call);
           return null;
         });
         addTearDown(
-          () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+          () =>
+              messenger.setMockMethodCallHandler(SystemChannels.platform, null),
         );
         final app = AppState()..clearQueue();
         addTearDown(app.dispose);
@@ -646,11 +646,7 @@ void main() {
           ),
         );
         final spec = await specFor(t, app, track);
-        expect(ids(spec), containsAll([
-          'copyTitle',
-          'copyArtist',
-          'copyPath',
-        ]));
+        expect(ids(spec), containsAll(['copyTitle', 'copyArtist', 'copyPath']));
         expect(ids(spec), isNot(contains('copyLink')));
 
         toast.value = null;
@@ -674,7 +670,10 @@ void main() {
         item(spec, 'copyPath').onTap!();
         await t.pump();
         expect(calls, hasLength(1));
-        expect((calls.single.arguments as Map)['text'], '/music/library/song.flac');
+        expect(
+          (calls.single.arguments as Map)['text'],
+          '/music/library/song.flac',
+        );
         expect(toast.value, 'Copied');
         await t.pump(const Duration(seconds: 2));
       },
@@ -761,6 +760,4 @@ class _NpMenuSource extends _MenuTestSource {
       const m.TrackMenu(
         items: [m.MenuEntry(id: 'plugin-extra', title: 'Plugin Extra')],
       );
-
 }
-

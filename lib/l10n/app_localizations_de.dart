@@ -2617,4 +2617,83 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get lyricsShareFailed =>
       'Liedtext-Karte konnte nicht gespeichert werden';
+
+  @override
+  String get settingsAutoEq => 'AutoEQ-Profile';
+
+  @override
+  String get autoEqChoose => 'AutoEQ-Profil wählen…';
+
+  @override
+  String get autoEqSearchPlaceholder => 'Kopfhörer suchen…';
+
+  @override
+  String autoEqApplied(String name) {
+    return '„$name“ angewendet';
+  }
+
+  @override
+  String get autoEqClear => 'AutoEQ löschen';
+
+  @override
+  String get autoEqFetchFailed => 'AutoEQ-Profile konnten nicht geladen werden';
+
+  @override
+  String get autoEqInvalid => 'Keine kompatiblen PK-Bänder gefunden';
+
+  @override
+  String get aboutExportDiagnostics => 'Diagnose exportieren…';
+
+  @override
+  String get folderExclude => 'Ordner ausschließen';
+
+  @override
+  String get folderExcludedSection => 'Ausgeschlossen';
+
+  @override
+  String get folderRestoreRescan =>
+      'Ordner wiederhergestellt – Bibliothek wird neu gescannt.';
+
+  @override
+  String get hiddenTracksSection => 'Versteckte Titel';
+
+  @override
+  String get menuHideTrack => 'Diesen Titel verstecken';
+
+  @override
+  String get toastTrackHidden => 'Titel aus der Bibliothek versteckt';
+
+  @override
+  String get commandPalette => 'Befehlspalette';
+
+  @override
+  String get commandPaletteHint => 'Befehl eingeben oder Titel suchen…';
+
+  @override
+  String get commandPaletteNoResults => 'Keine Ergebnisse';
+
+  @override
+  String get commandPaletteFocusFilter => 'Titelfilter fokussieren';
+
+  @override
+  String get commandPaletteToggleTheme => 'Design umschalten';
+
+  @override
+  String get settingsReduceMotion => 'Bewegung reduzieren';
+
+  @override
+  String get settingsReduceMotionHint =>
+      'Animationen in der ganzen App ausschalten.';
+
+  @override
+  String get autoEqNote =>
+      'Nur Peak-Filter (PK) werden angewendet; Preamp- und Shelf-Filter werden ignoriert.';
+
+  @override
+  String get folderRestore => 'Wiederherstellen';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return 'Nach „$q“ suchen';
+  }
 }

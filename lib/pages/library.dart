@@ -42,11 +42,22 @@ class _LibraryPageState extends State<LibraryPage> {
   final _filterFocus = FocusNode();
   final _listFocus = FocusNode();
   late String _sourceId;
+  AppState? _app;
 
   @override
   void initState() {
     super.initState();
-    _sourceId = context.appRead.effectiveSourceId;
+    final app = context.appRead;
+    _app = app;
+    _sourceId = app.effectiveSourceId;
+    app.songsFilterFocus.addListener(_focusSongsFilter);
+  }
+
+  void _focusSongsFilter() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _filterFocus.requestFocus();
+    });
   }
 
   @override
@@ -61,6 +72,7 @@ class _LibraryPageState extends State<LibraryPage> {
 
   @override
   void dispose() {
+    _app?.songsFilterFocus.removeListener(_focusSongsFilter);
     _filter.dispose();
     _filterFocus.dispose();
     _listFocus.dispose();

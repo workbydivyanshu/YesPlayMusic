@@ -1127,6 +1127,7 @@ class RemoteSearchPage extends StatefulWidget {
 
 class _RemoteSearchPageState extends State<RemoteSearchPage> {
   static const _suggestDelay = Duration(milliseconds: 250);
+  AppState? _app;
   static const _suggestLimit = 8;
 
   late final _ctl = TextEditingController(text: _lastQuery);
@@ -1152,6 +1153,28 @@ class _RemoteSearchPageState extends State<RemoteSearchPage> {
     _focus.onKeyEvent = _suggestionKey;
     _focus.addListener(_focusChanged);
     _ctl.addListener(_valueChanged);
+    final app = context.appRead;
+    app.searchRequest.addListener(_consumeSearchRequest);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _consumeSearchRequest(),
+    );
+  }
+
+  void _consumeSearchRequest() {
+    if (!mounted) return;
+    final app = _app;
+    if (app == null) return;
+    final q = app.pendingSearchQuery;
+    if (q == null || q.isEmpty) return;
+    app.pendingSearchQuery = null;
+    _suggestSuppressed = q;
+    _hideSuggestions();
+    _ctl.text = q;
+    _ctl.selection = TextSelection.collapsed(offset: q.length);
+    _lastQuery = q;
+    _shown = '';
+    _search();
+    _focus.requestFocus();
   }
 
   @override
@@ -1168,6 +1191,7 @@ class _RemoteSearchPageState extends State<RemoteSearchPage> {
   void dispose() {
     _debounce?.cancel();
     _cancelSuggestWork();
+    _app?.searchRequest.removeListener(_consumeSearchRequest);
     _focus.removeListener(_focusChanged);
     _ctl.dispose();
     _focus.dispose();
@@ -1639,9 +1663,7 @@ class RemotePlaylistPage extends StatelessWidget {
           from: 'playlist:local/$id',
           editable: id,
           source: source,
-          rows: [
-            for (final t in tracks) (track: t, added: addedText(t.added)),
-          ],
+          rows: [for (final t in tracks) (track: t, added: addedText(t.added))],
         ),
       );
     }

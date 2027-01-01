@@ -2611,4 +2611,82 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get lyricsShareFailed => 'Nie udało się zapisać karty tekstu';
+
+  @override
+  String get settingsAutoEq => 'Profile AutoEQ';
+
+  @override
+  String get autoEqChoose => 'Wybierz profil AutoEQ…';
+
+  @override
+  String get autoEqSearchPlaceholder => 'Szukaj słuchawek…';
+
+  @override
+  String autoEqApplied(String name) {
+    return 'Zastosowano „$name”';
+  }
+
+  @override
+  String get autoEqClear => 'Wyczyść AutoEQ';
+
+  @override
+  String get autoEqFetchFailed => 'Nie udało się wczytać profili AutoEQ';
+
+  @override
+  String get autoEqInvalid => 'Nie znaleziono zgodnych pasm PK';
+
+  @override
+  String get aboutExportDiagnostics => 'Eksportuj diagnostykę…';
+
+  @override
+  String get folderExclude => 'Wyklucz folder';
+
+  @override
+  String get folderExcludedSection => 'Wykluczone';
+
+  @override
+  String get folderRestoreRescan =>
+      'Folder przywrócony — ponowne skanowanie biblioteki.';
+
+  @override
+  String get hiddenTracksSection => 'Ukryte utwory';
+
+  @override
+  String get menuHideTrack => 'Ukryj ten utwór';
+
+  @override
+  String get toastTrackHidden => 'Utwór ukryty w bibliotece';
+
+  @override
+  String get commandPalette => 'Paleta poleceń';
+
+  @override
+  String get commandPaletteHint => 'Wpisz polecenie lub wyszukaj utwory…';
+
+  @override
+  String get commandPaletteNoResults => 'Brak wyników';
+
+  @override
+  String get commandPaletteFocusFilter => 'Ustaw fokus na filtr utworów';
+
+  @override
+  String get commandPaletteToggleTheme => 'Przełącz motyw';
+
+  @override
+  String get settingsReduceMotion => 'Ogranicz ruch';
+
+  @override
+  String get settingsReduceMotionHint => 'Wyłącz animacje w całej aplikacji.';
+
+  @override
+  String get autoEqNote =>
+      'Stosowane są tylko filtry szczytowe (PK); przedwzmacniacz i filtry półkowe są ignorowane.';
+
+  @override
+  String get folderRestore => 'Przywróć';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return 'Szukaj „$q”';
+  }
 }

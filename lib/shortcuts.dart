@@ -142,6 +142,16 @@ final List<AppShortcut> builtInShortcuts = [
     run: (a) => _do(a.forward),
   ),
   AppShortcut(
+    id: 'commandPalette',
+    group: ShortcutGroup.ui,
+    label: (l) => l.commandPalette,
+    keys: const ['⌘', 'K'],
+    activators: [_cmd(LogicalKeyboardKey.keyK)],
+    run: (a) => _do(a.openCommandPalette),
+    whileTyping: true,
+    inMenu: false,
+  ),
+  AppShortcut(
     id: 'settings',
     group: ShortcutGroup.ui,
     label: (l) => l.navSettings,

@@ -2608,4 +2608,83 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get lyricsShareFailed => 'Kan songtekstkaart niet opslaan';
+
+  @override
+  String get settingsAutoEq => 'AutoEQ-profielen';
+
+  @override
+  String get autoEqChoose => 'AutoEQ-profiel kiezen…';
+
+  @override
+  String get autoEqSearchPlaceholder => 'Koptelefoon zoeken…';
+
+  @override
+  String autoEqApplied(String name) {
+    return '“$name” toegepast';
+  }
+
+  @override
+  String get autoEqClear => 'AutoEQ wissen';
+
+  @override
+  String get autoEqFetchFailed => 'Kan AutoEQ-profielen niet laden';
+
+  @override
+  String get autoEqInvalid => 'Geen compatibele PK-banden gevonden';
+
+  @override
+  String get aboutExportDiagnostics => 'Diagnostiek exporteren…';
+
+  @override
+  String get folderExclude => 'Map uitsluiten';
+
+  @override
+  String get folderExcludedSection => 'Uitgesloten';
+
+  @override
+  String get folderRestoreRescan =>
+      'Map hersteld — bibliotheek wordt opnieuw gescand.';
+
+  @override
+  String get hiddenTracksSection => 'Verborgen nummers';
+
+  @override
+  String get menuHideTrack => 'Dit nummer verbergen';
+
+  @override
+  String get toastTrackHidden => 'Nummer verborgen uit bibliotheek';
+
+  @override
+  String get commandPalette => 'Opdrachtenpalet';
+
+  @override
+  String get commandPaletteHint => 'Typ een opdracht of zoek nummers…';
+
+  @override
+  String get commandPaletteNoResults => 'Geen resultaten';
+
+  @override
+  String get commandPaletteFocusFilter => 'Focus op nummerfilter';
+
+  @override
+  String get commandPaletteToggleTheme => 'Thema wisselen';
+
+  @override
+  String get settingsReduceMotion => 'Beweging verminderen';
+
+  @override
+  String get settingsReduceMotionHint =>
+      'Schakel animaties in de hele app uit.';
+
+  @override
+  String get autoEqNote =>
+      'Alleen piekfilters (PK) worden toegepast; preamp- en shelf-filters worden genegeerd.';
+
+  @override
+  String get folderRestore => 'Herstellen';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return 'Zoeken naar “$q”';
+  }
 }

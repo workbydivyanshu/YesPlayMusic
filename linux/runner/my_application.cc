@@ -1,10 +1,13 @@
 #include "my_application.h"
 
 #include <algorithm>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 #include <flutter_linux/flutter_linux.h>
@@ -52,6 +55,10 @@ struct _MyApplication {
   // The main window, and the pending debounced write of its frame.
   GtkWindow* window;
   guint save_frame_source;
+  // Linux single-instance activation socket.
+  int instance_fd;
+  guint instance_watch;
+  gchar* instance_socket_path;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -662,6 +669,100 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
+// ── Linux single-instance activation socket ──
+// Primary binds $XDG_RUNTIME_DIR/yesplaymusic.sock (fallback /tmp). A second
+// launch connects, sends one activation byte and exits 0; the primary raises
+// its window. A stale socket left by a crash fails connect and is replaced.
+
+static gchar* instance_socket_path() {
+  const gchar* runtime = g_getenv("XDG_RUNTIME_DIR");
+  if (runtime != nullptr && runtime[0] != '\0') {
+    return g_build_filename(runtime, "yesplaymusic.sock", nullptr);
+  }
+  return g_strdup("/tmp/yesplaymusic.sock");
+}
+
+static gboolean fill_socket_addr(struct sockaddr_un* addr, const gchar* path) {
+  memset(addr, 0, sizeof(*addr));
+  addr->sun_family = AF_UNIX;
+  if (strlen(path) >= sizeof(addr->sun_path)) return FALSE;
+  strcpy(addr->sun_path, path);
+  return TRUE;
+}
+
+static int bind_instance_socket(const struct sockaddr_un& addr) {
+  int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+  if (fd < 0) return -1;
+  if (bind(fd, reinterpret_cast<const struct sockaddr*>(&addr), sizeof(addr)) !=
+      0) {
+    close(fd);
+    return -1;
+  }
+  if (listen(fd, 8) != 0) {
+    close(fd);
+    return -1;
+  }
+  return fd;
+}
+
+static gboolean instance_socket_cb(GIOChannel* source, GIOCondition condition,
+                                   gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  const int fd = g_io_channel_unix_get_fd(source);
+  for (;;) {
+    const int cfd = accept(fd, nullptr, nullptr);
+    if (cfd < 0) {
+      if (errno == EINTR) continue;
+      break;
+    }
+    char byte = 0;
+    ssize_t n;
+    do {
+      n = read(cfd, &byte, 1);
+    } while (n < 0 && errno == EINTR);
+    close(cfd);
+    if (n > 0) restore_main_window(self, "", TRUE);
+  }
+  return G_SOURCE_CONTINUE;
+}
+
+// Returns TRUE when this process should continue as the primary instance.
+static gboolean claim_single_instance(MyApplication* self) {
+  g_autofree gchar* path = instance_socket_path();
+  struct sockaddr_un addr;
+  if (!fill_socket_addr(&addr, path)) return TRUE;
+
+  int fd = bind_instance_socket(addr);
+  if (fd < 0) {
+    const int cfd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (cfd >= 0) {
+      if (connect(cfd, reinterpret_cast<const struct sockaddr*>(&addr),
+                  sizeof(addr)) == 0) {
+        const char byte = 1;
+        (void)write(cfd, &byte, 1);
+        close(cfd);
+        return FALSE;  // Another instance is running; activation sent.
+      }
+      close(cfd);
+    }
+    // Stale socket after a crash: remove it and try once more as primary.
+    unlink(path);
+    fd = bind_instance_socket(addr);
+    if (fd < 0) return TRUE;
+  }
+  chmod(path, 0600);
+  self->instance_fd = fd;
+  self->instance_socket_path = g_strdup(path);
+  GIOChannel* channel = g_io_channel_unix_new(fd);
+  g_io_channel_set_close_on_unref(channel, TRUE);
+  self->instance_watch = g_io_add_watch(
+      channel,
+      static_cast<GIOCondition>(G_IO_IN | G_IO_HUP | G_IO_ERR),
+      instance_socket_cb, self);
+  g_io_channel_unref(channel);
+  return TRUE;
+}
+
 // Implements GApplication::local_command_line.
 static gboolean my_application_local_command_line(GApplication* application,
                                                    gchar*** arguments,
@@ -669,6 +770,11 @@ static gboolean my_application_local_command_line(GApplication* application,
   MyApplication* self = MY_APPLICATION(application);
   // Strip out the first argument as it is the binary name.
   self->dart_entrypoint_arguments = g_strdupv(*arguments + 1);
+
+  if (!claim_single_instance(self)) {
+    *exit_status = 0;
+    return TRUE;
+  }
 
   g_autoptr(GError) error = nullptr;
   if (!g_application_register(application, nullptr, &error)) {
@@ -730,6 +836,18 @@ static void my_application_dispose(GObject* object) {
     g_source_remove(self->save_frame_source);
     self->save_frame_source = 0;
   }
+  if (self->instance_watch != 0) {
+    g_source_remove(self->instance_watch);
+    self->instance_watch = 0;
+  }
+  if (self->instance_fd >= 0) {
+    close(self->instance_fd);
+    self->instance_fd = -1;
+  }
+  if (self->instance_socket_path != nullptr) {
+    unlink(self->instance_socket_path);
+    g_clear_pointer(&self->instance_socket_path, g_free);
+  }
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 
@@ -742,7 +860,11 @@ static void my_application_class_init(MyApplicationClass* klass) {
   G_OBJECT_CLASS(klass)->dispose = my_application_dispose;
 }
 
-static void my_application_init(MyApplication* self) {}
+static void my_application_init(MyApplication* self) {
+  self->instance_fd = -1;
+  self->instance_watch = 0;
+  self->instance_socket_path = nullptr;
+}
 
 MyApplication* my_application_new() {
   // Set the program name to the application ID, which helps various systems

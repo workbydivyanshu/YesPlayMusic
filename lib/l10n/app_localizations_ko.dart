@@ -2546,4 +2546,80 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get lyricsShareFailed => '가사 카드를 저장하지 못했습니다';
+
+  @override
+  String get settingsAutoEq => 'AutoEQ 프로필';
+
+  @override
+  String get autoEqChoose => 'AutoEQ 프로필 선택…';
+
+  @override
+  String get autoEqSearchPlaceholder => '헤드폰 검색…';
+
+  @override
+  String autoEqApplied(String name) {
+    return '‘$name’ 적용됨';
+  }
+
+  @override
+  String get autoEqClear => 'AutoEQ 지우기';
+
+  @override
+  String get autoEqFetchFailed => 'AutoEQ 프로필을 불러올 수 없습니다';
+
+  @override
+  String get autoEqInvalid => '호환되는 PK 밴드를 찾을 수 없습니다';
+
+  @override
+  String get aboutExportDiagnostics => '진단 내보내기…';
+
+  @override
+  String get folderExclude => '폴더 제외';
+
+  @override
+  String get folderExcludedSection => '제외됨';
+
+  @override
+  String get folderRestoreRescan => '폴더를 복원했습니다. 라이브러리를 다시 검색합니다.';
+
+  @override
+  String get hiddenTracksSection => '숨긴 트랙';
+
+  @override
+  String get menuHideTrack => '이 트랙 숨기기';
+
+  @override
+  String get toastTrackHidden => '트랙을 라이브러리에서 숨겼습니다';
+
+  @override
+  String get commandPalette => '명령 팔레트';
+
+  @override
+  String get commandPaletteHint => '명령을 입력하거나 노래 검색…';
+
+  @override
+  String get commandPaletteNoResults => '결과 없음';
+
+  @override
+  String get commandPaletteFocusFilter => '노래 필터에 포커스';
+
+  @override
+  String get commandPaletteToggleTheme => '테마 전환';
+
+  @override
+  String get settingsReduceMotion => '모션 줄이기';
+
+  @override
+  String get settingsReduceMotionHint => '앱 전체의 애니메이션을 끕니다.';
+
+  @override
+  String get autoEqNote => '피킹(PK) 필터만 적용되며 프리앰프와 셸프 필터는 무시됩니다.';
+
+  @override
+  String get folderRestore => '복원';
+
+  @override
+  String commandPaletteSearchFor(String q) {
+    return '‘$q’ 검색';
+  }
 }

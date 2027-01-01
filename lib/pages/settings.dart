@@ -27,6 +27,7 @@ import '../updater.dart';
 import '../version.dart';
 import '../theme.dart';
 import '../ui.dart';
+import 'autoeq_picker.dart';
 import 'common.dart';
 import 'plugin_diagnostics.dart';
 import 'plugin_install.dart';
@@ -607,6 +608,13 @@ class _Appearance extends StatelessWidget {
             onChanged: app.setShowLibraryFolders,
           ),
         ),
+        _rule(),
+        _row(
+          64,
+          l.settingsReduceMotion,
+          Toggle(value: app.reduceMotion, onChanged: app.setReduceMotion),
+          hint: l.settingsReduceMotionHint,
+        ),
       ],
     );
   }
@@ -713,10 +721,8 @@ class _LyricsCard extends StatelessWidget {
           l.lyricsProviderGenius,
           Toggle(
             value: app.extraLyricsProviderEnabled(lp.geniusProviderId),
-            onChanged: (v) => app.setExtraLyricsProvider(
-              lp.geniusProviderId,
-              v,
-            ),
+            onChanged: (v) =>
+                app.setExtraLyricsProvider(lp.geniusProviderId, v),
           ),
         ),
         _row(
@@ -724,10 +730,8 @@ class _LyricsCard extends StatelessWidget {
           l.lyricsProviderBiniLyrics,
           Toggle(
             value: app.extraLyricsProviderEnabled(lp.biniLyricsProviderId),
-            onChanged: (v) => app.setExtraLyricsProvider(
-              lp.biniLyricsProviderId,
-              v,
-            ),
+            onChanged: (v) =>
+                app.setExtraLyricsProvider(lp.biniLyricsProviderId, v),
           ),
         ),
         _rule(),
@@ -777,10 +781,7 @@ class _LyricsCard extends StatelessWidget {
         _row(
           66,
           l.lyricsAutoHide,
-          Toggle(
-            value: app.lyricAutoHide,
-            onChanged: app.setLyricAutoHide,
-          ),
+          Toggle(value: app.lyricAutoHide, onChanged: app.setLyricAutoHide),
           hint: l.lyricsAutoHideHint,
         ),
       ],
@@ -828,7 +829,9 @@ class _BackupCard extends StatelessWidget {
         await app.restoreBackupBytes(bytes);
         if (context.mounted) showToast(l.backupRestored);
       } on BackupException catch (e) {
-        if (context.mounted) showToast('${l.backupRestoreInvalid}: ${e.message}');
+        if (context.mounted) {
+          showToast('${l.backupRestoreInvalid}: ${e.message}');
+        }
       } catch (_) {
         if (context.mounted) showToast(l.backupRestoreFailed);
       }
@@ -922,10 +925,7 @@ class _AudioState extends State<_Audio> {
           _row(
             66,
             l.settingsSystemVolume,
-            Toggle(
-              value: app.systemVolume,
-              onChanged: app.setSystemVolume,
-            ),
+            Toggle(value: app.systemVolume, onChanged: app.setSystemVolume),
             hint: l.settingsSystemVolumeHint,
           ),
         ],
@@ -1090,6 +1090,43 @@ class _Equalizer extends StatelessWidget {
     final canReset = eq.enabled && eq.gains.any((g) => g != 0);
     return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    tx(l.settingsAutoEq, 15, w: w700),
+                    if (app.autoEqProfile.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      tx(app.autoEqProfile, 12, w: w500, c: P.faint),
+                    ],
+                  ],
+                ),
+              ),
+              if (app.autoEqProfile.isNotEmpty) ...[
+                Btn(
+                  key: const ValueKey('autoeq-clear'),
+                  label: l.autoEqClear,
+                  size: BtnSize.s,
+                  kind: BtnKind.secondary,
+                  onTap: app.clearAutoEq,
+                ),
+                const SizedBox(width: 8),
+              ],
+              Btn(
+                key: const ValueKey('autoeq-choose'),
+                label: l.autoEqChoose,
+                size: BtnSize.s,
+                kind: BtnKind.secondary,
+                onTap: () => showAutoEqPicker(context),
+              ),
+            ],
+          ),
+        ),
+        _rule(),
         SizedBox(
           height: 72,
           child: Row(
@@ -1555,11 +1592,24 @@ class _About extends StatelessWidget {
             _gap,
             _line(
               l.aboutLogs,
-              Btn(
-                label: l.aboutOpenFolder,
-                size: BtnSize.m,
-                kind: BtnKind.secondary,
-                onTap: AppLog.dir == null ? null : AppLog.openFolder,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Btn(
+                    label: l.aboutOpenFolder,
+                    size: BtnSize.m,
+                    kind: BtnKind.secondary,
+                    onTap: AppLog.dir == null ? null : AppLog.openFolder,
+                  ),
+                  const SizedBox(width: 8),
+                  Btn(
+                    key: const ValueKey('about-export-diagnostics'),
+                    label: l.aboutExportDiagnostics,
+                    size: BtnSize.m,
+                    kind: BtnKind.secondary,
+                    onTap: () => _exportDiagnostics(context),
+                  ),
+                ],
               ),
               hint: l.aboutLogsHint,
             ),
@@ -1567,6 +1617,25 @@ class _About extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+Future<void> _exportDiagnostics(BuildContext context) async {
+  final app = context.appRead;
+  final l = context.l10n;
+  try {
+    final loc = await getSaveLocation(
+      suggestedName: 'YesPlayMusic-diagnostics.zip',
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'ZIP', extensions: ['zip']),
+      ],
+    );
+    if (loc == null) return;
+    await File(loc.path)
+        .writeAsBytes(app.exportDiagnosticsBytes(), flush: true);
+    if (context.mounted) showToast(l.stateSaved);
+  } catch (_) {
+    if (context.mounted) showToast(l.backupExportFailed);
   }
 }
 
