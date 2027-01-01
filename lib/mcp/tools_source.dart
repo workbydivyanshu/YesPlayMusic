@@ -407,7 +407,7 @@ List<McpTool> buildLazyTools() => [
       final s = resolveSource(ctx.app, srcId, requireOp: Op.like);
       await s.like(trackId, on);
       final key = '$srcId:$trackId';
-      on ? ctx.app.liked.add(key) : ctx.app.liked.remove(key);
+      ctx.app.setLiked(key, on);
       ctx.app.update(() {});
       return {'ok': true, 'source': s.id, 'id': trackId, 'liked': on};
     },

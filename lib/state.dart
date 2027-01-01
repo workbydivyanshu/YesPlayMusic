@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 import 'analytics.dart';
 import 'atomic_file.dart';
 import 'cover_color.dart';
+import 'liked_store.dart';
 import 'data.dart';
 import 'l10n/l10n.dart';
 import 'library_pagination.dart';
@@ -130,6 +131,7 @@ class AppState extends ChangeNotifier {
     Directory(p.join(supportDir(), 'page-cache'))
         .delete(recursive: true)
         .then((_) {}, onError: (_) {});
+    liked.addAll(_loadLiked());
     _restorePlayer();
     _loadSearchHistory();
     pos.addListener(_savePlayerSoon);
@@ -2138,7 +2140,10 @@ class AppState extends ChangeNotifier {
     lib.artists = s.can(Op.followedArtists) && artists.isEmpty
         ? const []
         : _libraryArtists(s.id, lib, artists);
+    // 曲库来自「我喜欢的歌」端点的源：整库都是已喜欢，直接记为本地喜欢并落盘。
+    if (!whole && s.can(Op.liked)) _seedLikedCatalog(lib.tracks);
     notifyListeners();
+    await checkLiked(lib.tracks);
   }
 
   /// 插件源的音乐库：每部分取完整份存进缓存（原始 JSON）。下次打开先显示
@@ -2308,8 +2313,11 @@ class AppState extends ChangeNotifier {
         ),
     ]);
     if (stale()) return;
+    // 曲库来自「我喜欢的歌」端点的源：整库都是已喜欢，直接记为本地喜欢并落盘。
+    if (!whole && s.can(Op.liked)) _seedLikedCatalog(lib.tracks);
     artistsChanged();
     notifyListeners();
+    await checkLiked(lib.tracks);
   }
 
   /// 专辑发行日期的缓存（专辑 id → yyyy-MM-dd，查过但不知道的是空串），
@@ -2900,6 +2908,31 @@ class AppState extends ChangeNotifier {
   /// Backwards-compatible getter: true when repeat is on (all or one).
   bool get repeat => repeatMode != RepeatMode.off;
   final Set<String> liked = {};
+
+  static String _likedPath() => p.join(supportDir(), 'liked.json');
+
+  Set<String> _loadLiked() {
+    try {
+      return LikedStore(_likedPath()).load();
+    } catch (e) {
+      debugPrint('liked: $e');
+      return <String>{};
+    }
+  }
+
+  void _saveLiked() {
+    try {
+      LikedStore(_likedPath()).save(liked);
+    } catch (e) {
+      debugPrint('liked: $e');
+    }
+  }
+
+  /// 修改本地喜欢集合并立即落盘（MCP 等直接改 liked 的调用方用）。
+  void setLiked(String key, bool on) {
+    on ? liked.add(key) : liked.remove(key);
+    _saveLiked();
+  }
 
   bool get isLiked => liked.contains(track.key);
 
@@ -4971,7 +5004,7 @@ class AppState extends ChangeNotifier {
       return;
     }
     final on = !liked.contains(k);
-    void set(bool v) => v ? liked.add(k) : liked.remove(k);
+    void set(bool v) => setLiked(k, v);
     set(on);
     notifyListeners();
     if (ref == null || s == null || !s.can(Op.like)) return;
@@ -5063,6 +5096,18 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// 把「我喜欢的歌」端点加载出来的整个曲库记为已喜欢并落盘。
+  void _seedLikedCatalog(Iterable<Track> tracks) {
+    var changed = false;
+    for (final t in tracks) {
+      if (liked.add(t.key)) changed = true;
+    }
+    if (changed) {
+      _saveLiked();
+      notifyListeners();
+    }
+  }
+
   /// 向源查一批歌是否已喜欢，更新 [liked]。问过的不再问；查不到就算了。
   Future<void> checkLiked(Iterable<Track> ts) async {
     final bySource = <String, Map<String, String>>{}; // 源 → 歌 id → key
@@ -5077,11 +5122,17 @@ class AppState extends ChangeNotifier {
       if (s == null || !s.can(Op.isLiked)) continue;
       try {
         final r = await s.isLiked(ids.keys.toList());
+        var changed = false;
         for (final MapEntry(key: id, value: on) in r.entries) {
           final k = ids[id];
           if (k == null) continue;
-          on ? liked.add(k) : liked.remove(k);
+          if (on) {
+            if (liked.add(k)) changed = true;
+          } else {
+            if (liked.remove(k)) changed = true;
+          }
         }
+        if (changed) _saveLiked();
         notifyListeners();
       } catch (_) {
         _likeKnown.removeAll(ids.values);
