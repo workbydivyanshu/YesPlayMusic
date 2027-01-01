@@ -756,5 +756,11 @@
   "backupRestored": "備份已還原",
   "backupExportFailed": "備份匯出失敗",
   "backupRestoreFailed": "還原失敗",
-  "backupRestoreInvalid": "備份無效或已損壞"
+  "backupRestoreInvalid": "備份無效或已損壞",
+  "settingsAudio": "音訊",
+  "settingsOutputDevice": "輸出裝置",
+  "audioDeviceAuto": "系統預設",
+  "settingsSystemVolume": "控制系統音量",
+  "settingsSystemVolumeHint": "透過 pactl 控制（PipeWire/PulseAudio）。",
+  "playbackSpeed": "播放速度"
 }

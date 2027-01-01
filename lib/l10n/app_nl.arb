@@ -769,5 +769,11 @@
   "backupRestored": "Back-up hersteld",
   "backupExportFailed": "Back-up exporteren mislukt",
   "backupRestoreFailed": "Herstellen mislukt",
-  "backupRestoreInvalid": "Ongeldige of beschadigde back-up"
+  "backupRestoreInvalid": "Ongeldige of beschadigde back-up",
+  "settingsAudio": "Audio",
+  "settingsOutputDevice": "Uitvoerapparaat",
+  "audioDeviceAuto": "Systeemstandaard",
+  "settingsSystemVolume": "Systeemvolume bedienen",
+  "settingsSystemVolumeHint": "Gebruikt pactl (PipeWire/PulseAudio).",
+  "playbackSpeed": "Afspeelsnelheid"
 }

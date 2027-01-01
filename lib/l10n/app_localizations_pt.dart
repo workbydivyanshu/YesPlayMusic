@@ -2550,4 +2550,22 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get backupRestoreInvalid => 'Backup inválido ou corrompido';
+
+  @override
+  String get settingsAudio => 'Áudio';
+
+  @override
+  String get settingsOutputDevice => 'Dispositivo de saída';
+
+  @override
+  String get audioDeviceAuto => 'Padrão do sistema';
+
+  @override
+  String get settingsSystemVolume => 'Controlar volume do sistema';
+
+  @override
+  String get settingsSystemVolumeHint => 'Usa pactl (PipeWire/PulseAudio).';
+
+  @override
+  String get playbackSpeed => 'Velocidade de reprodução';
 }

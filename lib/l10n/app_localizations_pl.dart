@@ -2558,4 +2558,22 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get backupRestoreInvalid =>
       'Nieprawidłowa lub uszkodzona kopia zapasowa';
+
+  @override
+  String get settingsAudio => 'Audio';
+
+  @override
+  String get settingsOutputDevice => 'Urządzenie wyjściowe';
+
+  @override
+  String get audioDeviceAuto => 'Domyślne systemowe';
+
+  @override
+  String get settingsSystemVolume => 'Steruj głośnością systemu';
+
+  @override
+  String get settingsSystemVolumeHint => 'Używa pactl (PipeWire/PulseAudio).';
+
+  @override
+  String get playbackSpeed => 'Prędkość odtwarzania';
 }

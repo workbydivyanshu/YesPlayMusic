@@ -17,6 +17,8 @@ class _Engine implements PlaybackEngine {
 
   @override
   String? queuedKey;
+  @override
+  void Function()? onAudioDevicesChanged;
 
   @override
   Duration duration = Duration.zero;
@@ -78,6 +80,13 @@ class _Engine implements PlaybackEngine {
   Future<void> stop() async => queuedKey = null;
   @override
   Future<void> dispose() async {}
+  @override
+  Future<void> setRate(double rate) async {}
+  @override
+  Future<List<({String id, String name})>> audioDevices() async =>
+      const <({String id, String name})>[];
+  @override
+  Future<void> setAudioDevice(String deviceId) async {}
 }
 
 /// A fake remote source served by the test's own HTTP server, so real disk

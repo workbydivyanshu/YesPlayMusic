@@ -769,5 +769,11 @@
   "backupRestored": "Copia di sicurezza ripristinata",
   "backupExportFailed": "Esportazione della copia di sicurezza non riuscita",
   "backupRestoreFailed": "Ripristino non riuscito",
-  "backupRestoreInvalid": "Copia di sicurezza non valida o danneggiata"
+  "backupRestoreInvalid": "Copia di sicurezza non valida o danneggiata",
+  "settingsAudio": "Audio",
+  "settingsOutputDevice": "Dispositivo di output",
+  "audioDeviceAuto": "Predefinito di sistema",
+  "settingsSystemVolume": "Controlla volume di sistema",
+  "settingsSystemVolumeHint": "Usa pactl (PipeWire/PulseAudio).",
+  "playbackSpeed": "Velocità di riproduzione"
 }

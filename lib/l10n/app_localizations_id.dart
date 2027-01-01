@@ -2536,4 +2536,23 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get backupRestoreInvalid => 'Cadangan tidak valid atau rusak';
+
+  @override
+  String get settingsAudio => 'Audio';
+
+  @override
+  String get settingsOutputDevice => 'Perangkat keluaran';
+
+  @override
+  String get audioDeviceAuto => 'Bawaan sistem';
+
+  @override
+  String get settingsSystemVolume => 'Kontrol volume sistem';
+
+  @override
+  String get settingsSystemVolumeHint =>
+      'Menggunakan pactl (PipeWire/PulseAudio).';
+
+  @override
+  String get playbackSpeed => 'Kecepatan pemutaran';
 }

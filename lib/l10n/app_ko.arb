@@ -756,5 +756,11 @@
   "backupRestored": "백업을 복원했습니다",
   "backupExportFailed": "백업 내보내기 실패",
   "backupRestoreFailed": "복원 실패",
-  "backupRestoreInvalid": "백업이 잘못되었거나 손상되었습니다"
+  "backupRestoreInvalid": "백업이 잘못되었거나 손상되었습니다",
+  "settingsAudio": "오디오",
+  "settingsOutputDevice": "출력 장치",
+  "audioDeviceAuto": "시스템 기본값",
+  "settingsSystemVolume": "시스템 볼륨 제어",
+  "settingsSystemVolumeHint": "pactl(PipeWire/PulseAudio)을 사용합니다.",
+  "playbackSpeed": "재생 속도"
 }

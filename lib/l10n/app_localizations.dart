@@ -4500,6 +4500,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'备份无效或已损坏'**
   String get backupRestoreInvalid;
+
+  /// No description provided for @settingsAudio.
+  ///
+  /// In zh, this message translates to:
+  /// **'音频'**
+  String get settingsAudio;
+
+  /// No description provided for @settingsOutputDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'输出设备'**
+  String get settingsOutputDevice;
+
+  /// No description provided for @audioDeviceAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统默认'**
+  String get audioDeviceAuto;
+
+  /// No description provided for @settingsSystemVolume.
+  ///
+  /// In zh, this message translates to:
+  /// **'控制系统音量'**
+  String get settingsSystemVolume;
+
+  /// No description provided for @settingsSystemVolumeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'通过 pactl 控制（PipeWire/PulseAudio）。'**
+  String get settingsSystemVolumeHint;
+
+  /// No description provided for @playbackSpeed.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放速度'**
+  String get playbackSpeed;
 }
 
 class _AppLocalizationsDelegate

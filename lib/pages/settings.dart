@@ -262,6 +262,8 @@ class _GeneralTab extends StatelessWidget {
           Expanded(
             child: Column(
               children: [
+                _Section(title: l.settingsAudio, child: const _Audio()),
+                const SizedBox(height: 28),
                 _Section(title: l.settingsPlayback, child: const _Playback()),
                 const SizedBox(height: 28),
                 _Section(title: l.settingsEqualizer, child: const _Equalizer()),
@@ -780,6 +782,76 @@ class _BackupCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _Audio extends StatefulWidget {
+  const _Audio();
+
+  @override
+  State<_Audio> createState() => _AudioState();
+}
+
+class _AudioState extends State<_Audio> {
+  @override
+  void initState() {
+    super.initState();
+    final app = context.appRead;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      app.probeSystemVolume();
+      app.refreshAudioDevices();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final l = context.l10n;
+    final current = app.audioDevices
+        .where((d) => d.id == app.audioDevice)
+        .firstOrNull;
+    final deviceLabel = app.audioDevice.isEmpty
+        ? l.audioDeviceAuto
+        : (current?.name ?? l.audioDeviceAuto);
+    return Column(
+      children: [
+        _row(
+          66,
+          l.settingsOutputDevice,
+          _Pick(
+            label: deviceLabel,
+            items: [
+              MenuItem(
+                '',
+                l.audioDeviceAuto,
+                checked: app.audioDevice.isEmpty,
+                onTap: () => app.setAudioDevice(''),
+              ),
+              for (final d in app.audioDevices)
+                MenuItem(
+                  '',
+                  d.name,
+                  checked: app.audioDevice == d.id,
+                  onTap: () => app.setAudioDevice(d.id),
+                ),
+            ],
+          ),
+        ),
+        if (Platform.isLinux && app.systemVolumeAvailable) ...[
+          _rule(),
+          _row(
+            66,
+            l.settingsSystemVolume,
+            Toggle(
+              value: app.systemVolume,
+              onChanged: app.setSystemVolume,
+            ),
+            hint: l.settingsSystemVolumeHint,
+          ),
+        ],
+      ],
     );
   }
 }

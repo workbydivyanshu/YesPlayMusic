@@ -40,6 +40,8 @@ class _StubEngine implements PlaybackEngine {
 
   @override
   String? get queuedKey => null;
+  @override
+  void Function()? onAudioDevicesChanged;
 
   @override
   Duration duration = const Duration(seconds: 180);
@@ -94,6 +96,13 @@ class _StubEngine implements PlaybackEngine {
 
   @override
   Future<void> dispose() async {}
+  @override
+  Future<void> setRate(double rate) async {}
+  @override
+  Future<List<({String id, String name})>> audioDevices() async =>
+      const <({String id, String name})>[];
+  @override
+  Future<void> setAudioDevice(String deviceId) async {}
 }
 
 Track _track(

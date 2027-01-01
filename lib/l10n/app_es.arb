@@ -756,5 +756,11 @@
   "backupRestored": "Copia de seguridad restaurada",
   "backupExportFailed": "Error al exportar la copia de seguridad",
   "backupRestoreFailed": "Error al restaurar",
-  "backupRestoreInvalid": "Copia de seguridad no válida o dañada"
+  "backupRestoreInvalid": "Copia de seguridad no válida o dañada",
+  "settingsAudio": "Audio",
+  "settingsOutputDevice": "Dispositivo de salida",
+  "audioDeviceAuto": "Predeterminado del sistema",
+  "settingsSystemVolume": "Controlar volumen del sistema",
+  "settingsSystemVolumeHint": "Usa pactl (PipeWire/PulseAudio).",
+  "playbackSpeed": "Velocidad de reproducción"
 }

@@ -42,7 +42,21 @@ class FakePlaybackEngine implements PlaybackEngine {
   @override
   void Function(String key)? onAdvanced;
   @override
+  void Function()? onAudioDevicesChanged;
+  @override
   String? queuedKey;
+  double rate = 1;
+  String audioDevice = '';
+  List<({String id, String name})> devices = const [];
+
+  @override
+  Future<void> setRate(double value) async => rate = value;
+
+  @override
+  Future<List<({String id, String name})>> audioDevices() async => devices;
+
+  @override
+  Future<void> setAudioDevice(String deviceId) async => audioDevice = deviceId;
 
   @override
   Duration get duration => trackDuration;

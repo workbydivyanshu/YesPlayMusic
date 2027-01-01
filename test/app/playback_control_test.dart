@@ -45,6 +45,8 @@ class _Engine implements PlaybackEngine {
   @override
   String? queuedKey;
   @override
+  void Function()? onAudioDevicesChanged;
+  @override
   Duration duration = Duration.zero;
 
   @override
@@ -85,6 +87,13 @@ class _Engine implements PlaybackEngine {
   Future<void> stop() async {}
   @override
   Future<void> dispose() async {}
+  @override
+  Future<void> setRate(double rate) async {}
+  @override
+  Future<List<({String id, String name})>> audioDevices() async =>
+      const <({String id, String name})>[];
+  @override
+  Future<void> setAudioDevice(String deviceId) async {}
 }
 
 const _controlJs = '''

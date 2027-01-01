@@ -756,5 +756,11 @@
   "backupRestored": "Sauvegarde restaurée",
   "backupExportFailed": "Échec de l’export de la sauvegarde",
   "backupRestoreFailed": "Échec de la restauration",
-  "backupRestoreInvalid": "Sauvegarde non valide ou corrompue"
+  "backupRestoreInvalid": "Sauvegarde non valide ou corrompue",
+  "settingsAudio": "Audio",
+  "settingsOutputDevice": "Périphérique de sortie",
+  "audioDeviceAuto": "Par défaut du système",
+  "settingsSystemVolume": "Contrôler le volume système",
+  "settingsSystemVolumeHint": "Utilise pactl (PipeWire/PulseAudio).",
+  "playbackSpeed": "Vitesse de lecture"
 }

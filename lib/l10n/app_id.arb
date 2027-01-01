@@ -769,5 +769,11 @@
   "backupRestored": "Cadangan dipulihkan",
   "backupExportFailed": "Ekspor cadangan gagal",
   "backupRestoreFailed": "Pemulihan gagal",
-  "backupRestoreInvalid": "Cadangan tidak valid atau rusak"
+  "backupRestoreInvalid": "Cadangan tidak valid atau rusak",
+  "settingsAudio": "Audio",
+  "settingsOutputDevice": "Perangkat keluaran",
+  "audioDeviceAuto": "Bawaan sistem",
+  "settingsSystemVolume": "Kontrol volume sistem",
+  "settingsSystemVolumeHint": "Menggunakan pactl (PipeWire/PulseAudio).",
+  "playbackSpeed": "Kecepatan pemutaran"
 }

@@ -769,5 +769,11 @@
   "backupRestored": "Đã khôi phục bản sao lưu",
   "backupExportFailed": "Xuất bản sao lưu thất bại",
   "backupRestoreFailed": "Khôi phục thất bại",
-  "backupRestoreInvalid": "Bản sao lưu không hợp lệ hoặc bị hỏng"
+  "backupRestoreInvalid": "Bản sao lưu không hợp lệ hoặc bị hỏng",
+  "settingsAudio": "Âm thanh",
+  "settingsOutputDevice": "Thiết bị đầu ra",
+  "audioDeviceAuto": "Mặc định hệ thống",
+  "settingsSystemVolume": "Điều khiển âm lượng hệ thống",
+  "settingsSystemVolumeHint": "Dùng pactl (PipeWire/PulseAudio).",
+  "playbackSpeed": "Tốc độ phát"
 }

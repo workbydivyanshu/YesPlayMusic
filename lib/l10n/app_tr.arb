@@ -769,5 +769,11 @@
   "backupRestored": "Yedek geri yüklendi",
   "backupExportFailed": "Yedek dışa aktarma başarısız",
   "backupRestoreFailed": "Geri yükleme başarısız",
-  "backupRestoreInvalid": "Geçersiz veya bozuk yedek"
+  "backupRestoreInvalid": "Geçersiz veya bozuk yedek",
+  "settingsAudio": "Ses",
+  "settingsOutputDevice": "Çıkış aygıtı",
+  "audioDeviceAuto": "Sistem varsayılanı",
+  "settingsSystemVolume": "Sistem sesini kontrol et",
+  "settingsSystemVolumeHint": "pactl (PipeWire/PulseAudio) kullanır.",
+  "playbackSpeed": "Oynatma hızı"
 }

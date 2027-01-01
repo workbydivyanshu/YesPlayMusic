@@ -2540,4 +2540,23 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get backupRestoreInvalid => 'Geçersiz veya bozuk yedek';
+
+  @override
+  String get settingsAudio => 'Ses';
+
+  @override
+  String get settingsOutputDevice => 'Çıkış aygıtı';
+
+  @override
+  String get audioDeviceAuto => 'Sistem varsayılanı';
+
+  @override
+  String get settingsSystemVolume => 'Sistem sesini kontrol et';
+
+  @override
+  String get settingsSystemVolumeHint =>
+      'pactl (PipeWire/PulseAudio) kullanır.';
+
+  @override
+  String get playbackSpeed => 'Oynatma hızı';
 }

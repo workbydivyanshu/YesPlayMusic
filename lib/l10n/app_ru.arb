@@ -756,5 +756,11 @@
   "backupRestored": "Резервная копия восстановлена",
   "backupExportFailed": "Ошибка экспорта резервной копии",
   "backupRestoreFailed": "Ошибка восстановления",
-  "backupRestoreInvalid": "Недопустимая или повреждённая резервная копия"
+  "backupRestoreInvalid": "Недопустимая или повреждённая резервная копия",
+  "settingsAudio": "Аудио",
+  "settingsOutputDevice": "Устройство вывода",
+  "audioDeviceAuto": "По умолчанию в системе",
+  "settingsSystemVolume": "Управлять системной громкостью",
+  "settingsSystemVolumeHint": "Использует pactl (PipeWire/PulseAudio).",
+  "playbackSpeed": "Скорость воспроизведения"
 }

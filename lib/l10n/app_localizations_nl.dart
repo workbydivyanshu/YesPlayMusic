@@ -2555,4 +2555,23 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get backupRestoreInvalid => 'Ongeldige of beschadigde back-up';
+
+  @override
+  String get settingsAudio => 'Audio';
+
+  @override
+  String get settingsOutputDevice => 'Uitvoerapparaat';
+
+  @override
+  String get audioDeviceAuto => 'Systeemstandaard';
+
+  @override
+  String get settingsSystemVolume => 'Systeemvolume bedienen';
+
+  @override
+  String get settingsSystemVolumeHint =>
+      'Gebruikt pactl (PipeWire/PulseAudio).';
+
+  @override
+  String get playbackSpeed => 'Afspeelsnelheid';
 }

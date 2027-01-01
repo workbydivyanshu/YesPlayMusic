@@ -610,6 +610,7 @@ MenuSpec npMoreMenu(BuildContext context, {VoidCallback? onLyricsControl}) {
       MenuItem('', context.l10n.lyricsControlTitle, onTap: onLyricsControl),
     );
   }
+  tail.add(speedMenuItem(context));
   tail.add(sleepMenuItem(context));
   groups.add(tail);
   return MenuSpec(
@@ -621,6 +622,30 @@ MenuSpec npMoreMenu(BuildContext context, {VoidCallback? onLyricsControl}) {
         ? null
         : (spec.moreAt ?? songGroups).clamp(0, songGroups),
     groups: groups,
+  );
+}
+
+/// Playback speed submenu (0.5× … 2×), persisted in prefs.
+MenuItem speedMenuItem(BuildContext context) {
+  final app = context.appRead;
+  final l = context.l10n;
+  String label(double r) =>
+      '${r == r.roundToDouble() ? r.toInt() : r}×';
+  return MenuItem(
+    '',
+    l.playbackSpeed,
+    checked: app.playbackRate != 1.0,
+    subGroups: [
+      [
+        for (final r in AppState.playbackRates)
+          MenuItem(
+            '',
+            label(r),
+            checked: app.playbackRate == r,
+            onTap: () => app.setPlaybackRate(r),
+          ),
+      ],
+    ],
   );
 }
 

@@ -2495,4 +2495,22 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get backupRestoreInvalid => '백업이 잘못되었거나 손상되었습니다';
+
+  @override
+  String get settingsAudio => '오디오';
+
+  @override
+  String get settingsOutputDevice => '출력 장치';
+
+  @override
+  String get audioDeviceAuto => '시스템 기본값';
+
+  @override
+  String get settingsSystemVolume => '시스템 볼륨 제어';
+
+  @override
+  String get settingsSystemVolumeHint => 'pactl(PipeWire/PulseAudio)을 사용합니다.';
+
+  @override
+  String get playbackSpeed => '재생 속도';
 }

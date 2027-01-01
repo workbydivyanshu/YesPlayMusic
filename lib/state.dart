@@ -52,6 +52,7 @@ import 'plugin/plugin_source.dart';
 import 'plugin/ui_controller.dart';
 import 'shortcut_config.dart';
 import 'system.dart';
+import 'system_volume.dart';
 import 'theme.dart';
 import 'ui.dart' show showToast;
 import 'ui/scroll_restoration.dart';
@@ -140,6 +141,7 @@ class AppState extends ChangeNotifier {
     playEvents.addAll(_loadPlaylog());
     localPlaylists.addAll(_loadLocalPlaylists());
     _syncLocalSavedPlaylists();
+    audioDeviceApplier = _applyAudioDeviceAfterRestore;
     _restorePlayer();
     _loadSearchHistory();
     pos.addListener(_savePlayerSoon);
@@ -2931,6 +2933,104 @@ class AppState extends ChangeNotifier {
   bool muted = _prefs()['muted'] == true;
   Timer? _volumeSave;
 
+  // ───── Output device / speed / system volume (S8) ─────
+  static const playbackRates = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+
+  static double _playbackRateOf(Object? raw) {
+    final v = raw is num ? raw.toDouble() : 1.0;
+    return v.isFinite ? v.clamp(0.5, 2.0).toDouble() : 1.0;
+  }
+
+  double playbackRate = _playbackRateOf(_prefs()['playbackRate']);
+  String audioDevice = _prefs()['audioDevice'] is String
+      ? _prefs()['audioDevice'] as String
+      : '';
+  bool systemVolume = _prefs()['systemVolume'] == true;
+  bool systemVolumeAvailable = false;
+  @visibleForTesting
+  SystemVolume systemVolumeController = SystemVolume();
+  List<({String id, String name})> audioDevices = const [];
+
+  void setPlaybackRate(double rate) {
+    final next = _playbackRateOf(rate);
+    if (next == playbackRate) return;
+    playbackRate = next;
+    _savePrefs({'playbackRate': next});
+    _engine?.setRate(next);
+    notifyListeners();
+  }
+
+  void setAudioDevice(String id) {
+    final next = audioDevices.any((d) => d.id == id) ? id : '';
+    if (audioDevice == next) return;
+    audioDevice = next;
+    _savePrefs({'audioDevice': next});
+    _engine?.setAudioDevice(next);
+    notifyListeners();
+  }
+
+  Future<void> refreshAudioDevices() async {
+    if (_engine == null && !AudioEngine.initialized) {
+      audioDevices = const [];
+      notifyListeners();
+      return;
+    }
+    final engine = _eng;
+    List<({String id, String name})> list;
+    try {
+      list = await engine.audioDevices();
+    } catch (_) {
+      list = const [];
+    }
+    audioDevices = list;
+    if (audioDevice.isNotEmpty && list.isNotEmpty &&
+        !list.any((d) => d.id == audioDevice)) {
+      // Saved device disappeared: fall back to auto, clear pref, no error.
+      audioDevice = '';
+      _savePrefs({'audioDevice': ''});
+      await engine.setAudioDevice('');
+      if (playing) pause();
+    } else if (audioDevice.isNotEmpty &&
+        list.any((d) => d.id == audioDevice)) {
+      await engine.setAudioDevice(audioDevice);
+    }
+    notifyListeners();
+  }
+
+  Future<void> _onAudioDevicesChanged() => refreshAudioDevices();
+
+  Future<void> _applyAudioDeviceAfterRestore() async {
+    if (audioDevice.isNotEmpty) {
+      final engine = _engine;
+      if (engine != null) await engine.setAudioDevice(audioDevice);
+    }
+    await refreshAudioDevices();
+  }
+
+  Future<void> probeSystemVolume() async {
+    final ok = await systemVolumeController.probe();
+    systemVolumeAvailable = ok;
+    notifyListeners();
+  }
+
+  void setSystemVolume(bool on) {
+    if (systemVolume == on) return;
+    systemVolume = on;
+    _savePrefs({'systemVolume': on});
+    notifyListeners();
+  }
+
+  void _syncSystemVolumeToSink() {
+    if (!systemVolume || !systemVolumeAvailable) return;
+    final pct = (volume * 100).round().clamp(0, 100);
+    unawaited(systemVolumeController.setVolumePercent(pct));
+  }
+
+  void _syncSystemMuteToSink() {
+    if (!systemVolume || !systemVolumeAvailable) return;
+    unawaited(systemVolumeController.setMute(muted));
+  }
+
   /// 拖音量条时一直在变，停下来半秒后再写盘。
   void _saveVolumeSoon() {
     _volumeSave?.cancel();
@@ -3038,8 +3138,16 @@ class AppState extends ChangeNotifier {
       prefsMap['lang'] is String ? prefsMap['lang'] as String : 'system',
     ).code;
     eq = EqSettings.fromJson(prefsMap['eq']);
+    playbackRate = _playbackRateOf(prefsMap['playbackRate']);
+    audioDevice = prefsMap['audioDevice'] is String
+        ? prefsMap['audioDevice'] as String
+        : '';
+    systemVolume = prefsMap['systemVolume'] == true;
     final engine = _engine;
-    if (engine != null) await engine.setEq(eq);
+    if (engine != null) {
+      await engine.setEq(eq);
+      await engine.setRate(playbackRate);
+    }
     shortcuts = ShortcutConfig.fromJson(prefsMap['shortcuts']);
     mcpConfig = McpConfig.fromJson(prefsMap['mcp']);
     try {
@@ -3659,6 +3767,11 @@ class AppState extends ChangeNotifier {
     };
     e.setVolume(effectiveVolume);
     e.setEq(eq);
+    e.setRate(playbackRate);
+    if (audioDevice.isNotEmpty) e.setAudioDevice(audioDevice);
+    e.onAudioDevicesChanged = () {
+      unawaited(_onAudioDevicesChanged());
+    };
     return e;
   }
 
@@ -5757,6 +5870,7 @@ class AppState extends ChangeNotifier {
     volume = v.clamp(0.0, 1.0);
     muted = volume == 0;
     _engine?.setVolume(effectiveVolume);
+    _syncSystemVolumeToSink();
     _saveVolumeSoon();
     notifyListeners();
   }
@@ -5773,6 +5887,7 @@ class AppState extends ChangeNotifier {
   void toggleMute() {
     muted = !muted;
     _engine?.setVolume(effectiveVolume);
+    _syncSystemMuteToSink();
     _saveVolumeSoon();
     notifyListeners();
   }

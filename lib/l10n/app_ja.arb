@@ -756,5 +756,11 @@
   "backupRestored": "バックアップを復元しました",
   "backupExportFailed": "バックアップの書き出しに失敗しました",
   "backupRestoreFailed": "復元に失敗しました",
-  "backupRestoreInvalid": "バックアップが無効か破損しています"
+  "backupRestoreInvalid": "バックアップが無効か破損しています",
+  "settingsAudio": "オーディオ",
+  "settingsOutputDevice": "出力デバイス",
+  "audioDeviceAuto": "システムの既定",
+  "settingsSystemVolume": "システム音量を操作",
+  "settingsSystemVolumeHint": "pactl（PipeWire/PulseAudio）を使用します。",
+  "playbackSpeed": "再生速度"
 }

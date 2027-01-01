@@ -4,6 +4,7 @@
 // 对引擎来说没有区别。
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:math' as math;
@@ -29,9 +30,13 @@ abstract interface class PlaybackEngine {
   abstract void Function(int interruptedAtMs)? onInterrupted;
   abstract void Function(String)? onError;
   abstract void Function(String key)? onAdvanced;
+  abstract void Function()? onAudioDevicesChanged;
   String? get queuedKey;
   Duration get duration;
   Future<Duration> readDuration();
+  Future<void> setRate(double rate);
+  Future<List<({String id, String name})>> audioDevices();
+  Future<void> setAudioDevice(String deviceId);
   Future<void> open(
     AudioStream s, {
     required String key,
@@ -178,6 +183,9 @@ class AudioEngine implements PlaybackEngine {
       n.setProperty('prefetch-playlist', 'yes');
       // Lyrics are loaded by the app; stop mpv auto-loading sidecar .lrc files as subtitles.
       n.setProperty('sub-auto', 'no');
+      n.observeProperty('audio-device-list', (_) async {
+        onAudioDevicesChanged?.call();
+      }).then((_) {}, onError: (_) {});
       n.onLoadHooks.add(_onLoad);
       // Before anything plays: mpv starts its audio unit on the first play
       LiveSpectrum.instance.install();
@@ -186,8 +194,10 @@ class AudioEngine implements PlaybackEngine {
   }
 
   /// 进程里调用一次，加载 libmpv。
+  static bool initialized = false;
   static void init() {
     mk.MediaKit.ensureInitialized();
+    initialized = true;
     if (kDebugMode) _detachStalePlayers();
   }
 
@@ -253,6 +263,9 @@ class AudioEngine implements PlaybackEngine {
   /// mpv 自己切到 [queueNext] 排的那首；参数是它的 key。
   @override
   void Function(String key)? onAdvanced;
+
+  @override
+  void Function()? onAudioDevicesChanged;
 
   /// 正在播放和排队歌曲的 key（open / queueNext 传进来的）。
   String? _currentKey, _queuedKey;
@@ -422,16 +435,20 @@ class AudioEngine implements PlaybackEngine {
     if (n is! mk.NativePlayer) return;
     final eq = eqFilter(_eq);
     final viz = LiveSpectrum.instance.linuxFilter;
+    final stages = [
+      if (_rate != 1.0) 'scaletempo',
+      if (eq.isNotEmpty) eq,
+    ];
     if (viz == null) {
-      await n.setProperty('af', eq);
+      await n.setProperty('af', stages.join(','));
       return;
     }
-    await n.setProperty('af', [if (eq.isNotEmpty) eq, viz].join(','));
+    await n.setProperty('af', [...stages, viz].join(','));
     if ((await n.getProperty('af')).contains(vizLabel)) {
       LiveSpectrum.instance.attachFilter(n.getProperty);
     } else {
       LiveSpectrum.instance.attachFilter(null);
-      await n.setProperty('af', eq);
+      await n.setProperty('af', stages.join(','));
     }
   }
 
@@ -439,6 +456,41 @@ class AudioEngine implements PlaybackEngine {
   double _preampDb = 0;
   double _fade = 1;
   double _volume = 1;
+  double _rate = 1;
+  String _audioDevice = '';
+
+  @override
+  Future<void> setRate(double rate) async {
+    _rate = rate.isFinite ? rate.clamp(0.5, 2.0).toDouble() : 1.0;
+    final n = _p.platform;
+    if (n is mk.NativePlayer) {
+      try {
+        await n.setProperty('speed', _rate.toString());
+      } catch (_) {}
+    }
+    await _setAf();
+  }
+
+  @override
+  Future<List<({String id, String name})>> audioDevices() async {
+    final n = _p.platform;
+    if (n is! mk.NativePlayer) return const [];
+    try {
+      return parseAudioDevices(await n.getProperty('audio-device-list'));
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<void> setAudioDevice(String deviceId) async {
+    _audioDevice = deviceId;
+    final n = _p.platform;
+    if (n is! mk.NativePlayer) return;
+    try {
+      await n.setProperty('audio-device', _audioDevice);
+    } catch (_) {}
+  }
 
   @visibleForTesting
   Future<String> mpvProperty(String name) async {
@@ -519,6 +571,28 @@ class AudioEngine implements PlaybackEngine {
     }
     LiveSpectrum.instance.playing = false;
     await _p.dispose();
+  }
+}
+
+/// Parses mpv's `audio-device-list` JSON (`[{name, description}]`).
+List<({String id, String name})> parseAudioDevices(String raw) {
+  try {
+    final j = jsonDecode(raw);
+    if (j is! List) return const [];
+    final out = <({String id, String name})>[];
+    for (final x in j) {
+      if (x is! Map) continue;
+      final name = x['name'];
+      if (name is! String || name.isEmpty) continue;
+      final desc = x['description'];
+      out.add((
+        id: name,
+        name: desc is String && desc.isNotEmpty ? desc : name,
+      ));
+    }
+    return out;
+  } catch (_) {
+    return const [];
   }
 }
 

@@ -2547,4 +2547,23 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get backupRestoreInvalid =>
       'Недопустимая или повреждённая резервная копия';
+
+  @override
+  String get settingsAudio => 'Аудио';
+
+  @override
+  String get settingsOutputDevice => 'Устройство вывода';
+
+  @override
+  String get audioDeviceAuto => 'По умолчанию в системе';
+
+  @override
+  String get settingsSystemVolume => 'Управлять системной громкостью';
+
+  @override
+  String get settingsSystemVolumeHint =>
+      'Использует pactl (PipeWire/PulseAudio).';
+
+  @override
+  String get playbackSpeed => 'Скорость воспроизведения';
 }

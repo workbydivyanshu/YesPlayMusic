@@ -2481,6 +2481,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupRestoreInvalid => '备份无效或已损坏';
+
+  @override
+  String get settingsAudio => '音频';
+
+  @override
+  String get settingsOutputDevice => '输出设备';
+
+  @override
+  String get audioDeviceAuto => '系统默认';
+
+  @override
+  String get settingsSystemVolume => '控制系统音量';
+
+  @override
+  String get settingsSystemVolumeHint => '通过 pactl 控制（PipeWire/PulseAudio）。';
+
+  @override
+  String get playbackSpeed => '播放速度';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4959,4 +4977,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get backupRestoreInvalid => '備份無效或已損壞';
+
+  @override
+  String get settingsAudio => '音訊';
+
+  @override
+  String get settingsOutputDevice => '輸出裝置';
+
+  @override
+  String get audioDeviceAuto => '系統預設';
+
+  @override
+  String get settingsSystemVolume => '控制系統音量';
+
+  @override
+  String get settingsSystemVolumeHint => '透過 pactl 控制（PipeWire/PulseAudio）。';
+
+  @override
+  String get playbackSpeed => '播放速度';
 }

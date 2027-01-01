@@ -756,5 +756,11 @@
   "backupRestored": "Backup wiederhergestellt",
   "backupExportFailed": "Backup-Export fehlgeschlagen",
   "backupRestoreFailed": "Wiederherstellung fehlgeschlagen",
-  "backupRestoreInvalid": "Ungültige oder beschädigte Sicherung"
+  "backupRestoreInvalid": "Ungültige oder beschädigte Sicherung",
+  "settingsAudio": "Audio",
+  "settingsOutputDevice": "Ausgabegerät",
+  "audioDeviceAuto": "Systemstandard",
+  "settingsSystemVolume": "Systemlautstärke steuern",
+  "settingsSystemVolumeHint": "Verwendet pactl (PipeWire/PulseAudio).",
+  "playbackSpeed": "Wiedergabegeschwindigkeit"
 }

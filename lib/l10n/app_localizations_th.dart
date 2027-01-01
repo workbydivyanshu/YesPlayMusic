@@ -2520,4 +2520,22 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get backupRestoreInvalid => 'ข้อมูลสำรองไม่ถูกต้องหรือเสียหาย';
+
+  @override
+  String get settingsAudio => 'เสียง';
+
+  @override
+  String get settingsOutputDevice => 'อุปกรณ์เอาต์พุต';
+
+  @override
+  String get audioDeviceAuto => 'ค่าเริ่มต้นของระบบ';
+
+  @override
+  String get settingsSystemVolume => 'ควบคุมระดับเสียงระบบ';
+
+  @override
+  String get settingsSystemVolumeHint => 'ใช้ pactl (PipeWire/PulseAudio)';
+
+  @override
+  String get playbackSpeed => 'ความเร็วในการเล่น';
 }

@@ -834,5 +834,11 @@
   "backupRestored": "Backup restored",
   "backupExportFailed": "Backup export failed",
   "backupRestoreFailed": "Restore failed",
-  "backupRestoreInvalid": "Invalid or corrupted backup"
+  "backupRestoreInvalid": "Invalid or corrupted backup",
+  "settingsAudio": "Audio",
+  "settingsOutputDevice": "Output device",
+  "audioDeviceAuto": "System default",
+  "settingsSystemVolume": "Control system volume",
+  "settingsSystemVolumeHint": "Uses pactl (PipeWire/PulseAudio).",
+  "playbackSpeed": "Playback speed"
 }

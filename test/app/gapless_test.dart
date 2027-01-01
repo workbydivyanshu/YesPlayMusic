@@ -55,6 +55,8 @@ class _Engine implements PlaybackEngine {
   String? current;
   @override
   String? queuedKey;
+  @override
+  void Function()? onAudioDevicesChanged;
   String queuedRg = '';
   double fade = 1;
   EqSettings eq = const EqSettings();
@@ -149,6 +151,13 @@ class _Engine implements PlaybackEngine {
 
   @override
   Future<void> dispose() async {}
+  @override
+  Future<void> setRate(double rate) async {}
+  @override
+  Future<List<({String id, String name})>> audioDevices() async =>
+      const <({String id, String name})>[];
+  @override
+  Future<void> setAudioDevice(String deviceId) async {}
 }
 
 Track _t(String id, {int duration = 180000}) => Track.of(

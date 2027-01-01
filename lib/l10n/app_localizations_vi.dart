@@ -2536,4 +2536,22 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get backupRestoreInvalid => 'Bản sao lưu không hợp lệ hoặc bị hỏng';
+
+  @override
+  String get settingsAudio => 'Âm thanh';
+
+  @override
+  String get settingsOutputDevice => 'Thiết bị đầu ra';
+
+  @override
+  String get audioDeviceAuto => 'Mặc định hệ thống';
+
+  @override
+  String get settingsSystemVolume => 'Điều khiển âm lượng hệ thống';
+
+  @override
+  String get settingsSystemVolumeHint => 'Dùng pactl (PipeWire/PulseAudio).';
+
+  @override
+  String get playbackSpeed => 'Tốc độ phát';
 }

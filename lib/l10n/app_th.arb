@@ -769,5 +769,11 @@
   "backupRestored": "กู้คืนข้อมูลสำรองแล้ว",
   "backupExportFailed": "ส่งออกข้อมูลสำรองไม่สำเร็จ",
   "backupRestoreFailed": "กู้คืนไม่สำเร็จ",
-  "backupRestoreInvalid": "ข้อมูลสำรองไม่ถูกต้องหรือเสียหาย"
+  "backupRestoreInvalid": "ข้อมูลสำรองไม่ถูกต้องหรือเสียหาย",
+  "settingsAudio": "เสียง",
+  "settingsOutputDevice": "อุปกรณ์เอาต์พุต",
+  "audioDeviceAuto": "ค่าเริ่มต้นของระบบ",
+  "settingsSystemVolume": "ควบคุมระดับเสียงระบบ",
+  "settingsSystemVolumeHint": "ใช้ pactl (PipeWire/PulseAudio)",
+  "playbackSpeed": "ความเร็วในการเล่น"
 }

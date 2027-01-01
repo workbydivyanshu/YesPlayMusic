@@ -2554,4 +2554,22 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get backupRestoreInvalid =>
       'Copia di sicurezza non valida o danneggiata';
+
+  @override
+  String get settingsAudio => 'Audio';
+
+  @override
+  String get settingsOutputDevice => 'Dispositivo di output';
+
+  @override
+  String get audioDeviceAuto => 'Predefinito di sistema';
+
+  @override
+  String get settingsSystemVolume => 'Controlla volume di sistema';
+
+  @override
+  String get settingsSystemVolumeHint => 'Usa pactl (PipeWire/PulseAudio).';
+
+  @override
+  String get playbackSpeed => 'Velocità di riproduzione';
 }

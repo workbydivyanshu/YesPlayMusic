@@ -2494,4 +2494,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get backupRestoreInvalid => 'バックアップが無効か破損しています';
+
+  @override
+  String get settingsAudio => 'オーディオ';
+
+  @override
+  String get settingsOutputDevice => '出力デバイス';
+
+  @override
+  String get audioDeviceAuto => 'システムの既定';
+
+  @override
+  String get settingsSystemVolume => 'システム音量を操作';
+
+  @override
+  String get settingsSystemVolumeHint => 'pactl（PipeWire/PulseAudio）を使用します。';
+
+  @override
+  String get playbackSpeed => '再生速度';
 }
