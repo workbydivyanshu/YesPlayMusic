@@ -1401,9 +1401,9 @@ Future<({List<LyricLine> lines, bool wordSynced})?> fetchSimpMusic({
 }
 
 // -- Opt-in providers (default OFF): Genius, BiniLyrics -----------------------
-// Megalobiz was live-probed during S9: www.megalobiz.com/search returns HTTP
-// 410 "Gone" and points at api.megalobiz.com (a host outside the pinned
-// privacy allowlist), so the Megalobiz provider is intentionally NOT shipped.
+// Megalobiz was live-probed during S9: its old search endpoint returned HTTP
+// 410 "Gone" and pointed at a host outside the pinned privacy allowlist, so
+// the Megalobiz provider is intentionally NOT shipped.
 
 const geniusProviderId = 'genius';
 const biniLyricsProviderId = 'bini_lyrics';
@@ -1416,7 +1416,11 @@ const _browserHeaders = {
 };
 
 class GeniusHit {
-  const GeniusHit({required this.title, required this.artist, required this.url});
+  const GeniusHit({
+    required this.title,
+    required this.artist,
+    required this.url,
+  });
   final String title, artist, url;
 }
 
@@ -1567,11 +1571,7 @@ Future<LyricsResult?> fetchGenius({
     if (html == null || html.isEmpty) return null;
     final text = parseGeniusLyricsHtml(html);
     if (text.isEmpty) return null;
-    return LyricsResult(
-      isSynced: false,
-      plainLyrics: text,
-      source: 'Genius',
-    );
+    return LyricsResult(isSynced: false, plainLyrics: text, source: 'Genius');
   } catch (_) {
     return null;
   }
@@ -1627,9 +1627,7 @@ Future<LyricsResult?> fetchBiniLyrics({
       isSynced: true,
       isWordSynced: wordSynced,
       plainLyrics: lines.map((l) => l.text).join('\n'),
-      source: wordSynced
-          ? 'BiniLyrics (Word-Sync)'
-          : 'BiniLyrics (Line-Sync)',
+      source: wordSynced ? 'BiniLyrics (Word-Sync)' : 'BiniLyrics (Line-Sync)',
     );
   } catch (_) {
     return null;

@@ -5,6 +5,44 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [4.0.0] - 2027-01-01
+
+### Features & Enhancements
+
+- **Liked Songs Persistence & Tab**: Likes now persist in `liked.json` (atomic writes, corrupt-file quarantine) and seed from loaded libraries. Added a dedicated Liked tab with filtering, sorting, multi-select, queue support, scroll restoration, and a default-tab setting across all 17 locales.
+- **Sage + Cream Theme**: Added a light, AA-contrast Sage + Cream palette alongside the default dark theme, with persisted selection, settings picker, and broad surface contrast fixes. Default theme tokens remain unchanged.
+- **Listening Stats & History**: Added `playlog.json` with 50% listen-time event semantics, repeat-one refire, seek/duration/interruption guards, a 10,000-event cap, Stats and History pages, top tracks/artists/albums, last-30-days bars, and clear-with-confirm.
+- **Local Playlists & Interchange**: Added the `playlists.json` store with copied covers, pin ordering, per-playlist sort overrides, drag reorder, and M3U/CSV export plus M3U import with a bounded import report.
+- **Queue Enhancements**: Added a session queue lock (blocking queue-replacing edits with localized feedback), drag reorder, queue filter, and save-queue-as-playlist for local and plugin sources.
+- **Backup & Restore**: Added ZIP backup/restore with manifest hashes, schema validation before writes, scrubbed preferences, pre-restore snapshots, live reload of stores/settings, credential retention, and rollback on write failure.
+- **Audio Controls**: Added output-device selection with missing-device fallback and device-loss auto-pause, playback speed (0.5×–2.0×) with `scaletempo` in the mpv filter chain, and Linux system volume via `pactl`.
+- **AutoEQ Profiles**: Added an AutoEQ profile picker backed by the live-probed index and `ParametricEQ.txt` files, log-nearest 10-band PK mapping with collision summing and EQ clamping, profile persistence, and Clear-to-flat.
+- **Lyrics Upgrades**: Added opt-in Genius and BiniLyrics providers (`lyrics-api.binimum.org`; existing default race unchanged), optional per-line MyMemory translation with timestamp preservation and line-sync degradation, a 1200×630 lyrics share card with hashed filename, karaoke text scaling (0.8–1.6), and auto-hiding lyrics controls.
+- **Diagnostics & Exclusions**: Added Settings → About diagnostics ZIP export (`logs.txt`, scrubbed prefs, system info, optional plugin diagnostics snapshot; plugin settings excluded), local folder exclusions and hidden tracks that hide library surfaces without breaking playlist/queue resolution.
+- **Command Palette & Motion**: Added a keyboard-first Ctrl/Cmd+K command palette for navigation, playback, theme switching, filter focus, search handoff, and track matches. Added an app-wide Reduce Motion preference combined with the OS setting.
+- **Linux Single Instance**: Added Linux runner activation-socket single-instance handling with stale-socket recovery and existing-window presentation.
+- **Hardening**: Plugin settings are restricted to owner-only permissions, remote plugin installs require HTTPS (localhost/127.0.0.1 excepted), preference/store writes use serialized atomic replacement, caches are LRU-bounded, and local library surfaces received null-guards and incremental-scan stability fixes.
+- **Localization**: All new UI strings are translated across 17 locales.
+
+### Release & Packaging
+
+- Version 4.0.0, build 40000; final release with 6 binary assets plus `SHA256SUMS` (AppImage, Windows setup, macOS arm64/x64 zip+dmg), draft-first release publishing, and no portable ZIP/tarball/legacy `latest*.yml` artifacts.
+- macOS and Windows downloads are unsigned; see README for Gatekeeper/SmartScreen bypass notes.
+
+### Not Included
+
+- Crossfade / dual-deck playback and DJ automix.
+- Exclusive bit-perfect output, independent pitch shift, and LUFS meter.
+- 15-band EQ extension (the 10-band EQ + AutoEQ profiles ship instead).
+- Ear Calibration wizard, Vocal/Reverb FX, and Studio Clarity DSP.
+- LAN companion HTTPS and skip-silence (no LastWave backend).
+- Tag editing, floating mini-player window, plugin themes, acrylic haze, and UI scale/font pickers.
+- Lyrics contribution upload and YouTube-captions lyrics provider.
+- System volume control on Windows/macOS (Linux ships).
+- Single-instance support on macOS (Linux and Windows ship).
+- Libre.fm scrobbler (Last.fm and ListenBrainz remain).
+- Megalobiz lyrics provider (live probe returned HTTP 410 Gone pointing to a non-allowlisted host; no toggle or host was added).
+
 ## [3.1.5] - 2026-12-21
 
 ### Improvements & Fixes
@@ -148,12 +186,13 @@ Initial release of YesPlayMusic rewritten in Flutter.
 - Local logging: diagnostic logs written to local storage, accessible in Settings → About.
 - Anonymous analytics: opt-out usage statistics in Settings → About.
 
-[Unreleased]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.5...HEAD
-[3.1.5]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.4...v3.1.5
-[3.1.4]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.3...v3.1.4
-[3.1.3]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.1.2...v3.1.3
-[3.0.6]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.5...v3.0.6
-[3.0.5]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.4...v3.0.5
-[3.0.4]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.3...v3.0.4
-[3.0.1]: https://github.com/workbydivyanshu/YesPlayMusic/compare/v3.0.0...v3.0.1
-[3.0.0]: https://github.com/workbydivyanshu/YesPlayMusic/releases/tag/v3.0.0
+[Unreleased]: https://github.com/codebyvianca/YesPlayMusic/compare/v4.0.0...HEAD
+[4.0.0]: https://github.com/codebyvianca/YesPlayMusic/compare/v3.1.5...v4.0.0
+[3.1.5]: https://github.com/codebyvianca/YesPlayMusic/compare/v3.1.4...v3.1.5
+[3.1.4]: https://github.com/codebyvianca/YesPlayMusic/compare/v3.1.3...v3.1.4
+[3.1.3]: https://github.com/codebyvianca/YesPlayMusic/compare/v3.1.2...v3.1.3
+[3.0.6]: https://github.com/codebyvianca/YesPlayMusic/compare/v3.0.5...v3.0.6
+[3.0.5]: https://github.com/codebyvianca/YesPlayMusic/compare/v3.0.4...v3.0.5
+[3.0.4]: https://github.com/codebyvianca/YesPlayMusic/compare/v3.0.3...v3.0.4
+[3.0.1]: https://github.com/codebyvianca/YesPlayMusic/compare/v3.0.0...v3.0.1
+[3.0.0]: https://github.com/codebyvianca/YesPlayMusic/releases/tag/v3.0.0

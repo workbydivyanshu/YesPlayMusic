@@ -2,78 +2,68 @@
 
 ## Publishing a New Version
 
-The helper script `scripts/release/prepare.py` assists with the release preparation:
+The helper script `scripts/release/prepare.py` assists with release preparation:
+
 - `notes`: drafts release notes from git commits since the last tag.
-- `bump <version>`: updates version numbers in `pubspec.yaml` and `lib/version.dart`, and moves `[Unreleased]` changes under the new version in `CHANGELOG.md`.
-- `check`: validates version numbers, changelog entries, and tag alignment prior to tagging.
+- `bump <version>`: updates `pubspec.yaml` (`version: <version>+<major*10000+minor*100+patch>`), `lib/version.dart`, and moves `[Unreleased]` changes under the new version in `CHANGELOG.md`.
+- `check`: validates version numbers, changelog entries, and tag alignment before tagging.
 
 Manual release steps:
 
-1. Update `version` in `pubspec.yaml` and `appVersion` in `lib/version.dart` (`test/version_test.dart` ensures they match).
-2. Move unreleased changes in `CHANGELOG.md` under the new version heading `## [<version>] - YYYY-MM-DD`.
-3. Commit, tag, and push:
+1. Update `version` in `pubspec.yaml` (for 4.0.0: `4.0.0+40000`) and `appVersion` in `lib/version.dart` (`4.0.0`). `test/version_test.dart` ensures they match.
+2. Move unreleased changes in `CHANGELOG.md` under the new version heading `## [<version>] - YYYY-MM-DD` and add a compare link.
+3. Run the release checks and commit:
 
    ```sh
-   git commit -am "chore(release): bump version to 3.0.x"
-   git tag v3.0.x
-   git push origin main v3.0.x
+   flutter analyze --no-fatal-infos
+   flutter test test/version_test.dart test/l10n_test.dart
+   scripts/release/prepare.py check
+   git commit -am "chore(release): bump version to 4.0.0"
+   git tag v4.0.0
+   git push origin main v4.0.0
    ```
 
-4. The GitHub Actions **Release** workflow builds installation packages for all three platforms and drafts a GitHub Release. Inspect the built packages, then click **Publish release** on GitHub. Applications check for updates against `releases/latest/download/appcast-*.xml`.
+4. The GitHub Actions **Release** workflow is triggered by `v*` tags (or `workflow_dispatch` with a `tag` input). It builds:
+   - `YesPlayMusic-<version>-x86_64.AppImage`
+   - `YesPlayMusic-<version>-windows-x64-setup.exe`
+   - `YesPlayMusic-<version>-macos.zip` and `YesPlayMusic-<version>-macos.dmg` (Apple Silicon)
+   - `YesPlayMusic-<version>-macos-x64.zip` and `YesPlayMusic-<version>-macos-x64.dmg` (Intel)
+5. The release job requires macOS, Windows, and Linux builds to succeed. Before creating the release it asserts `dist/` contains exactly those six files, generates `SHA256SUMS` in the order AppImage, setup.exe, macos.zip, macos.dmg, macos-x64.zip, macos-x64.dmg, and re-checks the directory contains exactly the six files plus `SHA256SUMS`.
+6. The workflow creates a **draft** GitHub Release. No portable ZIP, Linux tarball, or legacy `latest*.yml` files are produced. Download and verify the assets, then publish the draft from the GitHub UI or with:
 
-   > **Legacy Notice**: The files `latest.yml`, `latest-mac.yml`, and `latest-linux.yml` are generated for legacy 0.4.x (Electron) clients to prompt users to download the Flutter rewrite. Do not delete them.
+   ```sh
+   gh release view v4.0.0 --json isDraft,assets
+   # download the seven assets into an empty directory, then:
+   sha256sum -c SHA256SUMS
+   gh release edit v4.0.0 --draft=false --latest
+   ```
 
----
+   Do not publish a partial draft. If a platform build fails, fix the workflow/code and rerun the workflow for the tag.
 
-## Configuring Secrets and Variables
+### Unsigned Builds
 
-Configure these in the repository under **Settings → Secrets and variables → Actions**. If omitted, builds will still generate unsigned platform binaries without automatic update capabilities.
+The 4.0.0 release is not code-signed or notarized:
 
-### macOS Code Signing and Notarization
+- **macOS**: right-click the app and choose **Open**, or remove the quarantine attribute with `xattr -dr com.apple.quarantine /Applications/YesPlayMusic.app`.
+- **Windows**: if SmartScreen warns, click **More info → Run anyway**.
+
+Update checks use the GitHub Releases API from **Settings → About** on all platforms. Native Sparkle/WinSparkle keys are not configured for the final release.
+
+## Optional macOS Signing and Notarization
+
+These repository secrets/variables are optional; leaving them unset produces the unsigned builds described above.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `MACOS_CERTIFICATE_P12` | Secret | Developer ID Application certificate and private key exported as `.p12`, encoded with `base64 -i cert.p12 \| pbcopy` |
+| `MACOS_CERTIFICATE_P12` | Secret | Developer ID Application certificate and private key exported as `.p12`, base64 encoded (`base64 -i cert.p12 \| pbcopy`) |
 | `MACOS_CERTIFICATE_PASSWORD` | Secret | Password protecting the `.p12` export |
 | `MACOS_SIGNING_IDENTITY` | Variable | Full identity string, e.g. `Developer ID Application: Your Name (ABCDE12345)` (inspect via `security find-identity -v -p codesigning`) |
 | `APPLE_API_KEY_P8` | Secret | App Store Connect API Key (`.p8` file) in base64 |
 | `APPLE_API_KEY_ID` | Secret | Key ID of the App Store Connect API key |
 | `APPLE_API_ISSUER_ID` | Secret | Issuer ID from App Store Connect |
 
-#### Obtaining Apple Credentials
-
 1. **Developer ID Certificate**: In Xcode → Settings → Accounts → Manage Certificates, click `+` and select **Developer ID Application** (requires Account Holder or Admin role). Export the certificate with its private key from **Keychain Access** as `.p12`.
-2. **App Store Connect API Key**: Navigate to [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) → Users and Access → Integrations → App Store Connect API. Create a key with **Developer** permissions, download the `.p8` file (one-time download), and note the Key ID and Issuer ID.
-
----
-
-### Autoupdate Signing Keys
-
-Sparkle / WinSparkle update packages use dedicated cryptographic keys separate from Apple developer certificates. **Back up private keys securely; if lost, existing installations cannot receive automatic updates.**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| `SPARKLE_PUBLIC_KEY` | Variable | macOS (Sparkle) EdDSA public key |
-| `SPARKLE_PRIVATE_KEY` | Secret | macOS (Sparkle) EdDSA private key |
-| `WINDOWS_DSA_PUBLIC_KEY` | Variable | Windows (WinSparkle) DSA public key (full PEM string) |
-| `WINDOWS_DSA_PRIVATE_KEY` | Secret | Windows (WinSparkle) DSA private key (full PEM string) |
-
-#### Generating Autoupdate Keys
-
-```sh
-# macOS Sparkle: Build once to allow CocoaPods to install Sparkle
-flutter build macos
-macos/Pods/Sparkle/bin/generate_keys                          # Prints public key → SPARKLE_PUBLIC_KEY
-macos/Pods/Sparkle/bin/generate_keys -x sparkle_private.key # File content → SPARKLE_PRIVATE_KEY
-
-# Windows WinSparkle DSA keys:
-openssl dsaparam -genkey 2048 -out dsa_priv.pem              # File content → WINDOWS_DSA_PRIVATE_KEY
-openssl dsa -in dsa_priv.pem -pubout -out dsa_pub.pem        # File content → WINDOWS_DSA_PUBLIC_KEY
-```
-
-When configured, release builds include `--dart-define=YPM_SPARKLE=true`. macOS and Windows clients check for updates daily via Sparkle / WinSparkle. Linux and custom local builds check for new releases in **Settings → About**.
-
----
+2. **App Store Connect API Key**: Navigate to [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) → Users and Access → Integrations → App Store Connect API. Create a key with **Developer** permissions, download the `.p8` file, and note the Key ID and Issuer ID.
 
 ## Local Release Builds
 

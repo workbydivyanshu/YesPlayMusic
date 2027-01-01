@@ -7,9 +7,9 @@
 macOS · Windows · Linux
 
 [![Website](https://img.shields.io/badge/Website-yesplaymusic--website.vercel.app-555555?style=flat-square&logo=vercel)](https://yesplaymusic-website.vercel.app)
-[![Release](https://img.shields.io/github/v/release/workbydivyanshu/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/workbydivyanshu/YesPlayMusic/releases/latest)
-[![Enhanced Edition](https://img.shields.io/badge/Edition-Enhanced%20v3.1.5-8A2BE2?style=flat-square)](https://github.com/workbydivyanshu/YesPlayMusic/releases/latest)
-[![CI](https://img.shields.io/github/actions/workflow/status/workbydivyanshu/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/workbydivyanshu/YesPlayMusic/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/codebyvianca/YesPlayMusic?style=flat-square&color=D6B0FA)](https://github.com/codebyvianca/YesPlayMusic/releases/latest)
+[![Enhanced Edition](https://img.shields.io/badge/Edition-Enhanced%20v4.0.0-8A2BE2?style=flat-square)](https://github.com/codebyvianca/YesPlayMusic/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/codebyvianca/YesPlayMusic/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/codebyvianca/YesPlayMusic/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0-8FE3C0?style=flat-square)](./LICENSE)
 
 English · [简体中文](README.zh.md)
@@ -22,21 +22,23 @@ English · [简体中文](README.zh.md)
 
 YesPlayMusic 3.0 is a desktop music player rewritten from scratch in Flutter.
 
+Version 4.0.0 is the final release of YesPlayMusic. No further updates are planned.
+
 It **ships with no online music service**: it plays local music out of the box, and online catalogs, playlists, lyrics, comments and so on all come from third-party plugins. Plugins run in a sandbox built into the app, and each plugin's manifest must declare which websites it can access and whether it can launch programs on your computer.
 
 ## Download
 
-Download the package for your system from [Releases](https://github.com/workbydivyanshu/YesPlayMusic/releases/latest):
+Download the package for your system from [Releases](https://github.com/codebyvianca/YesPlayMusic/releases/latest):
 
 | System | File | Notes |
 | --- | --- | --- |
-| macOS 12+ | `YesPlayMusic-<version>-macos.dmg` | Apple Silicon (M-series chips) only |
-| macOS 12+ (Intel) | `YesPlayMusic-<version>-macos-x64.dmg` / `-macos-x64.zip` | Intel (x64) Macs; run the x64 build (Apple Silicon runs the arm64 build above) |
-| Windows 10/11 x64 | `-windows-x64-setup.exe` or `-portable.zip` | The installer is not code-signed; if SmartScreen warns, click "More info → Run anyway" |
-| Linux x64 | `YesPlayMusic-<version>-x86_64.AppImage` | Portable standalone binary, no installation required |
-| Linux x64 | `-linux-x64.tar.gz` | Tarball bundle; requires libmpv: `sudo apt install libmpv2` (`libmpv1` on older distributions). Plugin `host.webSignIn` also needs `libwebkit2gtk-4.1-0`; the app runs without it. |
+| macOS 12+ | `YesPlayMusic-<version>-macos.zip` / `YesPlayMusic-<version>-macos.dmg` | Apple Silicon (M-series chips). The build is unsigned: right-click the app → **Open**, or run `xattr -dr com.apple.quarantine /Applications/YesPlayMusic.app`. |
+| macOS 12+ (Intel) | `YesPlayMusic-<version>-macos-x64.zip` / `YesPlayMusic-<version>-macos-x64.dmg` | Intel (x64) Macs. Unsigned; use the same Gatekeeper bypass as above. |
+| Windows 10/11 x64 | `YesPlayMusic-<version>-windows-x64-setup.exe` | The installer is not code-signed; if SmartScreen warns, click **More info → Run anyway**. |
+| Linux x64 | `YesPlayMusic-<version>-x86_64.AppImage` | Portable standalone binary, no installation required. |
+| Checksums | `SHA256SUMS` | SHA-256 checksums for all six downloads; verify with `sha256sum -c SHA256SUMS`. |
 
-The macOS and Windows builds check for updates automatically; on Linux, new versions are shown in Settings → About.
+The app checks GitHub Releases for updates from Settings → About.
 
 ## ✨ Enhanced Edition Additions
 
@@ -138,7 +140,7 @@ Clients that only support stdio can use the `bin/ypm_mcp_bridge.dart` bridge in 
 Requires Flutter 3.50 or later (Dart 3.14, which uses Build Hooks to compile the bundled QuickJS).
 
 ```sh
-git clone https://github.com/workbydivyanshu/YesPlayMusic.git
+git clone https://github.com/codebyvianca/YesPlayMusic.git
 cd YesPlayMusic
 flutter pub get
 flutter run -d macos      # or windows / linux

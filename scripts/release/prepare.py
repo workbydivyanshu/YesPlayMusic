@@ -147,8 +147,16 @@ def bump(a: argparse.Namespace) -> int:
         print("CHANGELOG.md 的 [Unreleased] 是空的，先写更新内容（可以用 notes 起草）")
         return 1
 
+    major, minor, patch = (int(part) for part in new.split("."))
+    build_number = major * 10000 + minor * 100 + patch
     PUBSPEC.write_text(
-        re.sub(r"^version:\s*[0-9.]+(\+\d+)?", lambda m: f"version: {new}+1", PUBSPEC.read_text(), count=1, flags=re.M)
+        re.sub(
+            r"^version:\s*[0-9.]+(\+\d+)?",
+            lambda m: f"version: {new}+{build_number}",
+            PUBSPEC.read_text(),
+            count=1,
+            flags=re.M,
+        )
     )
     VERSION_DART.write_text(
         re.sub(r"(appVersion\s*=\s*')[^']*(')", rf"\g<1>{new}\g<2>", VERSION_DART.read_text(), count=1)
