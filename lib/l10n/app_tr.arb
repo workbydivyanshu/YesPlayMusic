@@ -399,6 +399,8 @@
   "libraryAddSource": "Müzik Kaynağı Ekle",
   "libraryNoAlbums": "Henüz albüm yok",
   "libraryNoSongs": "Henüz şarkı yok",
+  "libraryFilterPlaceholder": "Şarkıları filtrele",
+  "libraryNoMatch": "\"{query}\" için sonuç yok",
   "libraryNoPlaylists": "Henüz çalma listesi yok",
   "libraryNoArtists": "Henüz sanatçı yok",
   "libraryEarlier": "Daha Eski",

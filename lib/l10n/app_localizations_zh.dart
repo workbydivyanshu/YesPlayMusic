@@ -1244,6 +1244,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryNoSongs => '还没有歌曲';
 
   @override
+  String get libraryFilterPlaceholder => '筛选歌曲';
+
+  @override
+  String libraryNoMatch(String query) {
+    return '没有找到「$query」';
+  }
+
+  @override
   String get libraryNoPlaylists => '还没有歌单';
 
   @override
@@ -3512,6 +3520,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get libraryNoSongs => '還沒有歌曲';
+
+  @override
+  String get libraryFilterPlaceholder => '篩選歌曲';
+
+  @override
+  String libraryNoMatch(String query) {
+    return '找不到「$query」';
+  }
 
   @override
   String get libraryNoPlaylists => '還沒有歌單';

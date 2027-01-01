@@ -399,6 +399,8 @@
   "libraryAddSource": "Dodaj źródło muzyki",
   "libraryNoAlbums": "Brak albumów",
   "libraryNoSongs": "Brak utworów",
+  "libraryFilterPlaceholder": "Filtruj utwory",
+  "libraryNoMatch": "Brak wyników dla „{query}”",
   "libraryNoPlaylists": "Brak playlist",
   "libraryNoArtists": "Brak wykonawców",
   "libraryEarlier": "Wcześniej",

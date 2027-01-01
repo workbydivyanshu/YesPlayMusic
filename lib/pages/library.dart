@@ -26,20 +26,65 @@ import 'links.dart';
 /// Height of the library header (tab row); page content starts below it.
 const _headerH = 122.0;
 
-class LibraryPage extends StatelessWidget {
+class LibraryPage extends StatefulWidget {
   const LibraryPage({super.key, required this.tab});
   final String tab;
+
+  @override
+  State<LibraryPage> createState() => _LibraryPageState();
+}
+
+class _LibraryPageState extends State<LibraryPage> {
+  final _filter = TextEditingController();
+  final _filterFocus = FocusNode();
+  final _listFocus = FocusNode();
+  late String _sourceId;
+
+  @override
+  void initState() {
+    super.initState();
+    _sourceId = context.appRead.effectiveSourceId;
+  }
+
+  @override
+  void didUpdateWidget(LibraryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = context.appRead.effectiveSourceId;
+    if (next != _sourceId) {
+      _sourceId = next;
+      _filter.clear();
+    }
+  }
+
+  @override
+  void dispose() {
+    _filter.dispose();
+    _filterFocus.dispose();
+    _listFocus.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _onFilterEscape() {
+    if (_filter.text.isNotEmpty) {
+      _filter.clear();
+      setState(() {});
+    } else {
+      _listFocus.requestFocus();
+    }
+    return KeyEventResult.handled;
+  }
 
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     final activeTab =
-        tab == 'folders' &&
+        widget.tab == 'folders' &&
             !(app.showLibraryFolders && app.effectiveSourceId == 'local')
         ? 'albums'
-        : tab;
+        : widget.tab;
     Widget body;
     Widget? right;
+    var rightTop = 77.0;
     if (app.pendingPluginSource) {
       body = Notice(context.l10n.stateLoading);
     } else if (app.library == null) {
@@ -48,7 +93,19 @@ class LibraryPage extends StatelessWidget {
     } else {
       switch (activeTab) {
         case 'songs':
-          body = const _SongsBody();
+          body = _SongsBody(
+            filter: _filter,
+            filterFocus: _filterFocus,
+            listFocus: _listFocus,
+          );
+          right = FilterPill(
+            controller: _filter,
+            focusNode: _filterFocus,
+            placeholder: context.l10n.libraryFilterPlaceholder,
+            onChanged: (_) => setState(() {}),
+            onEscape: _onFilterEscape,
+          );
+          rightTop = 66;
         case 'playlists':
           body = const _PlaylistsBody();
           right = _PlaylistTabs();
@@ -88,16 +145,17 @@ class LibraryPage extends StatelessWidget {
             child: KeyedSubtree(key: ValueKey(activeTab), child: body),
           ),
         ),
-        _LibraryHeader(active: activeTab, right: right),
+        _LibraryHeader(active: activeTab, right: right, rightTop: rightTop),
       ],
     );
   }
 }
 
 class _LibraryHeader extends StatelessWidget {
-  const _LibraryHeader({required this.active, this.right});
+  const _LibraryHeader({required this.active, this.right, this.rightTop = 77});
   final String active;
   final Widget? right;
+  final double rightTop;
 
   @override
   Widget build(BuildContext context) {
@@ -112,8 +170,12 @@ class _LibraryHeader extends StatelessWidget {
         : formatCount(count, locale);
     final l = context.l10n;
     // folders tab count = number of folders, not tracks
-    final folderCount = app.showLibraryFolders && app.effectiveSourceId == 'local'
-        ? localMusicFolders(app.musicFolders, app.library?.tracks ?? const []).length
+    final folderCount =
+        app.showLibraryFolders && app.effectiveSourceId == 'local'
+        ? localMusicFolders(
+            app.musicFolders,
+            app.library?.tracks ?? const [],
+          ).length
         : 0;
     final tabs2 = [
       (l.tabSongs, n('tracks', lib?.tracks.length ?? 0), 'songs'),
@@ -136,14 +198,14 @@ class _LibraryHeader extends StatelessWidget {
             right: 40,
             top: 66,
             child: active == 'folders'
-              ? const SizedBox.shrink()
-              : IconBtn(
-                  key: const Key('library-coverflow'),
-                  'coverflow',
-                  size: BtnSize.m,
-                  tip: 'Coverflow',
-                  onTap: () => app.go('/coverflow/$active'),
-                ),
+                ? const SizedBox.shrink()
+                : IconBtn(
+                    key: const Key('library-coverflow'),
+                    'coverflow',
+                    size: BtnSize.m,
+                    tip: 'Coverflow',
+                    onTap: () => app.go('/coverflow/$active'),
+                  ),
           ),
           Positioned(
             left: 40,
@@ -156,8 +218,9 @@ class _LibraryHeader extends StatelessWidget {
               onChanged: (i) => app.replace('/library/${tabs2[i].$3}'),
             ),
           ),
-          // 排序控件在 Coverflow 按钮左边（按钮 40 宽 + 24 间距）
-          if (right != null) Positioned(right: 104, top: 77, child: right!),
+          // 排序/筛选控件在 Coverflow 按钮左边（按钮 40 宽 + 24 间距）
+          if (right != null)
+            Positioned(right: 104, top: rightTop, child: right!),
         ],
       ),
     );
@@ -1609,8 +1672,22 @@ const _songRowH = 52.0;
 const _firstMonthH = 36.0;
 const _monthH = 58.0;
 
+/// 歌曲筛选：标题、艺人、专辑里包含 [normalizedQuery]（已小写去空白）。
+bool songMatchesQuery(Track t, String normalizedQuery) {
+  if (normalizedQuery.isEmpty) return true;
+  final haystack = '${t.title} ${t.artist} ${t.album}'.toLowerCase();
+  return haystack.contains(normalizedQuery);
+}
+
 class _SongsBody extends StatefulWidget {
-  const _SongsBody();
+  const _SongsBody({
+    required this.filter,
+    required this.filterFocus,
+    required this.listFocus,
+  });
+  final TextEditingController filter;
+  final FocusNode filterFocus;
+  final FocusNode listFocus;
 
   @override
   State<_SongsBody> createState() => _SongsBodyState();
@@ -1625,12 +1702,32 @@ class _SongsBodyState extends State<_SongsBody> {
   LibrarySongSort? _sortedMode;
   bool? _sortedDescending;
   List<Track> _sorted = const [];
+  List<Track>? _filteredInput;
+  String? _filteredQuery;
+  List<Track> _filtered = const [];
+  late String _lastQuery;
   List<Track>? _rowsInput;
   LibrarySongSort? _rowsSort;
   bool? _rowsDescending;
   String? _rowsLocale;
   String? _rowsDay;
   _SongRowsData? _rowsData;
+
+  String get _normalizedQuery => widget.filter.text.trim().toLowerCase();
+
+  List<Track> _filteredFor(List<Track> sorted, String query) {
+    if (query.isEmpty) return sorted;
+    if (identical(sorted, _filteredInput) && query == _filteredQuery) {
+      return _filtered;
+    }
+    _filteredInput = sorted;
+    _filteredQuery = query;
+    _filtered = List.unmodifiable([
+      for (final t in sorted)
+        if (songMatchesQuery(t, query)) t,
+    ]);
+    return _filtered;
+  }
 
   String _restorationKey(AppState app) => scrollRestoreKey([
     'library',
@@ -1726,6 +1823,7 @@ class _SongsBodyState extends State<_SongsBody> {
   void initState() {
     super.initState();
     final app = context.appRead;
+    _lastQuery = _normalizedQuery;
     _scroll = RestoredScrollController(
       store: app.scrollMemory,
       restorationKey: _restorationKey(app),
@@ -1762,9 +1860,24 @@ class _SongsBodyState extends State<_SongsBody> {
       _restorationKey(app),
       restoreToken: '${lib.tracks.length}/${lib.loading.contains('tracks')}',
     );
+    final query = _normalizedQuery;
+    if (query != _lastQuery) {
+      _lastQuery = query;
+      // Selection/cursor reset on filter change (handled once selection lands);
+      // clear only jumps when the query becomes/changes to non-empty.
+      if (query.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !_scroll.hasClients) return;
+          _scroll.jumpTo(0);
+        });
+      }
+    }
+    final hasQuery = query.isNotEmpty;
     final sort = app.songSort;
     final descending = app.songSortDescending;
-    final tracks = _sortedFor(lib.tracks, sort, descending);
+    final sorted = _sortedFor(lib.tracks, sort, descending);
+    final tracks = _filteredFor(sorted, query);
+    final noMatch = hasQuery && tracks.isEmpty;
     final playable = [
       for (final track in tracks)
         if (!(track.ref?.unavailable ?? false)) track,
@@ -1809,6 +1922,7 @@ class _SongsBodyState extends State<_SongsBody> {
               children: [
                 PlayPill(
                   height: 40,
+                  enabled: tracks.isNotEmpty,
                   onTap: () =>
                       app.playList(playable, from: 'library', shuffled: false),
                 ),
@@ -1816,6 +1930,7 @@ class _SongsBodyState extends State<_SongsBody> {
                 SoftPill(
                   label: l.actionShuffle,
                   icon: 'shuffle',
+                  enabled: tracks.isNotEmpty,
                   onTap: () =>
                       app.playList(playable, from: 'library', shuffled: true),
                 ),
@@ -1845,123 +1960,160 @@ class _SongsBodyState extends State<_SongsBody> {
                       app.selectSongSort(LibrarySongSort.values[i]),
                 ),
                 const SizedBox(width: 16),
-                tx(_hours(seconds, l), 13, w: w600, c: P.faint),
+                tx(
+                  hasQuery ? l.countTracks(tracks.length) : _hours(seconds, l),
+                  13,
+                  w: w600,
+                  c: P.faint,
+                ),
               ],
             ),
           ),
         ),
         Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final totalExtent = _songsTopPad + rowsTotalH + _songsBottomPad;
-              final maxExtent = math.max(0.0, totalExtent - box.maxHeight);
-              _maxExtent = maxExtent;
-              final marks = <YearMark>[];
-              final seenMarks = <String>{};
-              for (final (i, s) in rowsData.sectionRows) {
-                final label = sort == LibrarySongSort.added
-                    ? (s.year == null ? null : '${s.year}')
-                    : s.section.label;
-                if (label == null || label.isEmpty || !seenMarks.add(label)) {
-                  continue;
-                }
-                final target = i == 0 ? 0.0 : _songsTopPad + rowStarts[i];
-                final frac = maxExtent > 0
-                    ? (target / maxExtent).clamp(0.0, 1.0)
-                    : (rowsTotalH > 0
-                          ? (rowStarts[i] / rowsTotalH).clamp(0.0, 1.0)
-                          : 0.0);
-                marks.add((
-                  label: label,
-                  frac: frac,
-                  hoverLabel: sectionLabel(s),
-                ));
-              }
-              return Stack(
-                children: [
-                  ScrollEdgeFade(
-                    child: ListView.builder(
-                      controller: _scroll,
-                      padding: const EdgeInsets.fromLTRB(
-                        32,
-                        _songsTopPad,
-                        122,
-                        _songsBottomPad,
-                      ),
-                      itemCount: rows.length,
-                      itemExtentBuilder: (i, _) {
-                        final (_, r, gap) = rows[i];
-                        if (r != null) return _songRowH;
-                        return gap == 0 ? _firstMonthH : _monthH;
-                      },
-                      itemBuilder: (_, i) {
-                        final (s, r, gap) = rows[i];
-                        if (r == null) {
-                          return Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              8,
-                              gap == 0 ? 0 : 22,
-                              8,
-                              17,
+          child: noMatch
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(40, 16, 40, 0),
+                  child: tx(
+                    l.libraryNoMatch(widget.filter.text),
+                    14,
+                    w: w600,
+                    c: P.faint,
+                  ),
+                )
+              : LayoutBuilder(
+                  builder: (context, box) {
+                    final totalExtent =
+                        _songsTopPad + rowsTotalH + _songsBottomPad;
+                    final maxExtent = math.max(
+                      0.0,
+                      totalExtent - box.maxHeight,
+                    );
+                    _maxExtent = maxExtent;
+                    final marks = <YearMark>[];
+                    final seenMarks = <String>{};
+                    for (final (i, s) in rowsData.sectionRows) {
+                      final label = sort == LibrarySongSort.added
+                          ? (s.year == null ? null : '${s.year}')
+                          : s.section.label;
+                      if (label == null ||
+                          label.isEmpty ||
+                          !seenMarks.add(label)) {
+                        continue;
+                      }
+                      final target = i == 0 ? 0.0 : _songsTopPad + rowStarts[i];
+                      final frac = maxExtent > 0
+                          ? (target / maxExtent).clamp(0.0, 1.0)
+                          : (rowsTotalH > 0
+                                ? (rowStarts[i] / rowsTotalH).clamp(0.0, 1.0)
+                                : 0.0);
+                      marks.add((
+                        label: label,
+                        frac: frac,
+                        hoverLabel: sectionLabel(s),
+                      ));
+                    }
+                    return Stack(
+                      children: [
+                        ScrollEdgeFade(
+                          child: ListView.builder(
+                            controller: _scroll,
+                            padding: const EdgeInsets.fromLTRB(
+                              32,
+                              _songsTopPad,
+                              122,
+                              _songsBottomPad,
                             ),
-                            child: Row(
-                              children: [
-                                tx(s.section.label, 12, w: w500, c: P.faint),
-                                const Spacer(),
-                                tx(s.section.count, 12, w: w500, c: P.faint),
-                              ],
-                            ),
-                          );
-                        }
-                        return FadeIn(
-                          delay: math.min(i, 12) * 25,
-                          child: _SongRowView(
-                            row: r,
-                            track: tracks[r.n - 1],
-                            onPlay: () {
-                              final start = playable.indexOf(tracks[r.n - 1]);
-                              if (start < 0) return;
-                              app.playList(
-                                playable,
-                                start: start,
-                                from: 'library',
+                            itemCount: rows.length,
+                            itemExtentBuilder: (i, _) {
+                              final (_, r, gap) = rows[i];
+                              if (r != null) return _songRowH;
+                              return gap == 0 ? _firstMonthH : _monthH;
+                            },
+                            itemBuilder: (_, i) {
+                              final (s, r, gap) = rows[i];
+                              if (r == null) {
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    8,
+                                    gap == 0 ? 0 : 22,
+                                    8,
+                                    17,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      tx(
+                                        s.section.label,
+                                        12,
+                                        w: w500,
+                                        c: P.faint,
+                                      ),
+                                      const Spacer(),
+                                      tx(
+                                        s.section.count,
+                                        12,
+                                        w: w500,
+                                        c: P.faint,
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }
+                              return FadeIn(
+                                delay: math.min(i, 12) * 25,
+                                child: _SongRowView(
+                                  row: r,
+                                  track: tracks[r.n - 1],
+                                  onPlay: () {
+                                    final start = playable.indexOf(
+                                      tracks[r.n - 1],
+                                    );
+                                    if (start < 0) return;
+                                    app.playList(
+                                      playable,
+                                      start: start,
+                                      from: 'library',
+                                    );
+                                  },
+                                ),
                               );
                             },
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                  Positioned(
-                    right: 24,
-                    top: 24,
-                    child: ValueListenableBuilder(
-                      valueListenable: _frac,
-                      builder: (_, frac, _) => _YearScrubber(
-                        frac: frac,
-                        marks: marks,
-                        labelAt: (f) {
-                          if (rows.isEmpty) return '';
-                          final scrollY = maxExtent > 0
-                              ? f * maxExtent
-                              : _songsTopPad + f * rowsTotalH;
-                          return sectionLabel(rows[rowAtOffset(scrollY)].$1);
-                        },
-                        onPick: (f) {
-                          if (!_scroll.hasClients || maxExtent <= 0) return;
-                          _scroll.animateTo(
-                            (f * maxExtent).clamp(0.0, maxExtent),
-                            duration: const Duration(milliseconds: 420),
-                            curve: Curves.easeOutCubic,
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
+                        ),
+                        Positioned(
+                          right: 24,
+                          top: 24,
+                          child: ValueListenableBuilder(
+                            valueListenable: _frac,
+                            builder: (_, frac, _) => _YearScrubber(
+                              frac: frac,
+                              marks: marks,
+                              labelAt: (f) {
+                                if (rows.isEmpty) return '';
+                                final scrollY = maxExtent > 0
+                                    ? f * maxExtent
+                                    : _songsTopPad + f * rowsTotalH;
+                                return sectionLabel(
+                                  rows[rowAtOffset(scrollY)].$1,
+                                );
+                              },
+                              onPick: (f) {
+                                if (!_scroll.hasClients || maxExtent <= 0) {
+                                  return;
+                                }
+                                _scroll.animateTo(
+                                  (f * maxExtent).clamp(0.0, maxExtent),
+                                  duration: const Duration(milliseconds: 420),
+                                  curve: Curves.easeOutCubic,
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
         ),
       ],
     );

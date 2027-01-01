@@ -1275,6 +1275,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get libraryNoSongs => 'Henüz şarkı yok';
 
   @override
+  String get libraryFilterPlaceholder => 'Şarkıları filtrele';
+
+  @override
+  String libraryNoMatch(String query) {
+    return '\"$query\" için sonuç yok';
+  }
+
+  @override
   String get libraryNoPlaylists => 'Henüz çalma listesi yok';
 
   @override

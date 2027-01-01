@@ -38,6 +38,7 @@ MenuSpec trackMenu(
     Clipboard.setData(ClipboardData(text: text));
     showToast(l.stateCopied);
   }
+
   final url = r.url;
   final isWebLink = url.startsWith('http://') || url.startsWith('https://');
   final isLocal = r.source == 'local';
@@ -196,19 +197,9 @@ MenuSpec trackMenu(
           onTap: () => copy(t.artist),
         ),
         if (isWebLink)
-          MenuItem(
-            '',
-            l.menuCopyLink,
-            id: 'copyLink',
-            onTap: () => copy(url),
-          ),
+          MenuItem('', l.menuCopyLink, id: 'copyLink', onTap: () => copy(url)),
         if (isLocal)
-          MenuItem(
-            '',
-            l.menuCopyPath,
-            id: 'copyPath',
-            onTap: () => copy(r.id),
-          ),
+          MenuItem('', l.menuCopyPath, id: 'copyPath', onTap: () => copy(r.id)),
       ],
       [
         if (playlist.isNotEmpty && can(Op.removeFromPlaylist))
@@ -582,7 +573,9 @@ MenuSpec npMoreMenu(BuildContext context, {VoidCallback? onLyricsControl}) {
     subtitle: spec?.subtitle,
     cover: spec?.cover,
     more: spec?.more,
-    moreAt: spec == null ? null : (spec.moreAt ?? songGroups).clamp(0, songGroups),
+    moreAt: spec == null
+        ? null
+        : (spec.moreAt ?? songGroups).clamp(0, songGroups),
     groups: groups,
   );
 }

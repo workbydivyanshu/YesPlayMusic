@@ -1274,6 +1274,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String get libraryNoSongs => 'Chưa có bài hát nào';
 
   @override
+  String get libraryFilterPlaceholder => 'Lọc bài hát';
+
+  @override
+  String libraryNoMatch(String query) {
+    return 'Không có kết quả cho \"$query\"';
+  }
+
+  @override
   String get libraryNoPlaylists => 'Chưa có danh sách phát nào';
 
   @override

@@ -713,6 +713,13 @@
   "libraryAddSource": "添加音乐源",
   "libraryNoAlbums": "还没有专辑",
   "libraryNoSongs": "还没有歌曲",
+  "libraryFilterPlaceholder": "筛选歌曲",
+  "libraryNoMatch": "没有找到「{query}」",
+  "@libraryNoMatch": {
+    "placeholders": {
+      "query": { "type": "String" }
+    }
+  },
   "libraryNoPlaylists": "还没有歌单",
   "libraryNoArtists": "还没有艺人",
   "libraryEarlier": "更早",

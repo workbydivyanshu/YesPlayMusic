@@ -19,7 +19,6 @@ import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'comments.dart';
-import 'common.dart';
 import 'links.dart';
 import 'lyrics_geometry.dart';
 

@@ -399,6 +399,8 @@
   "libraryAddSource": "Muziekbron toevoegen",
   "libraryNoAlbums": "Nog geen albums",
   "libraryNoSongs": "Nog geen nummers",
+  "libraryFilterPlaceholder": "Nummers filteren",
+  "libraryNoMatch": "Geen resultaten voor \"{query}\"",
   "libraryNoPlaylists": "Nog geen afspeellijsten",
   "libraryNoArtists": "Nog geen artiesten",
   "libraryEarlier": "Eerder",

@@ -396,6 +396,8 @@
   "libraryAddSource": "Добавить источник",
   "libraryNoAlbums": "Альбомов пока нет",
   "libraryNoSongs": "Треков пока нет",
+  "libraryFilterPlaceholder": "Фильтр песен",
+  "libraryNoMatch": "Ничего не найдено по запросу «{query}»",
   "libraryNoPlaylists": "Плейлистов пока нет",
   "libraryNoArtists": "Исполнителей пока нет",
   "libraryEarlier": "Ранее",

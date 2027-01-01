@@ -1288,6 +1288,14 @@ class AppLocalizationsPl extends AppLocalizations {
   String get libraryNoSongs => 'Brak utworów';
 
   @override
+  String get libraryFilterPlaceholder => 'Filtruj utwory';
+
+  @override
+  String libraryNoMatch(String query) {
+    return 'Brak wyników dla „$query”';
+  }
+
+  @override
   String get libraryNoPlaylists => 'Brak playlist';
 
   @override

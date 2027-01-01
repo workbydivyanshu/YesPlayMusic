@@ -1282,6 +1282,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get libraryNoSongs => 'Треков пока нет';
 
   @override
+  String get libraryFilterPlaceholder => 'Фильтр песен';
+
+  @override
+  String libraryNoMatch(String query) {
+    return 'Ничего не найдено по запросу «$query»';
+  }
+
+  @override
   String get libraryNoPlaylists => 'Плейлистов пока нет';
 
   @override

@@ -2413,6 +2413,18 @@ abstract class AppLocalizations {
   /// **'还没有歌曲'**
   String get libraryNoSongs;
 
+  /// No description provided for @libraryFilterPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选歌曲'**
+  String get libraryFilterPlaceholder;
+
+  /// No description provided for @libraryNoMatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到「{query}」'**
+  String libraryNoMatch(String query);
+
   /// No description provided for @libraryNoPlaylists.
   ///
   /// In zh, this message translates to:

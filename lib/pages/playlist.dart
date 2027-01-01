@@ -550,43 +550,11 @@ class _PlaylistPageState extends State<PlaylistPage> {
                 height: 40,
                 child: Row(
                   children: [
-                    GestureDetector(
-                      onTap: _focus.requestFocus,
-                      child: AnimatedContainer(
-                        duration: fast,
-                        width: 240,
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        decoration: squircle(
-                          20,
-                          color: P.dark
-                              ? (_focus.hasFocus ? wa(0.12) : wa(0.08))
-                              : (_focus.hasFocus ? ba(0.10) : ba(0.06)),
-                        ),
-                        child: Row(
-                          children: [
-                            Ico('search', size: 16, color: P.faint),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: InputBox(
-                                controller: _filter,
-                                focusNode: _focus,
-                                placeholder: l.playlistSearchPlaceholder,
-                                onChanged: (_) => setState(() {}),
-                              ),
-                            ),
-                            if (_filter.text.isNotEmpty)
-                              Tap(
-                                onTap: () => setState(_filter.clear),
-                                builder: (_, h, _) => Ico(
-                                  'close',
-                                  size: 16,
-                                  color: h ? P.ink : P.faint,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
+                    FilterPill(
+                      controller: _filter,
+                      focusNode: _focus,
+                      placeholder: l.playlistSearchPlaceholder,
+                      onChanged: (_) => setState(() {}),
                     ),
                     const Spacer(),
                     TextTabs(

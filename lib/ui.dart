@@ -2,8 +2,10 @@
 
 export 'ui/buttons.dart';
 export 'ui/dialog.dart';
+export 'ui/filter_pill.dart';
 export 'ui/frame_clock.dart';
 export 'ui/icons.dart';
+export 'ui/input_box.dart';
 export 'ui/menu.dart';
 export 'ui/misc.dart';
 export 'ui/selection_gestures.dart';

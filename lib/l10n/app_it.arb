@@ -399,6 +399,8 @@
   "libraryAddSource": "Aggiungi sorgente musicale",
   "libraryNoAlbums": "Nessun album",
   "libraryNoSongs": "Nessun brano",
+  "libraryFilterPlaceholder": "Filtra brani",
+  "libraryNoMatch": "Nessun risultato per \"{query}\"",
   "libraryNoPlaylists": "Nessuna playlist",
   "libraryNoArtists": "Nessun artista",
   "libraryEarlier": "Precedenti",

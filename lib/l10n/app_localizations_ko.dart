@@ -1248,6 +1248,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get libraryNoSongs => '아직 노래가 없습니다';
 
   @override
+  String get libraryFilterPlaceholder => '곡 필터';
+
+  @override
+  String libraryNoMatch(String query) {
+    return '\"$query\" 검색 결과 없음';
+  }
+
+  @override
   String get libraryNoPlaylists => '아직 플레이리스트가 없습니다';
 
   @override

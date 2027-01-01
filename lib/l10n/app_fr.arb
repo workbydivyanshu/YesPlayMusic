@@ -396,6 +396,8 @@
   "libraryAddSource": "Ajouter une source",
   "libraryNoAlbums": "Aucun album",
   "libraryNoSongs": "Aucun titre",
+  "libraryFilterPlaceholder": "Filtrer les morceaux",
+  "libraryNoMatch": "Aucun résultat pour « {query} »",
   "libraryNoPlaylists": "Aucune playlist",
   "libraryNoArtists": "Aucun artiste",
   "libraryEarlier": "Plus ancien",

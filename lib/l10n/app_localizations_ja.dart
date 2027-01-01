@@ -1248,6 +1248,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get libraryNoSongs => '曲がありません';
 
   @override
+  String get libraryFilterPlaceholder => '曲を絞り込む';
+
+  @override
+  String libraryNoMatch(String query) {
+    return '「$query」が見つかりません';
+  }
+
+  @override
   String get libraryNoPlaylists => 'プレイリストがありません';
 
   @override

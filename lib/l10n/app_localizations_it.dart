@@ -1284,6 +1284,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get libraryNoSongs => 'Nessun brano';
 
   @override
+  String get libraryFilterPlaceholder => 'Filtra brani';
+
+  @override
+  String libraryNoMatch(String query) {
+    return 'Nessun risultato per \"$query\"';
+  }
+
+  @override
   String get libraryNoPlaylists => 'Nessuna playlist';
 
   @override

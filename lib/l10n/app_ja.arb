@@ -396,6 +396,8 @@
   "libraryAddSource": "音楽ソースを追加",
   "libraryNoAlbums": "アルバムがありません",
   "libraryNoSongs": "曲がありません",
+  "libraryFilterPlaceholder": "曲を絞り込む",
+  "libraryNoMatch": "「{query}」が見つかりません",
   "libraryNoPlaylists": "プレイリストがありません",
   "libraryNoArtists": "アーティストがいません",
   "libraryEarlier": "それ以前",

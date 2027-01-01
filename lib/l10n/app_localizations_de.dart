@@ -1288,6 +1288,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get libraryNoSongs => 'Noch keine Titel';
 
   @override
+  String get libraryFilterPlaceholder => 'Titel filtern';
+
+  @override
+  String libraryNoMatch(String query) {
+    return 'Keine Treffer für „$query“';
+  }
+
+  @override
   String get libraryNoPlaylists => 'Noch keine Playlists';
 
   @override

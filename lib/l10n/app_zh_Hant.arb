@@ -396,6 +396,8 @@
   "libraryAddSource": "新增音樂來源",
   "libraryNoAlbums": "還沒有專輯",
   "libraryNoSongs": "還沒有歌曲",
+  "libraryFilterPlaceholder": "篩選歌曲",
+  "libraryNoMatch": "找不到「{query}」",
   "libraryNoPlaylists": "還沒有歌單",
   "libraryNoArtists": "還沒有藝人",
   "libraryEarlier": "更早",

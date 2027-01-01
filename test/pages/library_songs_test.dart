@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,13 @@ import 'pages_smoke_test.dart' show prepareEnv;
 class _LibraryApp extends AppState {
   @override
   final SourceLibrary library = SourceLibrary();
+}
+
+class _SourceSwitchApp extends _LibraryApp {
+  String current = 'local';
+
+  @override
+  String get effectiveSourceId => current;
 }
 
 class _TrackedSong extends Track {
@@ -622,5 +630,282 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.offset, 0.0);
     expect(railPainter(tester).cur, 0);
+  });
+
+  group('songs filter', () {
+    Future<void> pumpControlled(
+      WidgetTester tester,
+      _LibraryApp app,
+      ValueNotifier<Widget> page,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF0B0B0D),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          builder: (context, _) {
+            syncGlobalL10n(context);
+            return AppScope(
+              state: app,
+              child: ValueListenableBuilder<Widget>(
+                valueListenable: page,
+                builder: (_, child, _) => child,
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    String filterText(WidgetTester tester) => tester
+        .widget<EditableText>(find.byType(EditableText))
+        .controller
+        .text;
+
+    Finder closeFilter() => find.byWidgetPredicate(
+      (w) => w is Ico && w.name == 'close',
+    );
+
+    testWidgets('filters rows live, shows count, and plays the filtered list', (
+      tester,
+    ) async {
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      app.clearQueue();
+      final alpha1 = _sourceTrack('alpha-1');
+      final beta = _sourceTrack('beta');
+      final alpha2 = _sourceTrack('alpha-2');
+      app.library.tracks = [alpha1, beta, alpha2];
+      await pumpSongs(tester, app);
+
+      await tester.enterText(find.byType(EditableText), 'ALPHA');
+      await tester.pumpAndSettle();
+      expect(find.text(alpha1.title), findsOneWidget);
+      expect(find.text(alpha2.title), findsOneWidget);
+      expect(find.text(beta.title), findsNothing);
+      final l = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(l.countTracks(2)), findsWidgets);
+
+      tester.widget<PlayPill>(find.byType(PlayPill)).onTap!();
+      await tester.pump();
+      expect([for (final t in app.queue) t.ref!.id], ['alpha-1', 'alpha-2']);
+      expect(app.index, 0);
+      app.clearQueue();
+
+      tester.widget<SoftPill>(find.byType(SoftPill)).onTap!();
+      await tester.pump();
+      expect(
+        [for (final t in app.queue) t.ref!.id],
+        unorderedEquals(['alpha-1', 'alpha-2']),
+      );
+      app.clearQueue();
+    });
+
+    testWidgets('filtered rows keep their cached metadata across app updates', (
+      tester,
+    ) async {
+      final tracked = _TrackedSong();
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      app.library.tracks = [tracked, _sourceTrack('beta')];
+      await pumpSongs(tester, app);
+
+      final initialReads = tracked.durationReads;
+      expect(initialReads, greaterThan(0));
+      await tester.enterText(find.byType(EditableText), 'old');
+      await tester.pumpAndSettle();
+      expect(find.text(tracked.title), findsOneWidget);
+      expect(find.text('Song beta'), findsNothing);
+      final filteredReads = tracked.durationReads;
+
+      app.update(() {});
+      await tester.pump();
+      expect(tracked.durationReads, filteredReads);
+      expect(find.text(tracked.title), findsOneWidget);
+    });
+
+    testWidgets('Esc clears non-empty filter text and keeps field focus', (
+      tester,
+    ) async {
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      final alpha = _sourceTrack('alpha');
+      final beta = _sourceTrack('beta');
+      app.library.tracks = [alpha, beta];
+      await pumpSongs(tester, app);
+
+      await tester.enterText(find.byType(EditableText), 'alpha');
+      await tester.pumpAndSettle();
+      expect(filterText(tester), 'alpha');
+      expect(find.text(beta.title), findsNothing);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+        isTrue,
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(filterText(tester), isEmpty);
+      expect(find.text(alpha.title), findsOneWidget);
+      expect(find.text(beta.title), findsOneWidget);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+        isTrue,
+      );
+    });
+
+    testWidgets('no-match state shows message, disables pills and hides list', (
+      tester,
+    ) async {
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      app.clearQueue();
+      app.library.tracks = [_sourceTrack('alpha'), _sourceTrack('beta')];
+      await pumpSongs(tester, app);
+
+      await tester.enterText(find.byType(EditableText), 'zzz');
+      await tester.pumpAndSettle();
+      final l = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(l.libraryNoMatch('zzz')), findsOneWidget);
+      expect(find.text(l.countTracks(0)), findsOneWidget);
+      expect(find.byType(ListView), findsNothing);
+      expect(
+        find.byWidgetPredicate((w) => w is CustomPaint && w.painter is YearTicksPainter),
+        findsNothing,
+      );
+      expect(tester.widget<PlayPill>(find.byType(PlayPill)).enabled, isFalse);
+      expect(tester.widget<SoftPill>(find.byType(SoftPill)).enabled, isFalse);
+      await tester.tap(find.byType(PlayPill), warnIfMissed: false);
+      await tester.pump();
+      expect(app.queue, isEmpty);
+
+      await tester.tap(closeFilter());
+      await tester.pumpAndSettle();
+      expect(filterText(tester), isEmpty);
+      expect(find.byType(ListView), findsOneWidget);
+      expect(find.text('Song alpha'), findsOneWidget);
+    });
+
+    testWidgets('clearing the filter never jumps scroll and non-empty edits do', (
+      tester,
+    ) async {
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      app.library.tracks = [
+        for (var i = 0; i < 30; i++)
+          Track(
+            title: 'Match $i',
+            artist: '',
+            cover: '',
+            seconds: 180,
+          ),
+        for (var i = 0; i < 30; i++)
+          Track(
+            title: 'Other $i',
+            artist: '',
+            cover: '',
+            seconds: 180,
+          ),
+      ];
+      await pumpSongs(tester, app);
+
+      await tester.enterText(find.byType(EditableText), 'Match');
+      await tester.pumpAndSettle();
+      final controller = tester
+          .widget<ListView>(find.byType(ListView))
+          .controller!;
+      expect(controller.offset, 0.0);
+
+      // A non-empty query change jumps back to the top.
+      controller.jumpTo(80);
+      await tester.pump();
+      expect(controller.offset, closeTo(80, 0.01));
+      await tester.enterText(find.byType(EditableText), 'Match 1');
+      await tester.pumpAndSettle();
+      expect(controller.offset, 0.0);
+
+      // Clearing to empty keeps the clamped offset instead of jumping.
+      controller.jumpTo(80);
+      await tester.pump();
+      expect(controller.offset, closeTo(80, 0.01));
+      await tester.tap(closeFilter());
+      await tester.pumpAndSettle();
+      expect(filterText(tester), isEmpty);
+      final after = tester
+          .widget<ListView>(find.byType(ListView))
+          .controller!;
+      expect(after.offset, closeTo(80, 0.01));
+      expect(find.text('Match 0'), findsOneWidget);
+    });
+
+    testWidgets('no-match query change is a safe no-op for scroll jump', (
+      tester,
+    ) async {
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      app.library.tracks = [_sourceTrack('alpha')];
+      await pumpSongs(tester, app);
+      await tester.enterText(find.byType(EditableText), 'zzz');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('filter query persists across library sub-tab switches', (
+      tester,
+    ) async {
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      final alpha = _sourceTrack('alpha');
+      final beta = _sourceTrack('beta');
+      app.library.tracks = [alpha, beta];
+      final page = ValueNotifier<Widget>(const LibraryPage(tab: 'songs'));
+      addTearDown(page.dispose);
+      await pumpControlled(tester, app, page);
+
+      await tester.enterText(find.byType(EditableText), 'alpha');
+      await tester.pumpAndSettle();
+      expect(find.text(beta.title), findsNothing);
+
+      page.value = const LibraryPage(tab: 'albums');
+      await tester.pumpAndSettle();
+      expect(find.byType(EditableText), findsNothing);
+      page.value = const LibraryPage(tab: 'songs');
+      await tester.pumpAndSettle();
+      expect(filterText(tester), 'alpha');
+      expect(find.text(alpha.title), findsOneWidget);
+      expect(find.text(beta.title), findsNothing);
+    });
+
+    testWidgets('filter clears when the library source changes', (
+      tester,
+    ) async {
+      final app = _SourceSwitchApp();
+      addTearDown(app.dispose);
+      final alpha = _sourceTrack('alpha');
+      final beta = _sourceTrack('beta');
+      app.library.tracks = [alpha, beta];
+      final page = ValueNotifier<Widget>(LibraryPage(tab: 'songs'));
+      addTearDown(page.dispose);
+      await pumpControlled(tester, app, page);
+
+      await tester.enterText(find.byType(EditableText), 'alpha');
+      await tester.pumpAndSettle();
+      expect(find.text(beta.title), findsNothing);
+
+      app.current = 'other';
+      page.value = LibraryPage(tab: 'songs');
+      await tester.pumpAndSettle();
+      expect(filterText(tester), isEmpty);
+      expect(find.text(alpha.title), findsOneWidget);
+      expect(find.text(beta.title), findsOneWidget);
+    });
   });
 }

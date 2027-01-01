@@ -396,6 +396,8 @@
   "libraryAddSource": "Musikquelle hinzufügen",
   "libraryNoAlbums": "Noch keine Alben",
   "libraryNoSongs": "Noch keine Titel",
+  "libraryFilterPlaceholder": "Titel filtern",
+  "libraryNoMatch": "Keine Treffer für „{query}“",
   "libraryNoPlaylists": "Noch keine Playlists",
   "libraryNoArtists": "Noch keine Künstler",
   "libraryEarlier": "Älter",

@@ -1287,6 +1287,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String get libraryNoSongs => 'Nog geen nummers';
 
   @override
+  String get libraryFilterPlaceholder => 'Nummers filteren';
+
+  @override
+  String libraryNoMatch(String query) {
+    return 'Geen resultaten voor \"$query\"';
+  }
+
+  @override
   String get libraryNoPlaylists => 'Nog geen afspeellijsten';
 
   @override

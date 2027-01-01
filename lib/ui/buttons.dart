@@ -240,12 +240,14 @@ class PlayPill extends StatelessWidget {
     this.onTap,
     this.icon = 'play',
     this.onCover = false,
+    this.enabled = true,
   });
   final String? label;
   final String icon;
   final double height;
   final VoidCallback? onTap;
   final bool onCover;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) => Btn(
@@ -255,6 +257,7 @@ class PlayPill extends StatelessWidget {
     kind: BtnKind.primary,
     onTap: onTap,
     onCover: onCover,
+    enabled: enabled,
   );
 }
 
@@ -268,6 +271,7 @@ class SoftPill extends StatelessWidget {
     this.onTap,
     this.onCover = false,
     this.tip,
+    this.enabled = true,
   });
   final String label;
   final String? icon;
@@ -275,6 +279,7 @@ class SoftPill extends StatelessWidget {
   final VoidCallback? onTap;
   final bool onCover;
   final String? tip;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) => Btn(
@@ -285,5 +290,6 @@ class SoftPill extends StatelessWidget {
     onTap: onTap,
     onCover: onCover,
     tip: tip,
+    enabled: enabled,
   );
 }

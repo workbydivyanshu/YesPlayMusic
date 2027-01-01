@@ -399,6 +399,8 @@
   "libraryAddSource": "Tambah sumber musik",
   "libraryNoAlbums": "Belum ada album",
   "libraryNoSongs": "Belum ada lagu",
+  "libraryFilterPlaceholder": "Saring lagu",
+  "libraryNoMatch": "Tidak ada hasil untuk \"{query}\"",
   "libraryNoPlaylists": "Belum ada playlist",
   "libraryNoArtists": "Belum ada artis",
   "libraryEarlier": "Sebelumnya",

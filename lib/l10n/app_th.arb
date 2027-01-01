@@ -399,6 +399,8 @@
   "libraryAddSource": "เพิ่มแหล่งเพลง",
   "libraryNoAlbums": "ยังไม่มีอัลบั้ม",
   "libraryNoSongs": "ยังไม่มีเพลง",
+  "libraryFilterPlaceholder": "กรองเพลง",
+  "libraryNoMatch": "ไม่พบผลลัพธ์สำหรับ \"{query}\"",
   "libraryNoPlaylists": "ยังไม่มีเพลย์ลิสต์",
   "libraryNoArtists": "ยังไม่มีศิลปิน",
   "libraryEarlier": "ก่อนหน้านี้",

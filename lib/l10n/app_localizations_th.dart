@@ -1266,6 +1266,14 @@ class AppLocalizationsTh extends AppLocalizations {
   String get libraryNoSongs => 'ยังไม่มีเพลง';
 
   @override
+  String get libraryFilterPlaceholder => 'กรองเพลง';
+
+  @override
+  String libraryNoMatch(String query) {
+    return 'ไม่พบผลลัพธ์สำหรับ \"$query\"';
+  }
+
+  @override
   String get libraryNoPlaylists => 'ยังไม่มีเพลย์ลิสต์';
 
   @override

@@ -396,6 +396,8 @@
   "libraryAddSource": "음악 소스 추가",
   "libraryNoAlbums": "아직 앨범이 없습니다",
   "libraryNoSongs": "아직 노래가 없습니다",
+  "libraryFilterPlaceholder": "곡 필터",
+  "libraryNoMatch": "\"{query}\" 검색 결과 없음",
   "libraryNoPlaylists": "아직 플레이리스트가 없습니다",
   "libraryNoArtists": "아직 아티스트가 없습니다",
   "libraryEarlier": "이전",

@@ -1272,6 +1272,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get libraryNoSongs => 'Belum ada lagu';
 
   @override
+  String get libraryFilterPlaceholder => 'Saring lagu';
+
+  @override
+  String libraryNoMatch(String query) {
+    return 'Tidak ada hasil untuk \"$query\"';
+  }
+
+  @override
   String get libraryNoPlaylists => 'Belum ada playlist';
 
   @override
