@@ -1714,6 +1714,9 @@ class _SongsBodyState extends State<_SongsBody> {
   DateTime? _lastTapAt;
   List<Track>? _selectionTracks;
   String? _selectionSource;
+  List<Track> _visibleTracks = const [];
+  List<Track> _visiblePlayable = const [];
+  _SongRowsData? _visibleRowsData;
   List<Track>? _rowsInput;
   LibrarySongSort? _rowsSort;
   bool? _rowsDescending;
@@ -1794,6 +1797,7 @@ class _SongsBodyState extends State<_SongsBody> {
     final sectionRows = <(int, _SongSectionEntry)>[];
     final rowStarts = <double>[];
     final rowEnds = <double>[];
+    final rowOfSong = List<int>.filled(tracks.length, -1);
     var y = 0.0;
     for (final s in sections) {
       if (s.section.label.isNotEmpty) {
@@ -1806,6 +1810,9 @@ class _SongsBodyState extends State<_SongsBody> {
       }
       for (final r in s.section.rows) {
         rows.add((s, r, 0));
+        if (r.n - 1 >= 0 && r.n - 1 < rowOfSong.length) {
+          rowOfSong[r.n - 1] = rows.length - 1;
+        }
         rowStarts.add(y);
         y += _songRowH;
         rowEnds.add(y);
@@ -1824,6 +1831,7 @@ class _SongsBodyState extends State<_SongsBody> {
       rowEnds: rowEnds,
       totalHeight: y,
       totalSeconds: seconds,
+      rowOfSong: rowOfSong,
     );
   }
 
@@ -1933,6 +1941,118 @@ class _SongsBodyState extends State<_SongsBody> {
     });
   }
 
+  void _scrollCursorIntoView(int songIndex) {
+    final data = _visibleRowsData;
+    if (data == null || !_scroll.hasClients) return;
+    if (songIndex < 0 || songIndex >= data.rowOfSong.length) return;
+    final rowIndex = data.rowOfSong[songIndex];
+    if (rowIndex < 0 || rowIndex >= data.rowStarts.length) return;
+    final pos = _scroll.position;
+    if (!pos.hasContentDimensions) return;
+    final top = _songsTopPad + data.rowStarts[rowIndex] - 8;
+    final bottom = _songsTopPad + data.rowEnds[rowIndex] + 8;
+    final viewTop = pos.pixels;
+    final viewBottom = viewTop + pos.viewportDimension;
+    double? target;
+    if (top < viewTop) {
+      target = top;
+    } else if (bottom > viewBottom) {
+      target = bottom - pos.viewportDimension;
+    }
+    if (target == null) return;
+    final max = pos.maxScrollExtent;
+    final clamped = target.clamp(0.0, max > 0 ? max : 0.0).toDouble();
+    if ((clamped - pos.pixels).abs() < 0.5) return;
+    _scroll.animateTo(
+      clamped,
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent e) {
+    if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (!widget.listFocus.hasFocus) return KeyEventResult.ignored;
+    final keys = HardwareKeyboard.instance;
+    if (keys.isControlPressed ||
+        keys.isMetaPressed ||
+        keys.isAltPressed ||
+        keys.isShiftPressed) {
+      return KeyEventResult.ignored;
+    }
+    final key = e.logicalKey;
+    final app = context.appRead;
+    if (key == LogicalKeyboardKey.escape) {
+      if (_selection.isNotEmpty) {
+        setState(() {
+          _selection.clear();
+          _anchor = null;
+          _lastTapIndex = null;
+        });
+        return KeyEventResult.handled;
+      }
+      if (_normalizedQuery.isNotEmpty) {
+        widget.filter.clear();
+        setState(() {});
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+    if (key == LogicalKeyboardKey.enter) {
+      final cur = _cursor;
+      if (cur == null || cur < 0 || cur >= _visibleTracks.length) {
+        return KeyEventResult.ignored;
+      }
+      final track = _visibleTracks[cur];
+      if (!(track.ref?.unavailable ?? false)) {
+        if (app.track.key == track.key) {
+          app.togglePlay();
+        } else {
+          final start = _visiblePlayable.indexOf(track);
+          if (start >= 0) {
+            app.playList(_visiblePlayable, start: start, from: 'library');
+          }
+        }
+      }
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.space ||
+        key == LogicalKeyboardKey.arrowLeft ||
+        key == LogicalKeyboardKey.arrowRight) {
+      return KeyEventResult.ignored;
+    }
+    final count = _visibleTracks.length;
+    if (count == 0) return KeyEventResult.ignored;
+    final pageRows =
+        (_scroll.hasClients
+                ? _scroll.position.viewportDimension / _songRowH
+                : 10.0)
+            .floor()
+            .clamp(1, 100);
+    final cur = _cursor;
+    int? target;
+    if (key == LogicalKeyboardKey.arrowDown) {
+      target = cur == null ? 0 : cur + 1;
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      target = cur == null ? 0 : cur - 1;
+    } else if (key == LogicalKeyboardKey.pageDown) {
+      target = cur == null ? 0 : cur + pageRows;
+    } else if (key == LogicalKeyboardKey.pageUp) {
+      target = cur == null ? 0 : cur - pageRows;
+    } else if (key == LogicalKeyboardKey.home) {
+      target = 0;
+    } else if (key == LogicalKeyboardKey.end) {
+      target = count - 1;
+    }
+    if (target == null) return KeyEventResult.ignored;
+    final next = target.clamp(0, count - 1);
+    setState(() => _cursor = next);
+    _scrollCursorIntoView(next);
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.app;
@@ -1993,6 +2113,9 @@ class _SongsBodyState extends State<_SongsBody> {
     final rowEnds = rowsData.rowEnds;
     final rowsTotalH = rowsData.totalHeight;
     final seconds = rowsData.totalSeconds;
+    _visibleTracks = tracks;
+    _visiblePlayable = playable;
+    _visibleRowsData = rowsData;
     String sectionLabel(_SongSectionEntry s) =>
         s.year == null || s.monthNum == null
         ? s.section.label
@@ -2010,287 +2133,294 @@ class _SongsBodyState extends State<_SongsBody> {
       return lo;
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(40, 8, 40, 0),
-          child: SizedBox(
-            height: 40,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 120),
-              transitionBuilder: (child, animation) =>
-                  FadeTransition(opacity: animation, child: child),
-              layoutBuilder: (cur, prev) => Stack(
-                alignment: Alignment.centerLeft,
-                children: [...prev, ?cur],
-              ),
-              child: _selection.isEmpty
-                  ? Row(
-                      key: const ValueKey('songs-toolbar'),
-                      children: [
-                        PlayPill(
-                          height: 40,
-                          enabled: tracks.isNotEmpty,
-                          onTap: () => app.playList(
-                            playable,
-                            from: 'library',
-                            shuffled: false,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        SoftPill(
-                          label: l.actionShuffle,
-                          icon: 'shuffle',
-                          enabled: tracks.isNotEmpty,
-                          onTap: () => app.playList(
-                            playable,
-                            from: 'library',
-                            shuffled: true,
-                          ),
-                        ),
-                        const Spacer(),
-                        TextTabs(
-                          labels: [
-                            l.sortAddedTime,
-                            app.songSort == LibrarySongSort.title &&
-                                    app.songSortDescending
-                                ? l.sortTitleZA
-                                : l.sortTitleAZ,
-                            app.songSort == LibrarySongSort.artist &&
-                                    app.songSortDescending
-                                ? l.sortArtistZA
-                                : l.sortArtistAZ,
-                            app.songSort == LibrarySongSort.album &&
-                                    app.songSortDescending
-                                ? l.sortAlbumZA
-                                : l.sortAlbumAZ,
-                            app.songSort == LibrarySongSort.duration &&
-                                    app.songSortDescending
-                                ? l.sortDurationDesc
-                                : l.sortDurationAsc,
-                          ],
-                          selected: app.songSort.index,
-                          onChanged: (i) =>
-                              app.selectSongSort(LibrarySongSort.values[i]),
-                        ),
-                        const SizedBox(width: 16),
-                        tx(
-                          hasQuery
-                              ? l.countTracks(tracks.length)
-                              : _hours(seconds, l),
-                          13,
-                          w: w600,
-                          c: P.faint,
-                        ),
-                      ],
-                    )
-                  : Row(
-                      key: const ValueKey('songs-bulk-bar'),
-                      children: [
-                        PlayPill(
-                          label: l.actionPlaySelected,
-                          height: 40,
-                          enabled: selectedPlayable.isNotEmpty,
-                          onTap: () {
-                            if (selectedPlayable.isEmpty) return;
-                            app.playList(
-                              selectedPlayable,
+    return Focus(
+      focusNode: widget.listFocus,
+      autofocus: true,
+      onKeyEvent: _onKeyEvent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(40, 8, 40, 0),
+            child: SizedBox(
+              height: 40,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 120),
+                transitionBuilder: (child, animation) =>
+                    FadeTransition(opacity: animation, child: child),
+                layoutBuilder: (cur, prev) => Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [...prev, ?cur],
+                ),
+                child: _selection.isEmpty
+                    ? Row(
+                        key: const ValueKey('songs-toolbar'),
+                        children: [
+                          PlayPill(
+                            height: 40,
+                            enabled: tracks.isNotEmpty,
+                            onTap: () => app.playList(
+                              playable,
                               from: 'library',
                               shuffled: false,
-                            );
-                            setState(() {
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          SoftPill(
+                            label: l.actionShuffle,
+                            icon: 'shuffle',
+                            enabled: tracks.isNotEmpty,
+                            onTap: () => app.playList(
+                              playable,
+                              from: 'library',
+                              shuffled: true,
+                            ),
+                          ),
+                          const Spacer(),
+                          TextTabs(
+                            labels: [
+                              l.sortAddedTime,
+                              app.songSort == LibrarySongSort.title &&
+                                      app.songSortDescending
+                                  ? l.sortTitleZA
+                                  : l.sortTitleAZ,
+                              app.songSort == LibrarySongSort.artist &&
+                                      app.songSortDescending
+                                  ? l.sortArtistZA
+                                  : l.sortArtistAZ,
+                              app.songSort == LibrarySongSort.album &&
+                                      app.songSortDescending
+                                  ? l.sortAlbumZA
+                                  : l.sortAlbumAZ,
+                              app.songSort == LibrarySongSort.duration &&
+                                      app.songSortDescending
+                                  ? l.sortDurationDesc
+                                  : l.sortDurationAsc,
+                            ],
+                            selected: app.songSort.index,
+                            onChanged: (i) =>
+                                app.selectSongSort(LibrarySongSort.values[i]),
+                          ),
+                          const SizedBox(width: 16),
+                          tx(
+                            hasQuery
+                                ? l.countTracks(tracks.length)
+                                : _hours(seconds, l),
+                            13,
+                            w: w600,
+                            c: P.faint,
+                          ),
+                        ],
+                      )
+                    : Row(
+                        key: const ValueKey('songs-bulk-bar'),
+                        children: [
+                          PlayPill(
+                            label: l.actionPlaySelected,
+                            height: 40,
+                            enabled: selectedPlayable.isNotEmpty,
+                            onTap: () {
+                              if (selectedPlayable.isEmpty) return;
+                              app.playList(
+                                selectedPlayable,
+                                from: 'library',
+                                shuffled: false,
+                              );
+                              setState(() {
+                                _selection.clear();
+                                _anchor = null;
+                                _lastTapIndex = null;
+                              });
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          SoftPill(
+                            label: l.menuAddToQueue,
+                            icon: 'queue',
+                            enabled: selectedPlayable.isNotEmpty,
+                            onTap: () {
+                              if (selectedPlayable.isEmpty) return;
+                              app.addAllToQueue(selectedPlayable);
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          SoftPill(
+                            label: l.actionClear,
+                            onTap: () => setState(() {
                               _selection.clear();
                               _anchor = null;
                               _lastTapIndex = null;
-                            });
-                          },
-                        ),
-                        const SizedBox(width: 8),
-                        SoftPill(
-                          label: l.menuAddToQueue,
-                          icon: 'queue',
-                          enabled: selectedPlayable.isNotEmpty,
-                          onTap: () {
-                            if (selectedPlayable.isEmpty) return;
-                            app.addAllToQueue(selectedPlayable);
-                          },
-                        ),
-                        const SizedBox(width: 8),
-                        SoftPill(
-                          label: l.actionClear,
-                          onTap: () => setState(() {
-                            _selection.clear();
-                            _anchor = null;
-                            _lastTapIndex = null;
-                          }),
-                        ),
-                        const Spacer(),
-                        tx(
-                          l.selectedCount(_selection.length),
-                          13,
-                          w: w600,
-                          c: P.faint,
-                        ),
-                      ],
-                    ),
+                            }),
+                          ),
+                          const Spacer(),
+                          tx(
+                            l.selectedCount(_selection.length),
+                            13,
+                            w: w600,
+                            c: P.faint,
+                          ),
+                        ],
+                      ),
+              ),
             ),
           ),
-        ),
-        Expanded(
-          child: noMatch
-              ? Padding(
-                  padding: const EdgeInsets.fromLTRB(40, 16, 40, 0),
-                  child: tx(
-                    l.libraryNoMatch(widget.filter.text),
-                    14,
-                    w: w600,
-                    c: P.faint,
-                  ),
-                )
-              : LayoutBuilder(
-                  builder: (context, box) {
-                    final totalExtent =
-                        _songsTopPad + rowsTotalH + _songsBottomPad;
-                    final maxExtent = math.max(
-                      0.0,
-                      totalExtent - box.maxHeight,
-                    );
-                    _maxExtent = maxExtent;
-                    final marks = <YearMark>[];
-                    final seenMarks = <String>{};
-                    for (final (i, s) in rowsData.sectionRows) {
-                      final label = sort == LibrarySongSort.added
-                          ? (s.year == null ? null : '${s.year}')
-                          : s.section.label;
-                      if (label == null ||
-                          label.isEmpty ||
-                          !seenMarks.add(label)) {
-                        continue;
+          Expanded(
+            child: noMatch
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(40, 16, 40, 0),
+                    child: tx(
+                      l.libraryNoMatch(widget.filter.text),
+                      14,
+                      w: w600,
+                      c: P.faint,
+                    ),
+                  )
+                : LayoutBuilder(
+                    builder: (context, box) {
+                      final totalExtent =
+                          _songsTopPad + rowsTotalH + _songsBottomPad;
+                      final maxExtent = math.max(
+                        0.0,
+                        totalExtent - box.maxHeight,
+                      );
+                      _maxExtent = maxExtent;
+                      final marks = <YearMark>[];
+                      final seenMarks = <String>{};
+                      for (final (i, s) in rowsData.sectionRows) {
+                        final label = sort == LibrarySongSort.added
+                            ? (s.year == null ? null : '${s.year}')
+                            : s.section.label;
+                        if (label == null ||
+                            label.isEmpty ||
+                            !seenMarks.add(label)) {
+                          continue;
+                        }
+                        final target = i == 0
+                            ? 0.0
+                            : _songsTopPad + rowStarts[i];
+                        final frac = maxExtent > 0
+                            ? (target / maxExtent).clamp(0.0, 1.0)
+                            : (rowsTotalH > 0
+                                  ? (rowStarts[i] / rowsTotalH).clamp(0.0, 1.0)
+                                  : 0.0);
+                        marks.add((
+                          label: label,
+                          frac: frac,
+                          hoverLabel: sectionLabel(s),
+                        ));
                       }
-                      final target = i == 0 ? 0.0 : _songsTopPad + rowStarts[i];
-                      final frac = maxExtent > 0
-                          ? (target / maxExtent).clamp(0.0, 1.0)
-                          : (rowsTotalH > 0
-                                ? (rowStarts[i] / rowsTotalH).clamp(0.0, 1.0)
-                                : 0.0);
-                      marks.add((
-                        label: label,
-                        frac: frac,
-                        hoverLabel: sectionLabel(s),
-                      ));
-                    }
-                    return Stack(
-                      children: [
-                        ScrollEdgeFade(
-                          child: ListView.builder(
-                            controller: _scroll,
-                            padding: const EdgeInsets.fromLTRB(
-                              32,
-                              _songsTopPad,
-                              94,
-                              _songsBottomPad,
-                            ),
-                            itemCount: rows.length,
-                            itemExtentBuilder: (i, _) {
-                              final (_, r, gap) = rows[i];
-                              if (r != null) return _songRowH;
-                              return gap == 0 ? _firstMonthH : _monthH;
-                            },
-                            itemBuilder: (_, i) {
-                              final (s, r, gap) = rows[i];
-                              if (r == null) {
-                                return Padding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    8,
-                                    gap == 0 ? 0 : 22,
-                                    36,
-                                    17,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      tx(
-                                        s.section.label,
-                                        12,
-                                        w: w500,
-                                        c: P.faint,
-                                      ),
-                                      const Spacer(),
-                                      tx(
-                                        s.section.count,
-                                        12,
-                                        w: w500,
-                                        c: P.faint,
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }
-                              final idx = r.n - 1;
-                              final track = tracks[idx];
-                              void playFrom() {
-                                final start = playable.indexOf(track);
-                                if (start < 0) return;
-                                app.playList(
-                                  playable,
-                                  start: start,
-                                  from: 'library',
-                                );
-                              }
-
-                              return FadeIn(
-                                delay: math.min(i, 12) * 25,
-                                child: _SongRowView(
-                                  row: r,
-                                  track: track,
-                                  selected: _selection.contains(idx),
-                                  cursor:
-                                      _cursor == idx &&
-                                      widget.listFocus.hasFocus,
-                                  onTap: () =>
-                                      _handleRowTap(idx, track, playFrom),
-                                  onPlay: playFrom,
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                        Positioned(
-                          right: 24,
-                          top: 24,
-                          child: ValueListenableBuilder(
-                            valueListenable: _frac,
-                            builder: (_, frac, _) => _YearScrubber(
-                              frac: frac,
-                              marks: marks,
-                              labelAt: (f) {
-                                if (rows.isEmpty) return '';
-                                final scrollY = maxExtent > 0
-                                    ? f * maxExtent
-                                    : _songsTopPad + f * rowsTotalH;
-                                return sectionLabel(
-                                  rows[rowAtOffset(scrollY)].$1,
-                                );
+                      return Stack(
+                        children: [
+                          ScrollEdgeFade(
+                            child: ListView.builder(
+                              controller: _scroll,
+                              padding: const EdgeInsets.fromLTRB(
+                                32,
+                                _songsTopPad,
+                                94,
+                                _songsBottomPad,
+                              ),
+                              itemCount: rows.length,
+                              itemExtentBuilder: (i, _) {
+                                final (_, r, gap) = rows[i];
+                                if (r != null) return _songRowH;
+                                return gap == 0 ? _firstMonthH : _monthH;
                               },
-                              onPick: (f) {
-                                if (!_scroll.hasClients || maxExtent <= 0) {
-                                  return;
+                              itemBuilder: (_, i) {
+                                final (s, r, gap) = rows[i];
+                                if (r == null) {
+                                  return Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                      8,
+                                      gap == 0 ? 0 : 22,
+                                      36,
+                                      17,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        tx(
+                                          s.section.label,
+                                          12,
+                                          w: w500,
+                                          c: P.faint,
+                                        ),
+                                        const Spacer(),
+                                        tx(
+                                          s.section.count,
+                                          12,
+                                          w: w500,
+                                          c: P.faint,
+                                        ),
+                                      ],
+                                    ),
+                                  );
                                 }
-                                _scroll.animateTo(
-                                  (f * maxExtent).clamp(0.0, maxExtent),
-                                  duration: const Duration(milliseconds: 420),
-                                  curve: Curves.easeOutCubic,
+                                final idx = r.n - 1;
+                                final track = tracks[idx];
+                                void playFrom() {
+                                  final start = playable.indexOf(track);
+                                  if (start < 0) return;
+                                  app.playList(
+                                    playable,
+                                    start: start,
+                                    from: 'library',
+                                  );
+                                }
+
+                                return FadeIn(
+                                  delay: math.min(i, 12) * 25,
+                                  child: _SongRowView(
+                                    row: r,
+                                    track: track,
+                                    selected: _selection.contains(idx),
+                                    cursor:
+                                        _cursor == idx &&
+                                        widget.listFocus.hasFocus,
+                                    onTap: () =>
+                                        _handleRowTap(idx, track, playFrom),
+                                    onPlay: playFrom,
+                                  ),
                                 );
                               },
                             ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-        ),
-      ],
+                          Positioned(
+                            right: 24,
+                            top: 24,
+                            child: ValueListenableBuilder(
+                              valueListenable: _frac,
+                              builder: (_, frac, _) => _YearScrubber(
+                                frac: frac,
+                                marks: marks,
+                                labelAt: (f) {
+                                  if (rows.isEmpty) return '';
+                                  final scrollY = maxExtent > 0
+                                      ? f * maxExtent
+                                      : _songsTopPad + f * rowsTotalH;
+                                  return sectionLabel(
+                                    rows[rowAtOffset(scrollY)].$1,
+                                  );
+                                },
+                                onPick: (f) {
+                                  if (!_scroll.hasClients || maxExtent <= 0) {
+                                    return;
+                                  }
+                                  _scroll.animateTo(
+                                    (f * maxExtent).clamp(0.0, maxExtent),
+                                    duration: const Duration(milliseconds: 420),
+                                    curve: Curves.easeOutCubic,
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -2305,6 +2435,7 @@ class _SongRowsData {
     required this.rowEnds,
     required this.totalHeight,
     required this.totalSeconds,
+    required this.rowOfSong,
   });
 
   final List<(_SongSectionEntry, SongRow?, int)> rows;
@@ -2313,6 +2444,9 @@ class _SongRowsData {
   final List<double> rowEnds;
   final double totalHeight;
   final int totalSeconds;
+
+  /// Visible song index (0-based) → index in [rows].
+  final List<int> rowOfSong;
 }
 
 SongRow _songRow(int n, Track t) => SongRow(

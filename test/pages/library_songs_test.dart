@@ -7,10 +7,13 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
 import 'package:yesplaymusic/l10n/l10n.dart';
+import 'package:yesplaymusic/music/eq.dart';
 import 'package:yesplaymusic/music/models.dart' as m;
+import 'package:yesplaymusic/music/player.dart';
 import 'package:yesplaymusic/music/source.dart';
 import 'package:yesplaymusic/pages/common.dart';
 import 'package:yesplaymusic/pages/library.dart';
+import 'package:yesplaymusic/shortcuts.dart';
 import 'package:yesplaymusic/state.dart';
 import 'package:yesplaymusic/theme.dart';
 import 'package:yesplaymusic/ui.dart';
@@ -40,6 +43,63 @@ class _LinkSource extends Source {
   Future<void> like(String id, bool on) async {}
 }
 
+class _FakeEngine implements PlaybackEngine {
+  @override
+  void Function(Duration)? onPosition, onDuration;
+  @override
+  void Function(bool)? onPlaying;
+  @override
+  void Function()? onCompleted;
+  @override
+  void Function(int)? onInterrupted;
+  @override
+  void Function(String)? onError;
+  @override
+  void Function(String key)? onAdvanced;
+  @override
+  String? queuedKey;
+  @override
+  Duration get duration => Duration.zero;
+  @override
+  Future<void> open(
+    m.AudioStream s, {
+    required String key,
+    bool play = true,
+    Duration? start,
+    String rg = 'no',
+    double gainDb = 0,
+  }) async {}
+  @override
+  Future<void> queueNext(
+    m.AudioStream s, {
+    required String key,
+    String rg = 'no',
+    double gainDb = 0,
+  }) async {}
+  @override
+  Future<void> dropQueued() async {}
+  @override
+  Future<void> setReplayGain(String rg, double gainDb) async {}
+  @override
+  Future<void> setEq(EqSettings s) async {}
+  @override
+  Future<void> play() async {}
+  @override
+  Future<void> pause() async {}
+  @override
+  Future<void> seek(Duration d) async {}
+  @override
+  Future<Duration> readDuration() async => Duration.zero;
+  @override
+  Future<void> setVolume(double v) async {}
+  @override
+  Future<void> setFade(double f) async {}
+  @override
+  Future<void> stop() async {}
+  @override
+  Future<void> dispose() async {}
+}
+
 class _TrackedSong extends Track {
   _TrackedSong()
     : super(title: 'Old song', artist: '', cover: '', seconds: 180);
@@ -53,15 +113,16 @@ class _TrackedSong extends Track {
   }
 }
 
-Track _sourceTrack(String id, {bool unavailable = false}) => Track.of(
-  m.Track(
-    id: id,
-    name: 'Song $id',
-    source: 'test',
-    duration: 180000,
-    unavailable: unavailable,
-  ),
-);
+Track _sourceTrack(String id, {bool unavailable = false, String? title}) =>
+    Track.of(
+      m.Track(
+        id: id,
+        name: title ?? 'Song $id',
+        source: 'test',
+        duration: 180000,
+        unavailable: unavailable,
+      ),
+    );
 
 void main() {
   setUpAll(prepareEnv);
@@ -1281,6 +1342,7 @@ void main() {
         expect(checkIcons(), findsNothing);
         expect(find.text(label((l) => l.selectedCount(1))), findsNothing);
         expect(tester.takeException(), isNull);
+        app.selectSongSort(LibrarySongSort.added);
       },
     );
 
@@ -1325,5 +1387,255 @@ void main() {
       expect(checkIcons(), findsNothing);
       expect(find.text(label((l) => l.selectedCount(1))), findsNothing);
     });
+  });
+  group('songs keyboard navigation', () {
+    Finder rowFinder(Track t, int n) =>
+        find.byKey(ValueKey('song-row-$n-${t.key}'));
+    Finder rowTitle(Track t, int n) => find.descendant(
+      of: rowFinder(t, n),
+      matching: find.byWidgetPredicate((w) => w is Text && w.data == t.title),
+    );
+    String label(String Function(AppLocalizations l) pick) =>
+        pick(lookupAppLocalizations(const Locale('en')));
+
+    bool hasCursorOutline(WidgetTester tester, Track t, int n) {
+      final boxes = find.descendant(
+        of: rowFinder(t, n),
+        matching: find.byType(AnimatedContainer),
+      );
+      for (final e in boxes.evaluate()) {
+        final d = (e.widget as AnimatedContainer).decoration;
+        if (d is ShapeDecoration && d.shape is OutlinedBorder) {
+          final side = (d.shape as OutlinedBorder).side;
+          if (side.width == 1 && side.color == accent) return true;
+        }
+      }
+      return false;
+    }
+
+    Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'arrow keys, PageUp/Down, Home and End move and scroll cursor',
+      (tester) async {
+        final app = _LibraryApp();
+        addTearDown(app.dispose);
+        final tracks = [
+          for (var i = 0; i < 40; i++) _sourceTrack('t$i', title: 'Track $i'),
+        ];
+        app.library.tracks = tracks;
+        await pumpSongs(tester, app);
+
+        await press(tester, LogicalKeyboardKey.arrowDown);
+        expect(hasCursorOutline(tester, tracks[0], 1), isTrue);
+        var controller = tester
+            .widget<ListView>(find.byType(ListView))
+            .controller!;
+        expect(controller.offset, 0.0);
+
+        await press(tester, LogicalKeyboardKey.end);
+        expect(hasCursorOutline(tester, tracks[39], 40), isTrue);
+        controller = tester.widget<ListView>(find.byType(ListView)).controller!;
+        expect(controller.offset, greaterThan(0));
+        final listRect = tester.getRect(find.byType(ListView));
+        final lastRect = tester.getRect(rowFinder(tracks[39], 40));
+        expect(lastRect.bottom, lessThanOrEqualTo(listRect.bottom + 1));
+
+        await press(tester, LogicalKeyboardKey.home);
+        expect(hasCursorOutline(tester, tracks[0], 1), isTrue);
+        controller = tester.widget<ListView>(find.byType(ListView)).controller!;
+        final homeListTop = tester.getRect(find.byType(ListView)).top;
+        final homeRowRect = tester.getRect(rowFinder(tracks[0], 1));
+        expect(homeRowRect.top - homeListTop, closeTo(8, 0.5));
+
+        final listHeight = tester.getSize(find.byType(ListView)).height;
+        final pageRows = (listHeight / 52).floor();
+        await press(tester, LogicalKeyboardKey.pageDown);
+        expect(
+          hasCursorOutline(tester, tracks[pageRows], pageRows + 1),
+          isTrue,
+        );
+        await press(tester, LogicalKeyboardKey.pageUp);
+        expect(hasCursorOutline(tester, tracks[0], 1), isTrue);
+
+        // Clamping at both ends.
+        await press(tester, LogicalKeyboardKey.arrowUp);
+        expect(hasCursorOutline(tester, tracks[0], 1), isTrue);
+        await press(tester, LogicalKeyboardKey.end);
+        await press(tester, LogicalKeyboardKey.arrowDown);
+        expect(hasCursorOutline(tester, tracks[39], 40), isTrue);
+
+        // Cursor outline is only shown while the list has focus.
+        await tester.tap(find.byType(EditableText));
+        await tester.pumpAndSettle();
+        expect(hasCursorOutline(tester, tracks[39], 40), isFalse);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('Enter plays the cursor track and ignores unavailable rows', (
+      tester,
+    ) async {
+      final prevFactory = AppState.engineFactory;
+      AppState.engineFactory = _FakeEngine.new;
+      addTearDown(() => AppState.engineFactory = prevFactory);
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      app.clearQueue();
+      final alpha = _sourceTrack('alpha');
+      final bad = _sourceTrack('bad', unavailable: true);
+      final gamma = _sourceTrack('gamma');
+      app.library.tracks = [alpha, bad, gamma];
+      await pumpSongs(tester, app);
+
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect([for (final t in app.queue) t.key], ['test:alpha', 'test:gamma']);
+      expect(app.index, 0);
+      expect(app.playing, isTrue);
+
+      app.clearQueue();
+      await tester.pumpAndSettle();
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(hasCursorOutline(tester, bad, 2), isTrue);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(app.queue, isEmpty);
+      expect(app.playing, isFalse);
+
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(hasCursorOutline(tester, gamma, 3), isTrue);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect([for (final t in app.queue) t.key], ['test:alpha', 'test:gamma']);
+      expect(app.index, 1);
+      expect(app.playing, isTrue);
+
+      // Enter on the current track toggles playback.
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(app.playing, isFalse);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(app.playing, isTrue);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('full Esc transition sequence and fall-through', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final app = _LibraryApp();
+      addTearDown(app.dispose);
+      final alpha = _sourceTrack('alpha');
+      final beta = _sourceTrack('beta');
+      app.library.tracks = [alpha, beta];
+      var fellThrough = false;
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF0B0B0D),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          builder: (context, _) {
+            syncGlobalL10n(context);
+            return AppScope(
+              state: app,
+              child: Focus(
+                canRequestFocus: false,
+                onKeyEvent: (_, e) {
+                  if (e is KeyDownEvent &&
+                      e.logicalKey == LogicalKeyboardKey.escape) {
+                    fellThrough = true;
+                  }
+                  return KeyEventResult.ignored;
+                },
+                child: const LibraryPage(tab: 'songs'),
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(EditableText), 'alpha');
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        'alpha',
+      );
+      expect(find.text(beta.title), findsNothing);
+
+      // 1. Esc clears text and keeps focus in the filter field.
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        isEmpty,
+      );
+      expect(find.text(beta.title), findsOneWidget);
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .focusNode
+            .hasFocus,
+        isTrue,
+      );
+
+      // 2. Esc with an empty field focuses the list.
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .focusNode
+            .hasFocus,
+        isFalse,
+      );
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(hasCursorOutline(tester, alpha, 1), isTrue);
+
+      // 3. Select a row, then Esc clears selection but keeps cursor and focus.
+      await tester.tapAt(tester.getCenter(rowTitle(alpha, 1)));
+      await tester.pumpAndSettle();
+      expect(find.text(label((l) => l.selectedCount(1))), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(find.text(label((l) => l.selectedCount(1))), findsNothing);
+      expect(hasCursorOutline(tester, alpha, 1), isTrue);
+      expect(fellThrough, isFalse);
+
+      // 4. Esc with empty query and no selection falls through.
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(fellThrough, isTrue);
+    });
+
+    testWidgets(
+      'ShortcutHandler keeps Space play/pause and lets arrows reach page',
+      (tester) async {
+        final app = _LibraryApp();
+        final handler = ShortcutHandler(app)..attach();
+        addTearDown(() {
+          handler.detach();
+          app.dispose();
+        });
+        app.clearQueue();
+        final alpha = _sourceTrack('alpha');
+        final beta = _sourceTrack('beta');
+        app.library.tracks = [alpha, beta];
+        await pumpSongs(tester, app);
+
+        expect(app.playing, isFalse);
+        await press(tester, LogicalKeyboardKey.space);
+        expect(app.playing, isTrue);
+        await press(tester, LogicalKeyboardKey.space);
+        expect(app.playing, isFalse);
+
+        await press(tester, LogicalKeyboardKey.arrowDown);
+        expect(hasCursorOutline(tester, alpha, 1), isTrue);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }
