@@ -17,6 +17,7 @@ import '../lyrics/provider_lyrics.dart' as pl;
 import '../music/models.dart';
 import '../net/proxy.dart';
 import '../music/source.dart';
+import '../system.dart';
 import '../version.dart';
 import 'locale.dart';
 import 'manifest.dart';
@@ -576,8 +577,9 @@ class PluginSource extends Source {
     _settings[key] = value;
     _to.send(['setting', key, value]);
     await Directory(dataDir).create(recursive: true);
-    await File(p.join(dataDir, 'settings.json'))
-        .writeAsString(jsonEncode(_settings));
+    final file = p.join(dataDir, 'settings.json');
+    await File(file).writeAsString(jsonEncode(_settings));
+    restrictFilePermissions(file);
   }
 
   @override

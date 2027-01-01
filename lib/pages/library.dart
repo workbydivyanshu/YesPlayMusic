@@ -2093,7 +2093,8 @@ class _SongsBodyState extends State<_SongsBody> {
   Widget build(BuildContext context) {
     final app = context.app;
     final l = context.l10n;
-    final lib = app.library!;
+    final lib = app.library;
+    if (lib == null) return const SizedBox.shrink();
     if (lib.tracks.isEmpty &&
         lib.loading.contains('tracks') &&
         !lib.errors.containsKey('tracks')) {
@@ -3111,7 +3112,8 @@ class _PlaylistsBodyState extends State<_PlaylistsBody> {
   Widget build(BuildContext context) {
     final app = context.app;
     final l = context.l10n;
-    final lib = app.library!;
+    final lib = app.library;
+    if (lib == null) return const SizedBox.shrink();
     final source = app.sourceId;
     final all = [
       for (final p in lib.playlists)
@@ -3411,7 +3413,8 @@ class _ArtistsBodyState extends State<_ArtistsBody> {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
-    final lib = app.library!;
+    final lib = app.library;
+    if (lib == null) return const SizedBox.shrink();
     final empty = _emptyState(
       context,
       app,

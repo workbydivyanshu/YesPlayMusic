@@ -200,6 +200,23 @@ void main() {
       expect(CoverColors.instance.peek('cached'), palette);
     });
 
+    test('fallback entries are bounded in memory (fallback ledger)', () async {
+      CoverColors.instance.debugExtractor = (id) async => null;
+      await CoverColors.instance.preload([
+        for (var i = 0; i < 400; i++) 'broken-$i',
+      ]);
+      expect(
+        CoverColors.instance.debugCacheSize,
+        lessThanOrEqualTo(256),
+        reason: 'failed extractions must not grow the memory cache unboundedly',
+      );
+      // The most recent fallback is still available synchronously.
+      expect(
+        CoverColors.instance.peek('broken-399'),
+        CoverPalette.fallback,
+      );
+    });
+
     test('batches notifications from completed extractions', () async {
       final completers = {
         'a': Completer<CoverPalette?>(),

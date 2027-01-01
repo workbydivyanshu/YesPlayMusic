@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
 import 'analytics.dart';
+import 'atomic_file.dart';
 import 'cover_color.dart';
 import 'data.dart';
 import 'l10n/l10n.dart';
@@ -409,8 +410,14 @@ class AppState extends ChangeNotifier {
   final Map<String, List<Track>> _albumTracks = {};
 
   bool get hasLibrary => (local?.trackCount ?? 0) > 0;
-  Album? albumOf(String id) =>
-      _remoteAlbums[id] ?? libraryAlbums.where((a) => a.id == id).firstOrNull;
+  Album? albumOf(String id) {
+    final remote = _remoteAlbums.remove(id);
+    if (remote != null) {
+      _remoteAlbums[id] = remote;
+      return remote;
+    }
+    return libraryAlbums.where((a) => a.id == id).firstOrNull;
+  }
 
   /// 专辑的曲目；没加载过的返回 null。
   List<Track>? albumTracks(String id) => _albumTracks[id];
@@ -906,7 +913,8 @@ class AppState extends ChangeNotifier {
       if (s.can(Op.account)) _refreshAccount(s);
     }
     // 上次放的歌是插件的：插件到了才知道喜欢没有、才取得到歌词
-    if (hasQueue && track.ref!.source != 'local') {
+    final last = track.ref;
+    if (hasQueue && last != null && last.source != 'local') {
       checkLiked([track]);
       if (_lyrics.isEmpty) _loadLyrics(track);
     }
@@ -1559,6 +1567,8 @@ class AppState extends ChangeNotifier {
   void setSource(String id) {
     if (id == sourceId && id == _sourceId) return;
     _sourceId = id;
+    _remoteAlbums.clear();
+    _likeKnown.clear();
     _savePrefs({'source': id});
     Analytics.instance.event('source_change', {'music_source': id});
     // 上一个源的歌不留在队列里
@@ -1586,9 +1596,10 @@ class AppState extends ChangeNotifier {
 
   static void _savePrefs(Map<String, Object?> change) {
     try {
-      final f = File(_prefsPath());
-      f.parent.createSync(recursive: true);
-      f.writeAsStringSync(jsonEncode({..._prefs(), ...change}));
+      atomicWriteStringSync(
+        _prefsPath(),
+        jsonEncode({..._prefs(), ...change}),
+      );
     } on FileSystemException catch (e) {
       debugPrint('prefs: $e');
     }
@@ -1919,13 +1930,22 @@ class AppState extends ChangeNotifier {
 
   // 插件专辑：转成界面的 Album，和本地专辑一样由 AlbumPage 显示。
   final Map<String, Album> _remoteAlbums = {};
+  static const _maxRemoteAlbums = 500;
+
+  void _rememberRemoteAlbum(String id, Album album) {
+    _remoteAlbums.remove(id);
+    _remoteAlbums[id] = album;
+    while (_remoteAlbums.length > _maxRemoteAlbums) {
+      _remoteAlbums.remove(_remoteAlbums.keys.first);
+    }
+  }
 
   /// 记下插件专辑，返回 AlbumPage 用的 id。
   String putAlbum(String source, m.AlbumPage page) {
     final a = page.album;
     final id = '@$source/${a.id}';
     final first = a.artists.firstOrNull;
-    _remoteAlbums[id] = _withCachedRelease(
+    final album = _withCachedRelease(
       Album(
         id: id,
         title: a.name,
@@ -1942,6 +1962,7 @@ class AppState extends ChangeNotifier {
             : remoteRoute('artist', source, first.id),
       ),
     );
+    _rememberRemoteAlbum(id, album);
     _albumTracks[id] = [
       for (final t in page.tracks)
         if (!t.unavailable)
@@ -2375,7 +2396,7 @@ class AppState extends ChangeNotifier {
             : remoteRoute('artist', source, first.id),
       ),
     );
-    _remoteAlbums.putIfAbsent(id, () => al);
+    if (!_remoteAlbums.containsKey(id)) _rememberRemoteAlbum(id, al);
     return al;
   }
 
@@ -4959,7 +4980,7 @@ class AppState extends ChangeNotifier {
         .like(ref.id, on)
         .then(
           (_) {
-            _likeKnown.add(k);
+            _rememberLikeKnown(k);
             _libraryTrack(s, tr, on);
           },
           onError: (Object e) {
@@ -5032,13 +5053,23 @@ class AppState extends ChangeNotifier {
 
   /// 已经向源问过是否喜欢的歌（Track.key）。
   final Set<String> _likeKnown = {};
+  static const _maxLikeKnown = 8000;
+
+  void _rememberLikeKnown(String key) {
+    _likeKnown.remove(key);
+    _likeKnown.add(key);
+    while (_likeKnown.length > _maxLikeKnown) {
+      _likeKnown.remove(_likeKnown.first);
+    }
+  }
 
   /// 向源查一批歌是否已喜欢，更新 [liked]。问过的不再问；查不到就算了。
   Future<void> checkLiked(Iterable<Track> ts) async {
     final bySource = <String, Map<String, String>>{}; // 源 → 歌 id → key
     for (final t in ts) {
       final ref = t.ref;
-      if (ref == null || ref.id.isEmpty || !_likeKnown.add(t.key)) continue;
+      if (ref == null || ref.id.isEmpty || _likeKnown.contains(t.key)) continue;
+      _rememberLikeKnown(t.key);
       (bySource[ref.source] ??= {})[ref.id] = t.key;
     }
     for (final MapEntry(key: src, value: ids) in bySource.entries) {

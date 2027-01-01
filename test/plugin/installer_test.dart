@@ -161,6 +161,10 @@ void main() {
         fetchPlugin('ftp://x.example/p.json', pluginsRoot: root),
         throwsA(isA<InstallError>()),
       );
+      await expectLater(
+        fetchPlugin('http://example.com/p.json', pluginsRoot: root),
+        throwsA(isA<InstallError>()),
+      );
       expect(
         Directory(root)
             .listSync()

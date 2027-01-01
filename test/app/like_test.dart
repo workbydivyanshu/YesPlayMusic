@@ -44,6 +44,23 @@ class _ReadOnlySource extends Source {
   }
 }
 
+/// 只支持查询已喜欢状态的源。
+class _IsLikedSource extends Source {
+  @override
+  final info = const m.SourceInfo(id: 'isliked', name: 'IsLiked');
+
+  @override
+  final ops = {Op.isLiked};
+
+  var calls = 0;
+
+  @override
+  Future<Map<String, bool>> isLiked(List<String> ids) async {
+    calls++;
+    return {for (final id in ids) id: true};
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -147,5 +164,50 @@ void main() {
     expect(src.calls, [true, true]);
     src.pending.last.complete();
     await pumpEventQueue();
+  });
+
+  group('source-change cleanup and bounds', () {
+    Track likedTrack(String id) => Track.of(
+      m.Track(id: id, name: 'Song $id', source: 'isliked', duration: 1000),
+    );
+
+    test('checkLiked re-queries after switching source and back', () async {
+      final s = _IsLikedSource();
+      app.sources.add(s);
+      final tr = likedTrack('q1');
+      await app.checkLiked([tr]);
+      expect(s.calls, 1);
+      await app.checkLiked([tr]);
+      expect(s.calls, 1);
+
+      app.setSource('local');
+      app.setSource('isliked');
+      await app.checkLiked([tr]);
+      expect(s.calls, 2);
+    });
+
+    test('likeKnown cache is LRU-bounded', () async {
+      final s = _IsLikedSource();
+      app.sources.add(s);
+      final tracks = [for (var i = 0; i <= 8000; i++) likedTrack('k$i')];
+      await app.checkLiked(tracks);
+      expect(s.calls, 1);
+      // The oldest key was evicted, so asking for it again re-queries the source.
+      await app.checkLiked([tracks.first]);
+      expect(s.calls, 2);
+      // A recent key is still remembered.
+      await app.checkLiked([tracks.last]);
+      expect(s.calls, 2);
+    });
+
+    test('remote album cache is cleared on source change', () {
+      app.putAlbum(
+        'isliked',
+        const m.AlbumPage(album: m.Album(id: 'alb', name: 'Album')),
+      );
+      expect(app.albumOf('@isliked/alb'), isNotNull);
+      app.setSource('isliked');
+      expect(app.albumOf('@isliked/alb'), isNull);
+    });
   });
 }

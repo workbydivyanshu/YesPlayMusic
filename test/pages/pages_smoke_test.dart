@@ -169,8 +169,10 @@ void main() {
   });
 
   // 设置页的每个标签页。
-  // 「通用」已能在最小窗口（1280）放下；「快捷键」「MCP」两列仍放不下，
-  // 这里先用 1440 宽测，最小窗口那条见下面 skip 的测试。
+  // 「通用」已能在最小窗口（1280）放下；「快捷键」「MCP」两列放不下，
+  // 所以这里用 1440 宽测。最小窗口（1280）的版本已删除：那两列在 1280 下
+  // 布局溢出是已知设计问题（等设计处理），保留一个永远 skip 的测试只会
+  // 掩盖真实的回归。
   Future<void> settingsTabs(WidgetTester t, double width) async {
     await boot(t, width: width);
     app.open('/settings');
@@ -232,6 +234,30 @@ void main() {
   });
 
   testWidgets('设置页各标签', (t) => settingsTabs(t, 1440));
+
+  for (final tab in ['songs', 'playlists', 'artists']) {
+    testWidgets('library body handles library becoming null ($tab)', (t) async {
+      final state = AppState();
+      final folder = Directory.systemTemp.createTempSync('ypm_null_guard_');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      wav(
+        folder.uri.resolve('song.wav').toFilePath(),
+        info: {'INAM': 'Guard Track', 'IART': 'Guard Artist'},
+      );
+      await t.runAsync(() => state.loadLibrary(folders: [folder.path]));
+      state.open('/library/$tab');
+      t.view.physicalSize = const Size(1280, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(appFor(state));
+      await _frames(t);
+      expect(t.takeException(), isNull);
+      state.setSource('missing-source');
+      await _frames(t);
+      expect(t.takeException(), isNull);
+      state.dispose();
+    });
+  }
 
   testWidgets('General Settings switches fit the minimum window', (t) async {
     await boot(t);
@@ -484,12 +510,6 @@ void main() {
       expect(find.text('键盘媒体键与耳机按键'), visibility);
     });
   }
-  testWidgets(
-    '设置页各标签（最小窗口）',
-    (t) => settingsTabs(t, 1280),
-    skip: true, // 已知问题：「快捷键」「MCP」两列在最小窗口下溢出，等设计
-  );
-
   testWidgets(
     'Manage plugins in source switcher opens Plugins even when already in Settings',
     (t) async {

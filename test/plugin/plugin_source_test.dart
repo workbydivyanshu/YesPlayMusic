@@ -40,6 +40,10 @@ void main() {
     await expectLater(s.album('x'), sourceError(SourceErrorKind.unsupported));
 
     await s.setSetting('server', 'http://127.0.0.1:${server.port}');
+    if (!Platform.isWindows) {
+      final settings = File(p.join(data, 'fixture', 'settings.json'));
+      expect(settings.statSync().mode & 0x1FF, 0x180);
+    }
     final r = await s.search('Hammer', SearchKind.tracks);
     expect(r.tracks.single.name, 'Hammer|1');
     expect(r.tracks.single.key, 'fixture:1');

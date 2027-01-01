@@ -138,6 +138,7 @@ class _PluginSettingsState extends State<_PluginSettings> {
         final f = File(_dataFile);
         await f.parent.create(recursive: true);
         await f.writeAsString(jsonEncode({..._saved, ...values}));
+        restrictFilePermissions(f.path);
       }
       if (_programs != app.allowPrograms.contains(_mf.id)) {
         await app.setAllowPrograms(_mf.id, _programs);

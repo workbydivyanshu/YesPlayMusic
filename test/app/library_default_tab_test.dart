@@ -52,6 +52,17 @@ void main() {
     app1.setLibraryDefaultTab(LibraryDefaultTab.songs);
     expect(app1.libraryDefaultTab, LibraryDefaultTab.songs);
     expect(app1.defaultLibraryPath, '/library/songs');
+    // Atomic prefs write: no temp file left behind, valid JSON on disk.
+    expect(
+      File(
+        p.join(AppState.supportDir(), 'prefs.json.tmp'),
+      ).existsSync(),
+      isFalse,
+    );
+    expect(
+      (jsonDecode(_prefsFile().readAsStringSync()) as Map)['libraryDefaultTab'],
+      'songs',
+    );
 
     final app2 = AppState();
     addTearDown(app2.dispose);

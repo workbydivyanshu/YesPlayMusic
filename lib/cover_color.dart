@@ -180,6 +180,10 @@ class CoverColors extends ChangeNotifier {
   static const defaultSaveDebounce = Duration(milliseconds: 500);
 
   final _cache = <String, CoverPalette>{};
+  // 提取失败时缓存的 fallback 条目（插入有序，最旧在前），单独限量，
+  // 避免坏封面/离线封面让内存里的 fallback 无限增长。
+  final _fallbacks = <String>{};
+  static const _maxFallbackEntries = 256;
   final _requests = <String, _CoverColorRequest>{};
   final _foregroundQueue = Queue<_CoverColorRequest>();
   final _preloadQueue = Queue<_CoverColorRequest>();
@@ -315,6 +319,7 @@ class CoverColors extends ChangeNotifier {
     _saveTimer?.cancel();
     _saveTimer = null;
     _cache.clear();
+    _fallbacks.clear();
     _diskEntries.clear();
     final path = _diskPath;
     if (path != null) {
@@ -339,6 +344,7 @@ class CoverColors extends ChangeNotifier {
     _notifyTimer?.cancel();
     _notifyTimer = null;
     _cache.clear();
+    _fallbacks.clear();
     _requests.clear();
     _foregroundQueue.clear();
     _preloadQueue.clear();
@@ -353,9 +359,13 @@ class CoverColors extends ChangeNotifier {
   @visibleForTesting
   void debugPut(String coverId, CoverPalette palette) {
     _cache[coverId] = palette;
+    _fallbacks.remove(coverId);
     _recordDiskEntry(coverId, palette.dominant.toARGB32());
     _notifyNow();
   }
+
+  @visibleForTesting
+  int get debugCacheSize => _cache.length;
 
   void _pumpQueue() {
     while (_runningExtractions < _maxConcurrentExtractions) {
@@ -387,7 +397,10 @@ class CoverColors extends ChangeNotifier {
         _cache[request.coverId] = palette;
         _requests.remove(request.coverId);
         if (extracted != null) {
+          _fallbacks.remove(request.coverId);
           _recordDiskEntry(request.coverId, extracted.dominant.toARGB32());
+        } else {
+          _rememberFallback(request.coverId);
         }
         _scheduleNotify();
         request.completer.complete(palette);
@@ -422,11 +435,22 @@ class CoverColors extends ChangeNotifier {
     _scheduleSave();
   }
 
+  void _rememberFallback(String coverId) {
+    _fallbacks.remove(coverId);
+    _fallbacks.add(coverId);
+    while (_fallbacks.length > _maxFallbackEntries) {
+      final oldest = _fallbacks.first;
+      _fallbacks.remove(oldest);
+      _cache.remove(oldest);
+    }
+  }
+
   void _trimDiskEntries() {
     while (_diskEntries.length > _maxEntries) {
       final oldest = _diskEntries.keys.first;
       _diskEntries.remove(oldest);
       _cache.remove(oldest);
+      _fallbacks.remove(oldest);
     }
   }
 

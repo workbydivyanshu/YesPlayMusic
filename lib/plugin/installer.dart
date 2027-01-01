@@ -167,6 +167,12 @@ bool permissionsGrow(PluginManifest current, PluginManifest next) {
   return net || proc || localIpc || playerAccess;
 }
 
+bool _isLocalHost(Uri u) => u.host == 'localhost' || u.host == '127.0.0.1';
+
+/// 下载地址只允许 HTTPS；明文 HTTP 仅限本机（localhost / 127.0.0.1）。
+bool _isSecureUrl(Uri u) =>
+    u.isScheme('https') || (u.isScheme('http') && _isLocalHost(u));
+
 const _maxBytes = 50 * 1024 * 1024;
 
 /// 解压后的总大小和文件数上限，防 zip 炸弹。
@@ -191,9 +197,7 @@ Future<PluginPackage> fetchPlugin(
     if (gh != null) return await _fromGitHub(http, gh, stage);
     final url = input.contains('://') ? input : 'https://$input';
     final u = Uri.tryParse(url);
-    if (u == null ||
-        u.host.isEmpty ||
-        !(u.isScheme('https') || u.isScheme('http'))) {
+    if (u == null || u.host.isEmpty || !_isSecureUrl(u)) {
       throw InstallError(L.pluginErrInvalidLink);
     }
     if (u.path.toLowerCase().endsWith('.zip')) {
@@ -683,6 +687,7 @@ Future<Uint8List> _get(HttpClient http, Uri url) async =>
 
 /// 404 时返回 null。
 Future<Uint8List?> _tryGet(HttpClient http, Uri url) async {
+  if (!_isSecureUrl(url)) throw InstallError(L.pluginErrInvalidLink);
   final req = await http.getUrl(url);
   if (url.host == 'api.github.com') {
     req.headers.set('Accept', 'application/vnd.github+json');
