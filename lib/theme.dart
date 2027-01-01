@@ -63,6 +63,34 @@ class Palette {
     floating: Color(0xFFFFFFFF),
     tip: Color(0xFF2E2E33),
   );
+
+  /// Opt-in light "Sage + Cream" theme (AA-checked palette, see theme spec §3).
+  static const sageCream = Palette(
+    dark: false,
+    ground: Color(0xFFF5F0E6),
+    surface: Color(0xFFECE4D3),
+    raised: Color(0xFFE3DAC6),
+    hover: Color(0xFFD8CEB8),
+    line: Color(0x1F2C2A20),
+    ink: Color(0xFF232B24),
+    muted: Color(0xFF4F5648),
+    faint: Color(0xFF5C5646),
+    thumb: Color(0xFFFBF8F0),
+    floating: Color(0xFFFBF8F0),
+    tip: Color(0xFF2A2F27),
+  );
+}
+
+/// App-wide theme choice persisted in prefs (`theme`).
+enum AppTheme {
+  defaultTheme('default'),
+  sageCream('sageCream');
+
+  const AppTheme(this.key);
+  final String key;
+
+  static AppTheme fromKey(Object? key) =>
+      values.firstWhere((t) => t.key == key, orElse: () => AppTheme.defaultTheme);
 }
 
 /// 全局当前色板。主题切换时整棵树会重建。
@@ -70,6 +98,25 @@ Palette P = Palette.darkPalette;
 
 /// 主题色（设置里可换），深浅两套。
 Color accent = const Color(0xFFD6B0FA);
+
+/// Sage accent for Sage + Cream on light surfaces.
+const sageAccent = Color(0xFF4A5C41);
+
+/// Sage accent for elements drawn on dark cover/overlay surfaces.
+const sageAccentOnDark = Color(0xFFDCE7D2);
+
+/// Family anchor for decorative previews only (not text-safe).
+const sageAccentSoft = Color(0xFF7A8B6F);
+
+/// Accent used on always-dark surfaces (Now Playing, Coverflow, comments).
+/// Equals [accent] in the default theme.
+Color accentOnDark = accent;
+
+/// Theme-aware status colors; default values match the dark theme.
+Color get errorColor => P.dark ? const Color(0xFFFF8589) : const Color(0xFFB3261E);
+Color get warnColor => P.dark ? const Color(0xFFF5B14C) : const Color(0xFF7A4E00);
+Color get successColor => P.dark ? const Color(0xFF30A46C) : const Color(0xFF1B6E45);
+Color get dangerInk => P.dark ? heart : const Color(0xFFB3263A);
 
 /// 32-bit FNV-1a hash: stable across runs (unlike [String.hashCode]).
 int stableHash(String s) {

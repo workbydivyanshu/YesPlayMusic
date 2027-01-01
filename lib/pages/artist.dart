@@ -715,7 +715,7 @@ class _HotRow extends StatelessWidget {
                       builder: (_, hh, _) => Ico(
                         liked ? 'heart-filled' : 'heart',
                         size: 16,
-                        color: liked ? heart : (hh ? P.ink : P.muted),
+                        color: liked ? dangerInk : (hh ? P.ink : P.muted),
                       ),
                     ),
                   if (h) ...[

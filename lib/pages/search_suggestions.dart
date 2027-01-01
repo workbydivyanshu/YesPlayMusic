@@ -38,7 +38,7 @@ class SearchSuggestionsPanel extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           decoration: squircle(
             18,
-            color: P.dark ? const Color(0xFF17171A) : white,
+            color: P.dark ? const Color(0xFF17171A) : P.floating,
             side: BorderSide(color: P.dark ? wa(0.08) : ba(0.08)),
             shadows: [
               BoxShadow(

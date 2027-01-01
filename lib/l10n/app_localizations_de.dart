@@ -463,6 +463,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsAccentColor => 'Akzentfarbe';
 
   @override
+  String get settingsTheme => 'Design';
+
+  @override
+  String get themeDefault => 'Standard';
+
+  @override
+  String get themeSageCream => 'Salbei + Creme';
+
+  @override
+  String get settingsThemeSageCreamHint =>
+      'Salbei + Creme verwendet einen eigenen Salbei-Akzent.';
+
+  @override
   String get settingsLanguage => 'Sprache';
 
   @override

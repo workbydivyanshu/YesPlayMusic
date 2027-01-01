@@ -920,14 +920,20 @@ class _ShortcutEditorPopoverState extends State<_ShortcutEditorPopover> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: squircle(
                 10,
-                color: const Color(0x1AE5484D),
-                side: const BorderSide(color: Color(0x66E5484D)),
+                color: P.dark
+                    ? const Color(0x1AE5484D)
+                    : const Color(0x1AB3263A),
+                side: BorderSide(
+                  color: P.dark
+                      ? const Color(0x66E5484D)
+                      : const Color(0x66B3263A),
+                ),
               ),
               child: tx(
                 l.shortcutConflictUsedBy(conflict.label(l)),
                 12,
                 w: w600,
-                c: const Color(0xFFFF6B81),
+                c: P.dark ? const Color(0xFFFF6B81) : const Color(0xFFB3263A),
               ),
             ),
           ],

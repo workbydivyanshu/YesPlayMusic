@@ -462,6 +462,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsAccentColor => 'Акцентный цвет';
 
   @override
+  String get settingsTheme => 'Тема';
+
+  @override
+  String get themeDefault => 'По умолчанию';
+
+  @override
+  String get themeSageCream => 'Шалфей + Крем';
+
+  @override
+  String get settingsThemeSageCreamHint =>
+      'Тема «Шалфей + Крем» использует собственный шалфейный акцент.';
+
+  @override
   String get settingsLanguage => 'Язык';
 
   @override

@@ -79,6 +79,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
   final state = AppState();
   late int _swatch = state.swatch;
   late String _lang = state.lang;
+  late AppTheme _theme = state.theme;
   late final _keys = ShortcutHandler(state);
   late final _globalKeys = GlobalShortcutService(state);
   late final _media = MediaSession(state);
@@ -88,6 +89,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
   @override
   void initState() {
     super.initState();
+    state.applyTheme();
     state.addListener(_onState);
     _keys.attach();
     _globalKeys.attach();
@@ -118,11 +120,13 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
   void _onState() {
     final swatchChanged = state.swatch != _swatch;
     final langChanged = state.lang != _lang;
-    if (!swatchChanged && !langChanged) return;
+    final themeChanged = state.theme != _theme;
+    if (!swatchChanged && !langChanged && !themeChanged) return;
     _swatch = state.swatch;
     _lang = state.lang;
-    if (swatchChanged) state.applyTheme();
-    if (langChanged) setState(() {});
+    _theme = state.theme;
+    if (swatchChanged || themeChanged) state.applyTheme();
+    if (langChanged || themeChanged) setState(() {});
     void mark(Element e) {
       e.markNeedsBuild();
       e.visitChildren(mark);
@@ -147,7 +151,7 @@ class _YesPlayMusicState extends State<YesPlayMusic> {
   Widget build(BuildContext context) {
     return WidgetsApp(
       title: 'YesPlayMusic',
-      color: const Color(0xFF0B0B0D),
+      color: P.ground,
       debugShowCheckedModeBanner: false,
       locale: state.locale,
       supportedLocales: AppLocalizations.supportedLocales,

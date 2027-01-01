@@ -1015,6 +1015,30 @@ abstract class AppLocalizations {
   /// **'主题色'**
   String get settingsAccentColor;
 
+  /// No description provided for @settingsTheme.
+  ///
+  /// In zh, this message translates to:
+  /// **'主题'**
+  String get settingsTheme;
+
+  /// No description provided for @themeDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认'**
+  String get themeDefault;
+
+  /// No description provided for @themeSageCream.
+  ///
+  /// In zh, this message translates to:
+  /// **'鼠尾草 + 奶油'**
+  String get themeSageCream;
+
+  /// No description provided for @settingsThemeSageCreamHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'「鼠尾草 + 奶油」主题使用固定的鼠尾草主题色。'**
+  String get settingsThemeSageCreamHint;
+
   /// No description provided for @settingsLanguage.
   ///
   /// In zh, this message translates to:

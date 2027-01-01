@@ -403,50 +403,128 @@ class _Appearance extends StatelessWidget {
           padding: const EdgeInsets.only(top: 10, bottom: 10),
           child: _row(
             52,
-            l.settingsAccentColor,
+            l.settingsTheme,
             Row(
               children: [
-                for (final (i, col)
-                    in (app.isDark ? swatchesDark : swatchesLight).indexed) ...[
+                for (final (i, t) in AppTheme.values.indexed) ...[
                   if (i > 0) const SizedBox(width: 6),
-                  Tap(
-                    tip: swatchNames[i],
-                    onTap: () => app.setSwatch(i),
-                    builder: (_, h, _) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      width: 32,
-                      height: 32,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          width: 2,
-                          color: app.swatch == i
-                              ? P.ink
-                              : P.ink.withValues(alpha: 0),
-                        ),
-                      ),
-                      child: AnimatedScale(
-                        scale: h && app.swatch != i ? 1.12 : 1,
-                        duration: const Duration(milliseconds: 260),
-                        curve: bouncy,
-                        child: Container(
-                          width: 24,
-                          height: 24,
+                  Builder(
+                    builder: (_) {
+                      final selected = app.theme == t;
+                      final sage = t == AppTheme.sageCream;
+                      return Tap(
+                        tip: sage ? l.themeSageCream : l.themeDefault,
+                        onTap: () => app.setTheme(t),
+                        builder: (_, h, _) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          width: 32,
+                          height: 32,
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: col,
                             shape: BoxShape.circle,
+                            border: Border.all(
+                              width: 2,
+                              color: selected
+                                  ? P.ink
+                                  : P.ink.withValues(alpha: 0),
+                            ),
+                          ),
+                          child: AnimatedScale(
+                            scale: h && !selected ? 1.12 : 1,
+                            duration: const Duration(milliseconds: 260),
+                            curve: bouncy,
+                            child: Container(
+                              width: 24,
+                              height: 24,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: sage
+                                    ? const Color(0xFFF5F0E6)
+                                    : const Color(0xFF0B0B0D),
+                                shape: BoxShape.circle,
+                                border: sage
+                                    ? Border.all(
+                                        color: const Color(0xFFB9C4AF),
+                                        width: 1,
+                                      )
+                                    : null,
+                              ),
+                              child: Container(
+                                width: sage ? 10 : 8,
+                                height: sage ? 10 : 8,
+                                decoration: BoxDecoration(
+                                  color: sage
+                                      ? const Color(0xFF4A5C41)
+                                      : const Color(0xFFD6B0FA),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ],
               ],
             ),
+            hint: app.theme == AppTheme.sageCream
+                ? l.settingsThemeSageCreamHint
+                : '',
           ),
         ),
         _rule(),
+        if (app.theme == AppTheme.defaultTheme) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 10, bottom: 10),
+            child: _row(
+              52,
+              l.settingsAccentColor,
+              Row(
+                children: [
+                  for (final (i, col)
+                      in (app.isDark ? swatchesDark : swatchesLight)
+                          .indexed) ...[
+                    if (i > 0) const SizedBox(width: 6),
+                    Tap(
+                      tip: swatchNames[i],
+                      onTap: () => app.setSwatch(i),
+                      builder: (_, h, _) => AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        width: 32,
+                        height: 32,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            width: 2,
+                            color: app.swatch == i
+                                ? P.ink
+                                : P.ink.withValues(alpha: 0),
+                          ),
+                        ),
+                        child: AnimatedScale(
+                          scale: h && app.swatch != i ? 1.12 : 1,
+                          duration: const Duration(milliseconds: 260),
+                          curve: bouncy,
+                          child: Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: col,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          _rule(),
+        ],
         _row(
           64,
           l.settingsLanguage,
@@ -2805,9 +2883,9 @@ class _McpTabState extends State<_McpTab> {
     }
 
     final statusColor = srv.error != null
-        ? const Color(0xFFE5484D)
+        ? errorColor
         : srv.running
-        ? const Color(0xFF30A46C)
+        ? successColor
         : P.faint;
     final statusText = srv.error != null
         ? srv.error!

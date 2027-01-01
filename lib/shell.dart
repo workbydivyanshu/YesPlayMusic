@@ -1010,7 +1010,9 @@ class _MiniPlayerState extends State<MiniPlayer> {
                       tip: app.shuffle
                           ? context.l10n.miniShuffleOn
                           : context.l10n.actionShuffle,
-                      color: app.shuffle ? accent : pal.muted,
+                      color: app.shuffle
+                          ? (onDark ? accentOnDark : accent)
+                          : pal.muted,
                       dot: app.shuffle,
                       onDark: onDark,
                       onTap: app.toggleShuffle,
@@ -1027,7 +1029,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
                       },
                       color: app.repeatMode == RepeatMode.off
                           ? pal.muted
-                          : accent,
+                          : (onDark ? accentOnDark : accent),
                       dot: app.repeatMode == RepeatMode.one,
                       onDark: onDark,
                       onTap: app.toggleRepeat,
@@ -1200,6 +1202,7 @@ class _NowSeg extends StatelessWidget {
                 onTap: () => app.toggleLike(),
                 size: 20,
                 offColor: pal.muted,
+                likedColor: onDark ? heart : dangerInk,
               ),
               const SizedBox(width: 8),
             ],
@@ -1297,12 +1300,14 @@ class HeartButton extends StatelessWidget {
     required this.onTap,
     this.size = 20,
     this.offColor,
+    this.likedColor,
     this.box = 32,
   });
   final bool liked;
   final VoidCallback onTap;
   final double size, box;
   final Color? offColor;
+  final Color? likedColor;
 
   @override
   Widget build(BuildContext context) {
@@ -1323,7 +1328,9 @@ class HeartButton extends StatelessWidget {
             child: Ico(
               liked ? 'heart-filled' : 'heart',
               size: size,
-              color: liked ? heart : (h ? P.ink : (offColor ?? P.muted)),
+              color: liked
+                  ? (likedColor ?? dangerInk)
+                  : (h ? P.ink : (offColor ?? P.muted)),
             ),
           ),
         ),
@@ -1899,7 +1906,7 @@ class ToastView extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     decoration: squircle(
                       18,
-                      color: const Color(0xFF2E2E33),
+                      color: P.tip,
                       shadows: [
                         BoxShadow(
                           color: ba(0.4),

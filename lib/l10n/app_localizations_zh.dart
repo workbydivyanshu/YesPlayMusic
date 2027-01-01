@@ -460,6 +460,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAccentColor => '主题色';
 
   @override
+  String get settingsTheme => '主题';
+
+  @override
+  String get themeDefault => '默认';
+
+  @override
+  String get themeSageCream => '鼠尾草 + 奶油';
+
+  @override
+  String get settingsThemeSageCreamHint => '「鼠尾草 + 奶油」主题使用固定的鼠尾草主题色。';
+
+  @override
   String get settingsLanguage => '语言';
 
   @override
@@ -2795,6 +2807,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsAccentColor => '主題色';
+
+  @override
+  String get settingsTheme => '主題';
+
+  @override
+  String get themeDefault => '預設';
+
+  @override
+  String get themeSageCream => '鼠尾草 + 奶油';
+
+  @override
+  String get settingsThemeSageCreamHint => '「鼠尾草 + 奶油」主題使用固定的鼠尾草主題色。';
 
   @override
   String get settingsLanguage => '語言';

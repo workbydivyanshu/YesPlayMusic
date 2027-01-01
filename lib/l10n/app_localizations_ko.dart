@@ -460,6 +460,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsAccentColor => '강조 색상';
 
   @override
+  String get settingsTheme => '테마';
+
+  @override
+  String get themeDefault => '기본';
+
+  @override
+  String get themeSageCream => '세이지 + 크림';
+
+  @override
+  String get settingsThemeSageCreamHint => '세이지 + 크림 테마는 자체 세이지 강조색을 사용합니다.';
+
+  @override
   String get settingsLanguage => '언어';
 
   @override

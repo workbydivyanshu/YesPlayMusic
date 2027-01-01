@@ -394,7 +394,7 @@ class _StationHeroState extends State<_StationHero> {
     }
     final preview = _stationPreview[_key] ?? const [];
     final t = on ? app.track : preview.firstOrNull;
-    final base = P.dark ? const Color(0xFF161618) : const Color(0xFFF4F4F5);
+    final base = P.dark ? const Color(0xFF161618) : P.surface;
 
     void start() {
       app.playStation(
@@ -1508,7 +1508,7 @@ class _SongCell extends StatelessWidget {
                   builder: (_, _, _) => Ico(
                     liked ? 'heart-filled' : 'heart',
                     size: 16,
-                    color: liked ? heart : P.muted,
+                    color: liked ? dangerInk : P.muted,
                   ),
                 ),
               ],

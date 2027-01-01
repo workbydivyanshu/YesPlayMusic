@@ -464,6 +464,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAccentColor => 'Accent Color';
 
   @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get themeDefault => 'Default';
+
+  @override
+  String get themeSageCream => 'Sage + Cream';
+
+  @override
+  String get settingsThemeSageCreamHint =>
+      'Sage + Cream uses its own sage accent.';
+
+  @override
   String get settingsLanguage => 'Language';
 
   @override

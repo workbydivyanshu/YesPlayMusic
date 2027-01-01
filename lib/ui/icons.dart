@@ -132,7 +132,7 @@ class InitialsArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bucket = stableHash(text) % 4;
-    final bg = Color.lerp(P.raised, accent, bucket / 3)!;
+    final bg = Color.lerp(P.raised, accent, P.dark ? bucket / 3 : bucket / 6)!;
     final side = math.min(w ?? h ?? 40, h ?? w ?? 40);
     final initials = initialsOf(text);
     return Container(

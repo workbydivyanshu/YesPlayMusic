@@ -463,6 +463,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsAccentColor => 'Vurgu Rengi';
 
   @override
+  String get settingsTheme => 'Tema';
+
+  @override
+  String get themeDefault => 'Varsayılan';
+
+  @override
+  String get themeSageCream => 'Adaçayı + Krem';
+
+  @override
+  String get settingsThemeSageCreamHint =>
+      'Adaçayı + Krem kendi adaçayı vurgu rengini kullanır.';
+
+  @override
   String get settingsLanguage => 'Dil';
 
   @override

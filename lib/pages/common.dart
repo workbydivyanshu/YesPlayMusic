@@ -45,7 +45,9 @@ class RoundBtn extends StatelessWidget {
     final spec = BtnSize.fromHeight(size);
     final darkSurface = onCover || P.dark;
     final col = on
-        ? (icon == 'heart-filled' ? heart : accent)
+        ? (icon == 'heart-filled'
+              ? (darkSurface ? heart : dangerInk)
+              : accent)
         : (darkSurface ? const Color(0xFFF7F7F8) : darkInk);
     final bg = darkSurface ? wa(0.08) : ba(0.06);
     final hover = darkSurface ? wa(0.12) : ba(0.10);
@@ -102,11 +104,17 @@ class CoverWash extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [
-                  p.deep,
-                  p.deep.withValues(alpha: 0.55),
-                  P.ground.withValues(alpha: 0),
-                ],
+                colors: P.dark
+                    ? [
+                        p.deep,
+                        p.deep.withValues(alpha: 0.55),
+                        P.ground.withValues(alpha: 0),
+                      ]
+                    : [
+                        Color.lerp(p.deep, P.ground, 0.86)!,
+                        Color.lerp(p.deep, P.ground, 0.94)!,
+                        P.ground.withValues(alpha: 0),
+                      ],
                 stops: const [0, 0.45, 1],
               ),
             ),
@@ -737,17 +745,17 @@ void _openActionDialog(
                     padding: const EdgeInsets.all(32),
                     decoration: squircle(
                       28,
-                      color: const Color(0xFF1C1C1F),
-                      side: BorderSide(color: wa(0.08)),
+                      color: P.dark ? const Color(0xFF1C1C1F) : P.floating,
+                      side: BorderSide(color: P.dark ? wa(0.08) : ba(0.08)),
                       shadows: [
                         BoxShadow(
-                          color: ba(0.6),
+                          color: ba(P.dark ? 0.6 : 0.2),
                           blurRadius: 64,
                           spreadRadius: -8,
                           offset: const Offset(0, 24),
                         ),
                         BoxShadow(
-                          color: ba(0.4),
+                          color: ba(P.dark ? 0.4 : 0.12),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -766,7 +774,7 @@ void _openActionDialog(
                               shape: BoxShape.circle,
                               color: danger
                                   ? const Color(0x29E5484D)
-                                  : wa(0.08),
+                                  : (P.dark ? wa(0.08) : ba(0.06)),
                             ),
                             child: Ico(icon, size: 24),
                           ),
@@ -782,7 +790,12 @@ void _openActionDialog(
                           Text(
                             message,
                             textAlign: TextAlign.center,
-                            style: ts(14, w: w500, c: wa(0.6), h: 22 / 14),
+                            style: ts(
+                              14,
+                              w: w500,
+                              c: P.dark ? wa(0.6) : P.muted,
+                              h: 22 / 14,
+                            ),
                           ),
                         ],
                         if (content != null) ...[
@@ -881,7 +894,10 @@ Future<String?> askName(
         Container(
           height: 48,
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          decoration: squircle(24, color: wa(0.08)),
+          decoration: squircle(
+            24,
+            color: P.dark ? wa(0.08) : ba(0.06),
+          ),
           child: Row(
             children: [
               Expanded(
@@ -904,7 +920,7 @@ Future<String?> askName(
                   '${ctrl.text.characters.length} / $maxLength',
                   12,
                   w: w600,
-                  c: wa(0.35),
+                  c: P.dark ? wa(0.35) : P.faint,
                   tnum: true,
                 ),
               ),
@@ -913,7 +929,7 @@ Future<String?> askName(
         ),
         if (hint != null) ...[
           const SizedBox(height: 10),
-          tx(hint, 12, w: w500, c: wa(0.4)),
+          tx(hint, 12, w: w500, c: P.dark ? wa(0.4) : P.faint),
         ],
       ],
     ),

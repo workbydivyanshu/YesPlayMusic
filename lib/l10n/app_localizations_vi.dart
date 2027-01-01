@@ -464,6 +464,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsAccentColor => 'Màu chủ đạo';
 
   @override
+  String get settingsTheme => 'Chủ đề';
+
+  @override
+  String get themeDefault => 'Mặc định';
+
+  @override
+  String get themeSageCream => 'Xô thơm + Kem';
+
+  @override
+  String get settingsThemeSageCreamHint =>
+      'Xô thơm + Kem dùng màu nhấn xô thơm riêng.';
+
+  @override
   String get settingsLanguage => 'Ngôn ngữ';
 
   @override

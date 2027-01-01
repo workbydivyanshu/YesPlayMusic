@@ -2862,7 +2862,7 @@ class HeartSmall extends StatelessWidget {
             child: Ico(
               liked ? 'heart-filled' : 'heart',
               size: 16,
-              color: liked ? heart : (h ? P.ink : (color ?? P.muted)),
+              color: liked ? dangerInk : (h ? P.ink : (color ?? P.muted)),
             ),
           ),
         ),

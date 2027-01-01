@@ -463,6 +463,18 @@ class AppLocalizationsTh extends AppLocalizations {
   String get settingsAccentColor => 'สีหลัก';
 
   @override
+  String get settingsTheme => 'ธีม';
+
+  @override
+  String get themeDefault => 'ค่าเริ่มต้น';
+
+  @override
+  String get themeSageCream => 'เสจ + ครีม';
+
+  @override
+  String get settingsThemeSageCreamHint => 'ธีมเสจ + ครีมใช้สีเน้นเสจของตัวเอง';
+
+  @override
   String get settingsLanguage => 'ภาษา';
 
   @override

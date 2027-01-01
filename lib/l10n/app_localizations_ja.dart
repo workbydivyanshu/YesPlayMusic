@@ -460,6 +460,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsAccentColor => 'アクセントカラー';
 
   @override
+  String get settingsTheme => 'テーマ';
+
+  @override
+  String get themeDefault => 'デフォルト';
+
+  @override
+  String get themeSageCream => 'セージ + クリーム';
+
+  @override
+  String get settingsThemeSageCreamHint => '「セージ + クリーム」テーマは専用のセージカラーを使います。';
+
+  @override
   String get settingsLanguage => '言語';
 
   @override

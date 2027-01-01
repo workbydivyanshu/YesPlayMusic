@@ -531,7 +531,6 @@ class DangerTextBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const red = Color(0xFFFF8589);
     return Tap(
       onTap: onTap,
       builder: (_, h, p) => PressScale(
@@ -548,9 +547,9 @@ class DangerTextBtn extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Ico(icon, size: 16, color: red),
+              Ico(icon, size: 16, color: errorColor),
               const SizedBox(width: 8),
-              tx(label, 14, w: w700, c: red, f: F.semi),
+              tx(label, 14, w: w700, c: errorColor, f: F.semi),
             ],
           ),
         ),
@@ -558,9 +557,6 @@ class DangerTextBtn extends StatelessWidget {
     );
   }
 }
-
-const warnColor = Color(0xFFF5B14C);
-const errorColor = Color(0xFFFF8589);
 
 // ───── 音乐来源（设置页的单选和侧边栏头像弹出的菜单共用） ─────
 

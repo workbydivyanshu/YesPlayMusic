@@ -464,6 +464,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsAccentColor => 'Accentkleur';
 
   @override
+  String get settingsTheme => 'Thema';
+
+  @override
+  String get themeDefault => 'Standaard';
+
+  @override
+  String get themeSageCream => 'Salie + Crème';
+
+  @override
+  String get settingsThemeSageCreamHint =>
+      'Salie + Crème gebruikt een eigen salie-accent.';
+
+  @override
   String get settingsLanguage => 'Taal';
 
   @override

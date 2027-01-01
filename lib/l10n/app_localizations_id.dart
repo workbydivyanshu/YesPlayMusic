@@ -463,6 +463,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsAccentColor => 'Warna aksen';
 
   @override
+  String get settingsTheme => 'Tema';
+
+  @override
+  String get themeDefault => 'Bawaan';
+
+  @override
+  String get themeSageCream => 'Sage + Krim';
+
+  @override
+  String get settingsThemeSageCreamHint =>
+      'Sage + Krim menggunakan aksen sage sendiri.';
+
+  @override
   String get settingsLanguage => 'Bahasa';
 
   @override

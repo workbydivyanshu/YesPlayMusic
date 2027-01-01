@@ -22,6 +22,12 @@ void main() {
       expect(l.sourceScanningCount(5), isNotEmpty);
       expect(l.sourceFoldersUnreadable(1), isNotEmpty);
       expect(l.sourceFoldersUnreadable(3), isNotEmpty);
+      expect(l.settingsTheme, isNotEmpty);
+      expect(l.themeDefault, isNotEmpty);
+      expect(l.themeSageCream, isNotEmpty);
+      expect(l.settingsThemeSageCreamHint, isNotEmpty);
+      expect(l.tabLiked, isNotEmpty);
+      expect(l.libraryNoLiked, isNotEmpty);
     }
   });
 

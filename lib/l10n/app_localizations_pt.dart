@@ -464,6 +464,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsAccentColor => 'Cor de destaque';
 
   @override
+  String get settingsTheme => 'Tema';
+
+  @override
+  String get themeDefault => 'Padrão';
+
+  @override
+  String get themeSageCream => 'Sálvia + Creme';
+
+  @override
+  String get settingsThemeSageCreamHint =>
+      'Sálvia + Creme usa seu próprio destaque de sálvia.';
+
+  @override
   String get settingsLanguage => 'Idioma';
 
   @override

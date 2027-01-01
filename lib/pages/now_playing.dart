@@ -2420,7 +2420,7 @@ class _BottomBar extends StatelessWidget {
         _CoverSeg(
           icon: 'shuffle',
           tip: context.l10n.actionShuffle,
-          color: app.shuffle ? accent : white,
+          color: app.shuffle ? accentOnDark : white,
           dot: app.shuffle,
           onTap: app.toggleShuffle,
         ),
@@ -2690,7 +2690,7 @@ class _Progress extends StatelessWidget {
                               bottom: 14,
                               width: 2,
                               child: Container(
-                                decoration: squircle(1, color: accent),
+                                decoration: squircle(1, color: accentOnDark),
                               ),
                             )
                           else if (at != null)
@@ -2958,7 +2958,12 @@ class _FieldShell extends StatelessWidget {
         duration: fast,
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: squircle(20, color: focus.hasFocus ? wa(0.14) : wa(0.08)),
+        decoration: squircle(
+          20,
+          color: P.dark
+              ? (focus.hasFocus ? wa(0.14) : wa(0.08))
+              : (focus.hasFocus ? ba(0.10) : ba(0.06)),
+        ),
         alignment: Alignment.centerLeft,
         child: child,
       ),
@@ -2980,8 +2985,13 @@ class _StepBtn extends StatelessWidget {
         width: 44,
         height: 36,
         alignment: Alignment.center,
-        decoration: squircle(10, color: h ? wa(0.16) : wa(0.10)),
-        child: Text(label, style: ts(18, c: white)),
+        decoration: squircle(
+          10,
+          color: P.dark
+              ? (h ? wa(0.16) : wa(0.10))
+              : (h ? ba(0.10) : ba(0.06)),
+        ),
+        child: Text(label, style: ts(18, c: P.dark ? white : P.ink)),
       ),
     );
   }

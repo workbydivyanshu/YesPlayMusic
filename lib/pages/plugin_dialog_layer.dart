@@ -126,17 +126,17 @@ class _PluginDialog extends StatelessWidget {
                     padding: const EdgeInsets.all(32),
                     decoration: squircle(
                       28,
-                      color: const Color(0xFF1C1C1F),
-                      side: BorderSide(color: wa(0.08)),
+                      color: P.dark ? const Color(0xFF1C1C1F) : P.floating,
+                      side: BorderSide(color: P.dark ? wa(0.08) : ba(0.08)),
                       shadows: [
                         BoxShadow(
-                          color: ba(0.6),
+                          color: ba(P.dark ? 0.6 : 0.2),
                           blurRadius: 64,
                           spreadRadius: -8,
                           offset: const Offset(0, 24),
                         ),
                         BoxShadow(
-                          color: ba(0.4),
+                          color: ba(P.dark ? 0.4 : 0.12),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -155,7 +155,7 @@ class _PluginDialog extends StatelessWidget {
                               shape: BoxShape.circle,
                               color: request.danger
                                   ? const Color(0x29E5484D)
-                                  : wa(0.08),
+                                  : (P.dark ? wa(0.08) : ba(0.06)),
                             ),
                             child: const Ico('plugin', size: 24),
                           ),
@@ -165,7 +165,11 @@ class _PluginDialog extends StatelessWidget {
                           child: Text(
                             l.pluginUiFrom(request.pluginName),
                             textAlign: TextAlign.center,
-                            style: ts(12, w: w600, c: wa(0.45)),
+                            style: ts(
+                              12,
+                              w: w600,
+                              c: P.dark ? wa(0.45) : P.faint,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -181,7 +185,12 @@ class _PluginDialog extends StatelessWidget {
                               child: Text(
                                 request.message!,
                                 textAlign: TextAlign.center,
-                                style: ts(14, w: w500, c: wa(0.6), h: 22 / 14),
+                                style: ts(
+                                  14,
+                                  w: w500,
+                                  c: P.dark ? wa(0.6) : P.muted,
+                                  h: 22 / 14,
+                                ),
                               ),
                             ),
                           ),

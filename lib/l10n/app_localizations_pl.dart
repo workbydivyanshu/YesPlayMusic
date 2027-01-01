@@ -463,6 +463,19 @@ class AppLocalizationsPl extends AppLocalizations {
   String get settingsAccentColor => 'Kolor wiodący';
 
   @override
+  String get settingsTheme => 'Motyw';
+
+  @override
+  String get themeDefault => 'Domyślny';
+
+  @override
+  String get themeSageCream => 'Szałwia + Krem';
+
+  @override
+  String get settingsThemeSageCreamHint =>
+      'Motyw Szałwia + Krem używa własnego akcentu szałwiowego.';
+
+  @override
   String get settingsLanguage => 'Język';
 
   @override

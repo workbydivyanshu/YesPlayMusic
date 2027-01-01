@@ -264,7 +264,7 @@ class _CommentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = comment;
-    final likeColor = c.liked ? accent : wa(0.55);
+    final likeColor = c.liked ? accentOnDark : wa(0.55);
     return Padding(
       padding: const EdgeInsets.only(bottom: 28),
       child: Row(
@@ -595,9 +595,9 @@ class _ComposerState extends State<_Composer>
               focusNode: _focus,
               autofocus: true,
               style: style,
-              cursorColor: accent,
+              cursorColor: accentOnDark,
               backgroundCursorColor: wa(0.3),
-              selectionColor: accent.withValues(alpha: 0.35),
+              selectionColor: accentOnDark.withValues(alpha: 0.35),
               cursorWidth: 3,
               cursorRadius: const Radius.circular(1.5),
               maxLines: null,

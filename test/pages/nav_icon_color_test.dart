@@ -1,9 +1,14 @@
 // Sidebar nav icon colors: semi-transparent white/black in the dark theme,
 // compositing to the opaque P.ink / P.muted tones over plain P.ground.
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:yesplaymusic/shell.dart';
 import 'package:yesplaymusic/state.dart';
+import 'package:yesplaymusic/theme.dart';
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
@@ -49,6 +54,36 @@ void main() {
     for (final name in ['search', 'gear']) {
       final inactive = t.widget<Image>(navIco(name));
       expect(inactive.color, const Color(0xA8FFFFFF), reason: name);
+    }
+  });
+
+  testWidgets('nav icons use black-alpha tints under Sage + Cream', (t) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    addTearDown(() {
+      P = Palette.darkPalette;
+      accentOnDark = accent = const Color(0xFFD6B0FA);
+      final f = File(p.join(AppState.supportDir(), 'prefs.json'));
+      if (!f.existsSync()) return;
+      final prefs = jsonDecode(f.readAsStringSync());
+      if (prefs is Map) {
+        prefs.remove('theme');
+        f.writeAsStringSync(jsonEncode(prefs));
+      }
+    });
+
+    app.setTheme(AppTheme.sageCream);
+    await t.pumpWidget(appFor(app, child: const Shell()));
+    await _frames(t);
+
+    expect(t.takeException(), isNull);
+    expect(P.dark, isFalse);
+    final active = t.widget<Image>(navIco('library'));
+    expect(active.color, const Color(0xFA000000));
+    for (final name in ['search', 'gear']) {
+      final inactive = t.widget<Image>(navIco(name));
+      expect(inactive.color, const Color(0xB8000000), reason: name);
     }
   });
 }

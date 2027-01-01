@@ -118,7 +118,7 @@ class TipPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: squircle(
           15,
-          color: onCover ? ba(0.75) : const Color(0xFF2E2E33),
+          color: onCover ? ba(0.75) : P.tip,
           shadows: onCover
               ? null
               : [
