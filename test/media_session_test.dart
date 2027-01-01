@@ -130,6 +130,10 @@ void main() {
   setUp(() {
     prevFactory = AppState.engineFactory;
     AppState.engineFactory = _StubEngine.new;
+    // Likes persist to liked.json now (S1.5); the temp support dir is shared
+    // across tests in this file, so start each test from an empty like set.
+    final likedFile = File(p.join(AppState.supportDir(), 'liked.json'));
+    if (likedFile.existsSync()) likedFile.deleteSync();
     app = AppState();
     app.sources.add(_StubSource());
     app.clearQueue();
