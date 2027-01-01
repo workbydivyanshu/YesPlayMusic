@@ -26,6 +26,22 @@ void atomicWriteStringSync(String path, String contents) {
   }
 }
 
+/// 同步原子写字节。
+void atomicWriteBytesSync(String path, List<int> bytes) {
+  final file = File(path);
+  file.parent.createSync(recursive: true);
+  final tmp = File('$path.tmp.${_seq++}');
+  try {
+    tmp.writeAsBytesSync(bytes, flush: true);
+    tmp.renameSync(path);
+  } catch (_) {
+    try {
+      if (tmp.existsSync()) tmp.deleteSync();
+    } catch (_) {}
+    rethrow;
+  }
+}
+
 /// 异步原子写；同一路径的调用按顺序执行。
 Future<void> atomicWriteString(String path, String contents) {
   final previous = _queues[path] ?? Future<void>.value();

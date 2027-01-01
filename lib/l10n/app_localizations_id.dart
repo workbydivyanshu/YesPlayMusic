@@ -2509,4 +2509,31 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get playlistImportFailed => 'Impor gagal';
+
+  @override
+  String get settingsBackup => 'Cadangan';
+
+  @override
+  String get settingsBackupHint => 'Ekspor atau pulihkan data lokal Anda.';
+
+  @override
+  String get backupExport => 'Ekspor…';
+
+  @override
+  String get backupRestore => 'Pulihkan…';
+
+  @override
+  String get backupExported => 'Cadangan diekspor';
+
+  @override
+  String get backupRestored => 'Cadangan dipulihkan';
+
+  @override
+  String get backupExportFailed => 'Ekspor cadangan gagal';
+
+  @override
+  String get backupRestoreFailed => 'Pemulihan gagal';
+
+  @override
+  String get backupRestoreInvalid => 'Cadangan tidak valid atau rusak';
 }

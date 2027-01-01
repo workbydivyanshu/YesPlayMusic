@@ -747,5 +747,14 @@
   "playlistImportSummary": "Добавлено {added}, пропущено {skipped}",
   "playlistImportSkipped": "Пропущено:",
   "playlistExportFailed": "Ошибка экспорта",
-  "playlistImportFailed": "Ошибка импорта"
+  "playlistImportFailed": "Ошибка импорта",
+  "settingsBackup": "Резервная копия",
+  "settingsBackupHint": "Экспорт или восстановление локальных данных.",
+  "backupExport": "Экспорт…",
+  "backupRestore": "Восстановить…",
+  "backupExported": "Резервная копия экспортирована",
+  "backupRestored": "Резервная копия восстановлена",
+  "backupExportFailed": "Ошибка экспорта резервной копии",
+  "backupRestoreFailed": "Ошибка восстановления",
+  "backupRestoreInvalid": "Недопустимая или повреждённая резервная копия"
 }

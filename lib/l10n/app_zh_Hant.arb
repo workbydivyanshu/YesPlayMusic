@@ -747,5 +747,14 @@
   "playlistImportSummary": "已新增 {added} 首，略過 {skipped} 首",
   "playlistImportSkipped": "略過的歌曲：",
   "playlistExportFailed": "匯出失敗",
-  "playlistImportFailed": "匯入失敗"
+  "playlistImportFailed": "匯入失敗",
+  "settingsBackup": "備份",
+  "settingsBackupHint": "匯出或還原本機資料。",
+  "backupExport": "匯出…",
+  "backupRestore": "還原…",
+  "backupExported": "備份已匯出",
+  "backupRestored": "備份已還原",
+  "backupExportFailed": "備份匯出失敗",
+  "backupRestoreFailed": "還原失敗",
+  "backupRestoreInvalid": "備份無效或已損壞"
 }

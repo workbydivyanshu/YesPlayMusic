@@ -2512,4 +2512,32 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get playlistImportFailed => 'İçe aktarma başarısız';
+
+  @override
+  String get settingsBackup => 'Yedekleme';
+
+  @override
+  String get settingsBackupHint =>
+      'Yerel verilerini dışa aktar veya geri yükle.';
+
+  @override
+  String get backupExport => 'Dışa aktar…';
+
+  @override
+  String get backupRestore => 'Geri yükle…';
+
+  @override
+  String get backupExported => 'Yedek dışa aktarıldı';
+
+  @override
+  String get backupRestored => 'Yedek geri yüklendi';
+
+  @override
+  String get backupExportFailed => 'Yedek dışa aktarma başarısız';
+
+  @override
+  String get backupRestoreFailed => 'Geri yükleme başarısız';
+
+  @override
+  String get backupRestoreInvalid => 'Geçersiz veya bozuk yedek';
 }

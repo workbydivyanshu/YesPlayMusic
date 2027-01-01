@@ -2467,4 +2467,31 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get playlistImportFailed => '読み込みに失敗しました';
+
+  @override
+  String get settingsBackup => 'バックアップ';
+
+  @override
+  String get settingsBackupHint => 'ローカルデータを書き出す・復元します。';
+
+  @override
+  String get backupExport => '書き出す…';
+
+  @override
+  String get backupRestore => '復元…';
+
+  @override
+  String get backupExported => 'バックアップを書き出しました';
+
+  @override
+  String get backupRestored => 'バックアップを復元しました';
+
+  @override
+  String get backupExportFailed => 'バックアップの書き出しに失敗しました';
+
+  @override
+  String get backupRestoreFailed => '復元に失敗しました';
+
+  @override
+  String get backupRestoreInvalid => 'バックアップが無効か破損しています';
 }

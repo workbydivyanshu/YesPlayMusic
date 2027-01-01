@@ -2454,6 +2454,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playlistImportFailed => '导入失败';
+
+  @override
+  String get settingsBackup => '备份';
+
+  @override
+  String get settingsBackupHint => '导出或恢复本机数据。';
+
+  @override
+  String get backupExport => '导出…';
+
+  @override
+  String get backupRestore => '恢复…';
+
+  @override
+  String get backupExported => '备份已导出';
+
+  @override
+  String get backupRestored => '备份已恢复';
+
+  @override
+  String get backupExportFailed => '备份导出失败';
+
+  @override
+  String get backupRestoreFailed => '恢复失败';
+
+  @override
+  String get backupRestoreInvalid => '备份无效或已损坏';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4905,4 +4932,31 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get playlistImportFailed => '匯入失敗';
+
+  @override
+  String get settingsBackup => '備份';
+
+  @override
+  String get settingsBackupHint => '匯出或還原本機資料。';
+
+  @override
+  String get backupExport => '匯出…';
+
+  @override
+  String get backupRestore => '還原…';
+
+  @override
+  String get backupExported => '備份已匯出';
+
+  @override
+  String get backupRestored => '備份已還原';
+
+  @override
+  String get backupExportFailed => '備份匯出失敗';
+
+  @override
+  String get backupRestoreFailed => '還原失敗';
+
+  @override
+  String get backupRestoreInvalid => '備份無效或已損壞';
 }

@@ -760,5 +760,14 @@
   "playlistImportSummary": "Đã thêm {added}, bỏ qua {skipped}",
   "playlistImportSkipped": "Đã bỏ qua:",
   "playlistExportFailed": "Xuất thất bại",
-  "playlistImportFailed": "Nhập thất bại"
+  "playlistImportFailed": "Nhập thất bại",
+  "settingsBackup": "Sao lưu",
+  "settingsBackupHint": "Xuất hoặc khôi phục dữ liệu cục bộ.",
+  "backupExport": "Xuất…",
+  "backupRestore": "Khôi phục…",
+  "backupExported": "Đã xuất bản sao lưu",
+  "backupRestored": "Đã khôi phục bản sao lưu",
+  "backupExportFailed": "Xuất bản sao lưu thất bại",
+  "backupRestoreFailed": "Khôi phục thất bại",
+  "backupRestoreInvalid": "Bản sao lưu không hợp lệ hoặc bị hỏng"
 }

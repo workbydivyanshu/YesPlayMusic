@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart'
     show kDebugMode, kProfileMode, listEquals, visibleForTesting;
@@ -12,6 +13,7 @@ import 'package:path/path.dart' as p;
 
 import 'analytics.dart';
 import 'atomic_file.dart';
+import 'backup.dart';
 import 'cover_color.dart';
 import 'liked_store.dart';
 import 'local_playlist_store.dart';
@@ -2968,6 +2970,99 @@ class AppState extends ChangeNotifier {
   void setLiked(String key, bool on) {
     on ? liked.add(key) : liked.remove(key);
     _saveLiked();
+  }
+
+  // ───── Backup / restore ─────
+
+  /// S8 hooks the audio-device applier here; guarded no-op until then.
+  @visibleForTesting
+  Future<void> Function()? audioDeviceApplier;
+
+  Uint8List exportBackupBytes() => buildBackupZip(supportDir());
+
+  /// Validates the whole bundle before writing anything, snapshots the current
+  /// data into backup/pre-restore-*.zip, writes the restored stores + prefs
+  /// overlay atomically, then reloads everything in-place.
+  Future<void> restoreBackupBytes(List<int> bytes, {DateTime? now}) async {
+    final parsed = parseBackupBytes(bytes);
+    final support = supportDir();
+    writePreRestoreZip(support, now: now);
+    final likedPath = p.join(support, 'liked.json');
+    final playlogPath = p.join(support, 'playlog.json');
+    final playlistsPath = p.join(support, 'playlists.json');
+    final rawPaths = [_prefsPath(), likedPath, playlogPath, playlistsPath];
+    final before = <String, List<int>?>{
+      for (final path in rawPaths)
+        path: File(path).existsSync() ? File(path).readAsBytesSync() : null,
+    };
+    final currentPrefs = _prefs().cast<String, Object?>();
+    final nextPrefs = overlayRestoredPrefs(currentPrefs, parsed.prefs);
+    try {
+      atomicWriteStringSync(likedPath, parsed.likedJson);
+      atomicWriteStringSync(playlogPath, parsed.playlogJson);
+      atomicWriteStringSync(playlistsPath, parsed.playlistsJson);
+      atomicWriteStringSync(_prefsPath(), jsonEncode(nextPrefs));
+    } catch (_) {
+      // Roll back any partially written canonical files.
+      for (final e in before.entries) {
+        try {
+          final data = e.value;
+          if (data == null) {
+            final f = File(e.key);
+            if (f.existsSync()) f.deleteSync();
+          } else {
+            atomicWriteBytesSync(e.key, data);
+          }
+        } catch (_) {}
+      }
+      rethrow;
+    }
+
+    // Reload stores in-place (live apply, no restart).
+    liked
+      ..clear()
+      ..addAll(_loadLiked());
+    playEvents
+      ..clear()
+      ..addAll(_loadPlaylog());
+    localPlaylists
+      ..clear()
+      ..addAll(_loadLocalPlaylists());
+    _syncLocalSavedPlaylists();
+
+    final prefsMap = _prefs();
+    _theme = AppTheme.fromKey(prefsMap['theme']);
+    _swatch = _swatchIndexOf(prefsMap['swatch']);
+    applyTheme();
+    lang = AppLanguage.byCode(
+      prefsMap['lang'] is String ? prefsMap['lang'] as String : 'system',
+    ).code;
+    eq = EqSettings.fromJson(prefsMap['eq']);
+    final engine = _engine;
+    if (engine != null) await engine.setEq(eq);
+    shortcuts = ShortcutConfig.fromJson(prefsMap['shortcuts']);
+    mcpConfig = McpConfig.fromJson(prefsMap['mcp']);
+    try {
+      await mcp.applyConfig(mcpConfig);
+    } catch (e) {
+      debugPrint('mcp restore: $e');
+    }
+    final oldFolders = musicFolders;
+    musicFolders = [
+      for (final x
+          in (prefsMap['musicFolders'] as List?) ?? defaultMusicFolders())
+        '$x',
+    ];
+    _sourceId = prefsMap['source'] is String
+        ? prefsMap['source'] as String
+        : 'local';
+    await loadPlugins();
+    final applyAudio = audioDeviceApplier;
+    if (applyAudio != null) await applyAudio();
+    if (local != null && !listEquals(oldFolders, musicFolders)) {
+      unawaited(loadLibrary());
+    }
+    notifyListeners();
   }
 
   // ───── Local (offline) playlists ─────

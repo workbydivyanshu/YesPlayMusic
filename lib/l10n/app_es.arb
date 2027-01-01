@@ -747,5 +747,14 @@
   "playlistImportSummary": "Añadidas {added}, omitidas {skipped}",
   "playlistImportSkipped": "Omitidas:",
   "playlistExportFailed": "Error al exportar",
-  "playlistImportFailed": "Error al importar"
+  "playlistImportFailed": "Error al importar",
+  "settingsBackup": "Respaldo",
+  "settingsBackupHint": "Exporta o restaura tus datos locales.",
+  "backupExport": "Exportar…",
+  "backupRestore": "Restaurar…",
+  "backupExported": "Copia de seguridad exportada",
+  "backupRestored": "Copia de seguridad restaurada",
+  "backupExportFailed": "Error al exportar la copia de seguridad",
+  "backupRestoreFailed": "Error al restaurar",
+  "backupRestoreInvalid": "Copia de seguridad no válida o dañada"
 }

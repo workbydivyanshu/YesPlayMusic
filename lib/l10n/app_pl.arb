@@ -760,5 +760,14 @@
   "playlistImportSummary": "Dodano {added}, pominięto {skipped}",
   "playlistImportSkipped": "Pominięte:",
   "playlistExportFailed": "Eksport nie powiódł się",
-  "playlistImportFailed": "Import nie powiódł się"
+  "playlistImportFailed": "Import nie powiódł się",
+  "settingsBackup": "Kopia zapasowa",
+  "settingsBackupHint": "Eksportuj lub przywróć dane lokalne.",
+  "backupExport": "Eksportuj…",
+  "backupRestore": "Przywróć…",
+  "backupExported": "Kopia zapasowa wyeksportowana",
+  "backupRestored": "Kopia zapasowa przywrócona",
+  "backupExportFailed": "Eksport kopii zapasowej nie powiódł się",
+  "backupRestoreFailed": "Przywracanie nie powiodło się",
+  "backupRestoreInvalid": "Nieprawidłowa lub uszkodzona kopia zapasowa"
 }

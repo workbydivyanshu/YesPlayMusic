@@ -760,5 +760,14 @@
   "playlistImportSummary": "เพิ่ม {added} รายการ ข้าม {skipped} รายการ",
   "playlistImportSkipped": "รายการที่ข้าม:",
   "playlistExportFailed": "ส่งออกไม่สำเร็จ",
-  "playlistImportFailed": "นำเข้าไม่สำเร็จ"
+  "playlistImportFailed": "นำเข้าไม่สำเร็จ",
+  "settingsBackup": "สำรองข้อมูล",
+  "settingsBackupHint": "ส่งออกหรือกู้คืนข้อมูลในเครื่อง",
+  "backupExport": "ส่งออก…",
+  "backupRestore": "กู้คืน…",
+  "backupExported": "ส่งออกข้อมูลสำรองแล้ว",
+  "backupRestored": "กู้คืนข้อมูลสำรองแล้ว",
+  "backupExportFailed": "ส่งออกข้อมูลสำรองไม่สำเร็จ",
+  "backupRestoreFailed": "กู้คืนไม่สำเร็จ",
+  "backupRestoreInvalid": "ข้อมูลสำรองไม่ถูกต้องหรือเสียหาย"
 }

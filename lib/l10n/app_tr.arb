@@ -760,5 +760,14 @@
   "playlistImportSummary": "{added} eklendi, {skipped} atlandı",
   "playlistImportSkipped": "Atlananlar:",
   "playlistExportFailed": "Dışa aktarma başarısız",
-  "playlistImportFailed": "İçe aktarma başarısız"
+  "playlistImportFailed": "İçe aktarma başarısız",
+  "settingsBackup": "Yedekleme",
+  "settingsBackupHint": "Yerel verilerini dışa aktar veya geri yükle.",
+  "backupExport": "Dışa aktar…",
+  "backupRestore": "Geri yükle…",
+  "backupExported": "Yedek dışa aktarıldı",
+  "backupRestored": "Yedek geri yüklendi",
+  "backupExportFailed": "Yedek dışa aktarma başarısız",
+  "backupRestoreFailed": "Geri yükleme başarısız",
+  "backupRestoreInvalid": "Geçersiz veya bozuk yedek"
 }

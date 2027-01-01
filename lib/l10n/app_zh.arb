@@ -1684,5 +1684,14 @@
   "@playlistImportSummary": {"placeholders": {"added": {"type": "int"}, "skipped": {"type": "int"}}},
   "playlistImportSkipped": "跳过的歌曲：",
   "playlistExportFailed": "导出失败",
-  "playlistImportFailed": "导入失败"
+  "playlistImportFailed": "导入失败",
+  "settingsBackup": "备份",
+  "settingsBackupHint": "导出或恢复本机数据。",
+  "backupExport": "导出…",
+  "backupRestore": "恢复…",
+  "backupExported": "备份已导出",
+  "backupRestored": "备份已恢复",
+  "backupExportFailed": "备份导出失败",
+  "backupRestoreFailed": "恢复失败",
+  "backupRestoreInvalid": "备份无效或已损坏"
 }

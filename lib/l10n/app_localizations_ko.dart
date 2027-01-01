@@ -2468,4 +2468,31 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get playlistImportFailed => '가져오기 실패';
+
+  @override
+  String get settingsBackup => '백업';
+
+  @override
+  String get settingsBackupHint => '로컬 데이터 내보내기 및 복원.';
+
+  @override
+  String get backupExport => '내보내기…';
+
+  @override
+  String get backupRestore => '복원…';
+
+  @override
+  String get backupExported => '백업을 내보냈습니다';
+
+  @override
+  String get backupRestored => '백업을 복원했습니다';
+
+  @override
+  String get backupExportFailed => '백업 내보내기 실패';
+
+  @override
+  String get backupRestoreFailed => '복원 실패';
+
+  @override
+  String get backupRestoreInvalid => '백업이 잘못되었거나 손상되었습니다';
 }

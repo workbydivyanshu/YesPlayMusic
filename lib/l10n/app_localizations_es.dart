@@ -2526,4 +2526,31 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get playlistImportFailed => 'Error al importar';
+
+  @override
+  String get settingsBackup => 'Respaldo';
+
+  @override
+  String get settingsBackupHint => 'Exporta o restaura tus datos locales.';
+
+  @override
+  String get backupExport => 'Exportar…';
+
+  @override
+  String get backupRestore => 'Restaurar…';
+
+  @override
+  String get backupExported => 'Copia de seguridad exportada';
+
+  @override
+  String get backupRestored => 'Copia de seguridad restaurada';
+
+  @override
+  String get backupExportFailed => 'Error al exportar la copia de seguridad';
+
+  @override
+  String get backupRestoreFailed => 'Error al restaurar';
+
+  @override
+  String get backupRestoreInvalid => 'Copia de seguridad no válida o dañada';
 }

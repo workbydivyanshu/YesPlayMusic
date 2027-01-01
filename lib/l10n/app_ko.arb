@@ -747,5 +747,14 @@
   "playlistImportSummary": "{added}개 추가, {skipped}개 건너뜀",
   "playlistImportSkipped": "건너뛴 항목:",
   "playlistExportFailed": "내보내기 실패",
-  "playlistImportFailed": "가져오기 실패"
+  "playlistImportFailed": "가져오기 실패",
+  "settingsBackup": "백업",
+  "settingsBackupHint": "로컬 데이터 내보내기 및 복원.",
+  "backupExport": "내보내기…",
+  "backupRestore": "복원…",
+  "backupExported": "백업을 내보냈습니다",
+  "backupRestored": "백업을 복원했습니다",
+  "backupExportFailed": "백업 내보내기 실패",
+  "backupRestoreFailed": "복원 실패",
+  "backupRestoreInvalid": "백업이 잘못되었거나 손상되었습니다"
 }

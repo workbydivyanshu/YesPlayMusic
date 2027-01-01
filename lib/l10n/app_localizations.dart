@@ -4446,6 +4446,60 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'导入失败'**
   String get playlistImportFailed;
+
+  /// No description provided for @settingsBackup.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份'**
+  String get settingsBackup;
+
+  /// No description provided for @settingsBackupHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出或恢复本机数据。'**
+  String get settingsBackupHint;
+
+  /// No description provided for @backupExport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出…'**
+  String get backupExport;
+
+  /// No description provided for @backupRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复…'**
+  String get backupRestore;
+
+  /// No description provided for @backupExported.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份已导出'**
+  String get backupExported;
+
+  /// No description provided for @backupRestored.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份已恢复'**
+  String get backupRestored;
+
+  /// No description provided for @backupExportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份导出失败'**
+  String get backupExportFailed;
+
+  /// No description provided for @backupRestoreFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复失败'**
+  String get backupRestoreFailed;
+
+  /// No description provided for @backupRestoreInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份无效或已损坏'**
+  String get backupRestoreInvalid;
 }
 
 class _AppLocalizationsDelegate

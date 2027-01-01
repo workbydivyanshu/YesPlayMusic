@@ -747,5 +747,14 @@
   "playlistImportSummary": "{added} ajoutés, {skipped} ignorés",
   "playlistImportSkipped": "Ignorés :",
   "playlistExportFailed": "Échec de l’export",
-  "playlistImportFailed": "Échec de l’import"
+  "playlistImportFailed": "Échec de l’import",
+  "settingsBackup": "Sauvegarde",
+  "settingsBackupHint": "Exporter ou restaurer vos données locales.",
+  "backupExport": "Exporter…",
+  "backupRestore": "Restaurer…",
+  "backupExported": "Sauvegarde exportée",
+  "backupRestored": "Sauvegarde restaurée",
+  "backupExportFailed": "Échec de l’export de la sauvegarde",
+  "backupRestoreFailed": "Échec de la restauration",
+  "backupRestoreInvalid": "Sauvegarde non valide ou corrompue"
 }

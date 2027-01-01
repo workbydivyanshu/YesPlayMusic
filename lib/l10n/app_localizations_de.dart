@@ -2534,4 +2534,32 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get playlistImportFailed => 'Import fehlgeschlagen';
+
+  @override
+  String get settingsBackup => 'Backup';
+
+  @override
+  String get settingsBackupHint =>
+      'Lokale Daten exportieren oder wiederherstellen.';
+
+  @override
+  String get backupExport => 'Exportieren…';
+
+  @override
+  String get backupRestore => 'Wiederherstellen…';
+
+  @override
+  String get backupExported => 'Backup exportiert';
+
+  @override
+  String get backupRestored => 'Backup wiederhergestellt';
+
+  @override
+  String get backupExportFailed => 'Backup-Export fehlgeschlagen';
+
+  @override
+  String get backupRestoreFailed => 'Wiederherstellung fehlgeschlagen';
+
+  @override
+  String get backupRestoreInvalid => 'Ungültige oder beschädigte Sicherung';
 }

@@ -760,5 +760,14 @@
   "playlistImportSummary": "{added} toegevoegd, {skipped} overgeslagen",
   "playlistImportSkipped": "Overgeslagen:",
   "playlistExportFailed": "Exporteren mislukt",
-  "playlistImportFailed": "Importeren mislukt"
+  "playlistImportFailed": "Importeren mislukt",
+  "settingsBackup": "Back-up",
+  "settingsBackupHint": "Exporteer of herstel je lokale gegevens.",
+  "backupExport": "Exporteren…",
+  "backupRestore": "Herstellen…",
+  "backupExported": "Back-up geëxporteerd",
+  "backupRestored": "Back-up hersteld",
+  "backupExportFailed": "Back-up exporteren mislukt",
+  "backupRestoreFailed": "Herstellen mislukt",
+  "backupRestoreInvalid": "Ongeldige of beschadigde back-up"
 }

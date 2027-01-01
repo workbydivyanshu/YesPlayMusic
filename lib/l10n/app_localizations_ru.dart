@@ -2518,4 +2518,33 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get playlistImportFailed => 'Ошибка импорта';
+
+  @override
+  String get settingsBackup => 'Резервная копия';
+
+  @override
+  String get settingsBackupHint =>
+      'Экспорт или восстановление локальных данных.';
+
+  @override
+  String get backupExport => 'Экспорт…';
+
+  @override
+  String get backupRestore => 'Восстановить…';
+
+  @override
+  String get backupExported => 'Резервная копия экспортирована';
+
+  @override
+  String get backupRestored => 'Резервная копия восстановлена';
+
+  @override
+  String get backupExportFailed => 'Ошибка экспорта резервной копии';
+
+  @override
+  String get backupRestoreFailed => 'Ошибка восстановления';
+
+  @override
+  String get backupRestoreInvalid =>
+      'Недопустимая или повреждённая резервная копия';
 }

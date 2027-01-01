@@ -747,5 +747,14 @@
   "playlistImportSummary": "{added} 曲を追加、{skipped} 曲をスキップ",
   "playlistImportSkipped": "スキップした曲：",
   "playlistExportFailed": "書き出しに失敗しました",
-  "playlistImportFailed": "読み込みに失敗しました"
+  "playlistImportFailed": "読み込みに失敗しました",
+  "settingsBackup": "バックアップ",
+  "settingsBackupHint": "ローカルデータを書き出す・復元します。",
+  "backupExport": "書き出す…",
+  "backupRestore": "復元…",
+  "backupExported": "バックアップを書き出しました",
+  "backupRestored": "バックアップを復元しました",
+  "backupExportFailed": "バックアップの書き出しに失敗しました",
+  "backupRestoreFailed": "復元に失敗しました",
+  "backupRestoreInvalid": "バックアップが無効か破損しています"
 }

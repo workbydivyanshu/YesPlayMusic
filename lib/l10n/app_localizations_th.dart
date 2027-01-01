@@ -2493,4 +2493,31 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get playlistImportFailed => 'นำเข้าไม่สำเร็จ';
+
+  @override
+  String get settingsBackup => 'สำรองข้อมูล';
+
+  @override
+  String get settingsBackupHint => 'ส่งออกหรือกู้คืนข้อมูลในเครื่อง';
+
+  @override
+  String get backupExport => 'ส่งออก…';
+
+  @override
+  String get backupRestore => 'กู้คืน…';
+
+  @override
+  String get backupExported => 'ส่งออกข้อมูลสำรองแล้ว';
+
+  @override
+  String get backupRestored => 'กู้คืนข้อมูลสำรองแล้ว';
+
+  @override
+  String get backupExportFailed => 'ส่งออกข้อมูลสำรองไม่สำเร็จ';
+
+  @override
+  String get backupRestoreFailed => 'กู้คืนไม่สำเร็จ';
+
+  @override
+  String get backupRestoreInvalid => 'ข้อมูลสำรองไม่ถูกต้องหรือเสียหาย';
 }

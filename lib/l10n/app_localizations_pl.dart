@@ -2530,4 +2530,32 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get playlistImportFailed => 'Import nie powiódł się';
+
+  @override
+  String get settingsBackup => 'Kopia zapasowa';
+
+  @override
+  String get settingsBackupHint => 'Eksportuj lub przywróć dane lokalne.';
+
+  @override
+  String get backupExport => 'Eksportuj…';
+
+  @override
+  String get backupRestore => 'Przywróć…';
+
+  @override
+  String get backupExported => 'Kopia zapasowa wyeksportowana';
+
+  @override
+  String get backupRestored => 'Kopia zapasowa przywrócona';
+
+  @override
+  String get backupExportFailed => 'Eksport kopii zapasowej nie powiódł się';
+
+  @override
+  String get backupRestoreFailed => 'Przywracanie nie powiodło się';
+
+  @override
+  String get backupRestoreInvalid =>
+      'Nieprawidłowa lub uszkodzona kopia zapasowa';
 }

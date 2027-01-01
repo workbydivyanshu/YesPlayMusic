@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 
+import '../backup.dart';
 import '../dist.dart';
 import '../l10n/l10n.dart';
 import '../log.dart';
@@ -252,6 +253,8 @@ class _GeneralTab extends StatelessWidget {
                     pickCacheDirectory: pickCacheDirectory,
                   ),
                 ),
+                const SizedBox(height: 28),
+                _Section(title: l.settingsBackup, child: const _BackupCard()),
               ],
             ),
           ),
@@ -701,6 +704,82 @@ class _LyricsCard extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _BackupCard extends StatelessWidget {
+  const _BackupCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.appRead;
+    final l = context.l10n;
+
+    Future<void> export() async {
+      String two(int n) => n.toString().padLeft(2, '0');
+      final now = DateTime.now();
+      final stamp =
+          '${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}${two(now.second)}';
+      try {
+        final loc = await getSaveLocation(
+          suggestedName: 'YesPlayMusic-backup-$stamp.zip',
+          acceptedTypeGroups: const [
+            XTypeGroup(label: 'ZIP', extensions: ['zip']),
+          ],
+        );
+        if (loc == null) return;
+        await File(loc.path).writeAsBytes(app.exportBackupBytes(), flush: true);
+        if (context.mounted) showToast(l.backupExported);
+      } catch (_) {
+        if (context.mounted) showToast(l.backupExportFailed);
+      }
+    }
+
+    Future<void> restore() async {
+      final file = await openFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'ZIP', extensions: ['zip']),
+        ],
+      );
+      if (file == null) return;
+      try {
+        final bytes = await File(file.path).readAsBytes();
+        await app.restoreBackupBytes(bytes);
+        if (context.mounted) showToast(l.backupRestored);
+      } on BackupException catch (e) {
+        if (context.mounted) showToast('${l.backupRestoreInvalid}: ${e.message}');
+      } catch (_) {
+        if (context.mounted) showToast(l.backupRestoreFailed);
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          tx(l.settingsBackupHint, 13, w: w500, c: P.muted),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Btn(
+                key: const ValueKey('backup-export'),
+                label: l.backupExport,
+                icon: 'download',
+                onTap: export,
+              ),
+              const SizedBox(width: 12),
+              Btn(
+                key: const ValueKey('backup-restore'),
+                label: l.backupRestore,
+                icon: 'refresh',
+                onTap: restore,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

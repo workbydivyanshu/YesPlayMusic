@@ -760,5 +760,14 @@
   "playlistImportSummary": "{added} ditambahkan, {skipped} dilewati",
   "playlistImportSkipped": "Dilewati:",
   "playlistExportFailed": "Ekspor gagal",
-  "playlistImportFailed": "Impor gagal"
+  "playlistImportFailed": "Impor gagal",
+  "settingsBackup": "Cadangan",
+  "settingsBackupHint": "Ekspor atau pulihkan data lokal Anda.",
+  "backupExport": "Ekspor…",
+  "backupRestore": "Pulihkan…",
+  "backupExported": "Cadangan diekspor",
+  "backupRestored": "Cadangan dipulihkan",
+  "backupExportFailed": "Ekspor cadangan gagal",
+  "backupRestoreFailed": "Pemulihan gagal",
+  "backupRestoreInvalid": "Cadangan tidak valid atau rusak"
 }

@@ -747,5 +747,14 @@
   "playlistImportSummary": "{added} hinzugefügt, {skipped} übersprungen",
   "playlistImportSkipped": "Übersprungen:",
   "playlistExportFailed": "Export fehlgeschlagen",
-  "playlistImportFailed": "Import fehlgeschlagen"
+  "playlistImportFailed": "Import fehlgeschlagen",
+  "settingsBackup": "Backup",
+  "settingsBackupHint": "Lokale Daten exportieren oder wiederherstellen.",
+  "backupExport": "Exportieren…",
+  "backupRestore": "Wiederherstellen…",
+  "backupExported": "Backup exportiert",
+  "backupRestored": "Backup wiederhergestellt",
+  "backupExportFailed": "Backup-Export fehlgeschlagen",
+  "backupRestoreFailed": "Wiederherstellung fehlgeschlagen",
+  "backupRestoreInvalid": "Ungültige oder beschädigte Sicherung"
 }

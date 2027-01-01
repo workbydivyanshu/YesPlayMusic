@@ -2523,4 +2523,31 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get playlistImportFailed => 'Falha ao importar';
+
+  @override
+  String get settingsBackup => 'Backup';
+
+  @override
+  String get settingsBackupHint => 'Exporte ou restaure seus dados locais.';
+
+  @override
+  String get backupExport => 'Exportar…';
+
+  @override
+  String get backupRestore => 'Restaurar…';
+
+  @override
+  String get backupExported => 'Backup exportado';
+
+  @override
+  String get backupRestored => 'Backup restaurado';
+
+  @override
+  String get backupExportFailed => 'Falha ao exportar backup';
+
+  @override
+  String get backupRestoreFailed => 'Falha ao restaurar';
+
+  @override
+  String get backupRestoreInvalid => 'Backup inválido ou corrompido';
 }

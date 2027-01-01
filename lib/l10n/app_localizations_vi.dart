@@ -2509,4 +2509,31 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get playlistImportFailed => 'Nhập thất bại';
+
+  @override
+  String get settingsBackup => 'Sao lưu';
+
+  @override
+  String get settingsBackupHint => 'Xuất hoặc khôi phục dữ liệu cục bộ.';
+
+  @override
+  String get backupExport => 'Xuất…';
+
+  @override
+  String get backupRestore => 'Khôi phục…';
+
+  @override
+  String get backupExported => 'Đã xuất bản sao lưu';
+
+  @override
+  String get backupRestored => 'Đã khôi phục bản sao lưu';
+
+  @override
+  String get backupExportFailed => 'Xuất bản sao lưu thất bại';
+
+  @override
+  String get backupRestoreFailed => 'Khôi phục thất bại';
+
+  @override
+  String get backupRestoreInvalid => 'Bản sao lưu không hợp lệ hoặc bị hỏng';
 }
