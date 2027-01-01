@@ -1073,12 +1073,8 @@ const _dotsLight = [
 /// （String.hashCode 每次启动都不一样，不能用）。[onInk] 是圆点放在反色底上
 /// （选中的卡），这时用另一套颜色才看得清。
 Color categoryDot(String name, {bool onInk = false}) {
-  var h = 0x811c9dc5;
-  for (final c in name.codeUnits) {
-    h = ((h ^ c) * 0x01000193) & 0xFFFFFFFF;
-  }
   final dots = P.dark != onInk ? _dotsDark : _dotsLight;
-  return dots[h % dots.length];
+  return dots[stableHash(name) % dots.length];
 }
 
 /// 一张分类卡：彩色圆点 + 名字，高 48、圆角 14。

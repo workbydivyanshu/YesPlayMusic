@@ -2599,7 +2599,15 @@ class _SongRowView extends StatelessWidget {
                 align: Alignment.center,
                 onTap: off ? null : play,
               ),
-              Cover(s.cover, w: 40, h: 40, r: 8),
+              Cover(
+                s.cover,
+                w: 40,
+                h: 40,
+                r: 8,
+                fallbackText: s.album.isNotEmpty
+                    ? s.album
+                    : (s.title.isNotEmpty ? s.title : s.artist),
+              ),
               const SizedBox(width: 12),
               SizedBox(
                 width: 456,

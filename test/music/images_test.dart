@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart' as d;
 import 'package:yesplaymusic/music/images.dart';
 import 'package:yesplaymusic/music/models.dart';
+import 'package:yesplaymusic/theme.dart';
 import 'package:yesplaymusic/ui/icons.dart';
 
 const _all = ImageSet(small: 's', medium: 'm', large: 'l');
@@ -213,6 +214,94 @@ void main() {
         (d.coverImage('/c/o.jpg', px: 100) as FileImage).file.path,
         '/c/s.jpg',
       );
+    });
+  });
+  group('cover initials', () {
+    Widget cover(String id, String fallback) => MediaQuery(
+      data: const MediaQueryData(devicePixelRatio: 2),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: Cover(id, w: 40, h: 40, r: 8, fallbackText: fallback),
+        ),
+      ),
+    );
+
+    Color bgOf(WidgetTester t) {
+      final container = t.widget<Container>(
+        find.descendant(
+          of: find.byType(InitialsArt),
+          matching: find.byType(Container),
+        ),
+      );
+      return (container.decoration as ShapeDecoration).color!;
+    }
+
+    test('initialsOf takes up to two word initials', () {
+      expect(InitialsArt.initialsOf('Alpha Beta'), 'AB');
+      expect(InitialsArt.initialsOf('alpha'), 'A');
+      expect(InitialsArt.initialsOf('  one two three '), 'OT');
+      expect(InitialsArt.initialsOf(''), '');
+    });
+
+    testWidgets('empty cover renders initials without an Image', (t) async {
+      await t.pumpWidget(cover('', 'Alpha Beta'));
+      expect(find.byType(Image), findsNothing);
+      expect(find.byType(InitialsArt), findsOneWidget);
+      expect(find.text('AB'), findsOneWidget);
+
+      await t.pumpWidget(cover('', 'Solo'));
+      expect(find.text('S'), findsOneWidget);
+    });
+
+    testWidgets('initials color is stable and varied by seed', (t) async {
+      await t.pumpWidget(cover('', 'Alpha Beta'));
+      final first = bgOf(t);
+      await t.pumpWidget(cover('', 'Alpha Beta'));
+      expect(bgOf(t), first);
+      // Pick a seed in a different 4-bucket.
+      final bucket = stableHash('Alpha Beta') % 4;
+      var other = '';
+      for (var i = 0; i < 50; i++) {
+        final candidate = 'Other $i';
+        if (stableHash(candidate) % 4 != bucket) {
+          other = candidate;
+          break;
+        }
+      }
+      expect(other, isNotEmpty);
+      await t.pumpWidget(cover('', other));
+      expect(bgOf(t), isNot(first));
+    });
+
+    testWidgets('failed load falls back to initials', (t) async {
+      await t.pumpWidget(
+        cover('/definitely/missing/cover-file.jpg', 'Missing Cover'),
+      );
+      await t.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await t.pumpAndSettle();
+      expect(find.byType(InitialsArt), findsOneWidget);
+      expect(find.text('MC'), findsOneWidget);
+    });
+
+    testWidgets('Cover without fallbackText keeps the old placeholder', (
+      t,
+    ) async {
+      await t.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(devicePixelRatio: 2),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(child: Cover('/missing/old-cover.jpg', w: 40, h: 40)),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.byType(InitialsArt), findsNothing);
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.text('MO'), findsNothing);
     });
   });
 }

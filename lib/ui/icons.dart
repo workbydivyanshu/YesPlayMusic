@@ -62,14 +62,30 @@ class Ico extends StatelessWidget {
 
 /// 圆角裁切的封面。
 class Cover extends StatelessWidget {
-  const Cover(this.id, {super.key, this.w, this.h, this.r = 8, this.scale = 1});
+  const Cover(
+    this.id, {
+    super.key,
+    this.w,
+    this.h,
+    this.r = 8,
+    this.scale = 1,
+    this.fallbackText = '',
+  });
   final String id;
   final double? w, h;
   final double r;
   final double scale;
 
+  /// 无封面或加载失败时显示的字母占位（默认空：保持原来的纯色占位）。
+  final String fallbackText;
+
   @override
   Widget build(BuildContext context) {
+    if (id.isEmpty && fallbackText.isNotEmpty) {
+      Widget art = InitialsArt(fallbackText, w: w, h: h, r: r);
+      if (scale != 1) art = Transform.scale(scale: scale, child: art);
+      return art;
+    }
     // 本地/网络封面可能有几千像素，按显示尺寸解码，避免列表里解出整张大图。
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
     final px = w == null ? null : (w! * scale * dpr).ceil();
@@ -83,14 +99,57 @@ class Cover extends StatelessWidget {
       fit: BoxFit.cover,
       filterQuality: FilterQuality.medium,
       gaplessPlayback: true,
-      errorBuilder: (_, _, _) =>
-          Container(width: w, height: h, color: P.raised),
+      errorBuilder: (_, _, _) => fallbackText.isNotEmpty
+          ? InitialsArt(fallbackText, w: w, h: h, r: r)
+          : Container(width: w, height: h, color: P.raised),
     );
     if (scale != 1) img = Transform.scale(scale: scale, child: img);
     final child = SizedBox(width: w, height: h, child: img);
     return ClipRSuperellipse(
       borderRadius: BorderRadius.circular(r),
       child: child,
+    );
+  }
+}
+
+/// 封面占位：取文案的一两个首字母，底色由稳定哈希从 raised→accent 取四档。
+class InitialsArt extends StatelessWidget {
+  const InitialsArt(this.text, {super.key, this.w, this.h, this.r = 8});
+  final String text;
+  final double? w, h;
+  final double r;
+
+  static String initialsOf(String text) {
+    final words = text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    final out = <String>[];
+    for (final word in words) {
+      if (out.length >= 2) break;
+      out.add(String.fromCharCode(word.runes.first).toUpperCase());
+    }
+    return out.join();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bucket = stableHash(text) % 4;
+    final bg = Color.lerp(P.raised, accent, bucket / 3)!;
+    final side = math.min(w ?? h ?? 40, h ?? w ?? 40);
+    final initials = initialsOf(text);
+    return Container(
+      width: w,
+      height: h,
+      decoration: squircle(r, color: bg),
+      alignment: Alignment.center,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Padding(
+          padding: EdgeInsets.all(side * 0.18),
+          child: Text(
+            initials,
+            style: ts(side * 0.34, w: w700, f: F.semi, c: P.ink),
+          ),
+        ),
+      ),
     );
   }
 }

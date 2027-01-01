@@ -71,6 +71,15 @@ Palette P = Palette.darkPalette;
 /// 主题色（设置里可换），深浅两套。
 Color accent = const Color(0xFFD6B0FA);
 
+/// 32-bit FNV-1a hash: stable across runs (unlike [String.hashCode]).
+int stableHash(String s) {
+  var h = 0x811c9dc5;
+  for (final c in s.codeUnits) {
+    h = ((h ^ c) * 0x01000193) & 0xFFFFFFFF;
+  }
+  return h;
+}
+
 const swatchKeys = ['lilac', 'sky', 'mint', 'sun', 'rose', 'flame'];
 
 const swatchesDark = [
