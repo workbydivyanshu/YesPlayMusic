@@ -1226,6 +1226,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tabSongs => 'Brani';
 
   @override
+  String get tabLiked => 'Preferiti';
+
+  @override
   String get tabFolders => 'Cartelle';
 
   @override
@@ -1290,6 +1293,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get libraryNoSongs => 'Nessun brano';
+
+  @override
+  String get libraryNoLiked => 'Nessun brano tra i preferiti';
 
   @override
   String get libraryFilterPlaceholder => 'Filtra brani';

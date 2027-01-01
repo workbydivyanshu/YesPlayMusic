@@ -377,6 +377,7 @@
   "mcpPortStartFailed": "Gagal memulai di port {port}: {error}",
 
   "tabSongs": "Lagu",
+  "tabLiked": "Disukai",
   "tabFolders": "Folder",
   "settingsLibraryFolders": "Tampilkan folder di Pustaka",
   "libraryNoFolders": "Tidak ada folder berisi musik",
@@ -401,6 +402,7 @@
   "libraryAddSource": "Tambah sumber musik",
   "libraryNoAlbums": "Belum ada album",
   "libraryNoSongs": "Belum ada lagu",
+  "libraryNoLiked": "Belum ada lagu yang disukai",
   "libraryFilterPlaceholder": "Saring lagu",
   "libraryNoMatch": "Tidak ada hasil untuk \"{query}\"",
   "libraryNoPlaylists": "Belum ada playlist",

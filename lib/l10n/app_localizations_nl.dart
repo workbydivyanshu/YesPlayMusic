@@ -1229,6 +1229,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get tabSongs => 'Nummers';
 
   @override
+  String get tabLiked => 'Favorieten';
+
+  @override
   String get tabFolders => 'Mappen';
 
   @override
@@ -1293,6 +1296,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get libraryNoSongs => 'Nog geen nummers';
+
+  @override
+  String get libraryNoLiked => 'Nog geen favoriete nummers';
 
   @override
   String get libraryFilterPlaceholder => 'Nummers filteren';

@@ -377,6 +377,7 @@
   "mcpPortStartFailed": "{port} bağlantı noktasında başlatılamadı: {error}",
 
   "tabSongs": "Şarkılar",
+  "tabLiked": "Beğenilenler",
   "tabFolders": "Klasörler",
   "settingsLibraryFolders": "Kitaplıkta klasörleri göster",
   "libraryNoFolders": "Müzik içeren klasör yok",
@@ -401,6 +402,7 @@
   "libraryAddSource": "Müzik Kaynağı Ekle",
   "libraryNoAlbums": "Henüz albüm yok",
   "libraryNoSongs": "Henüz şarkı yok",
+  "libraryNoLiked": "Henüz beğenilen şarkı yok",
   "libraryFilterPlaceholder": "Şarkıları filtrele",
   "libraryNoMatch": "\"{query}\" için sonuç yok",
   "libraryNoPlaylists": "Henüz çalma listesi yok",

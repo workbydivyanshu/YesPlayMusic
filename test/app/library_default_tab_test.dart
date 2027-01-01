@@ -46,6 +46,18 @@ void main() {
     expect(app2.path, '/library/albums');
   });
 
+  test('liked tab is a valid persisted default with its own route', () {
+    final app1 = AppState();
+    addTearDown(app1.dispose);
+    app1.setLibraryDefaultTab(LibraryDefaultTab.liked);
+    expect(app1.defaultLibraryPath, '/library/liked');
+
+    final app2 = AppState();
+    addTearDown(app2.dispose);
+    expect(app2.libraryDefaultTab, LibraryDefaultTab.liked);
+    expect(app2.path, '/library/liked');
+  });
+
   test('persists selection and uses it on next launch', () {
     final app1 = AppState();
     addTearDown(app1.dispose);

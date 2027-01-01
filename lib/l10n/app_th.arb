@@ -377,6 +377,7 @@
   "mcpPortStartFailed": "เริ่มทำงานบนพอร์ต {port} ไม่สำเร็จ: {error}",
 
   "tabSongs": "เพลง",
+  "tabLiked": "ถูกใจ",
   "tabFolders": "โฟลเดอร์",
   "settingsLibraryFolders": "แสดงโฟลเดอร์ในคลังเพลง",
   "libraryNoFolders": "ไม่มีโฟลเดอร์ที่มีเพลง",
@@ -401,6 +402,7 @@
   "libraryAddSource": "เพิ่มแหล่งเพลง",
   "libraryNoAlbums": "ยังไม่มีอัลบั้ม",
   "libraryNoSongs": "ยังไม่มีเพลง",
+  "libraryNoLiked": "ยังไม่มีเพลงที่ถูกใจ",
   "libraryFilterPlaceholder": "กรองเพลง",
   "libraryNoMatch": "ไม่พบผลลัพธ์สำหรับ \"{query}\"",
   "libraryNoPlaylists": "ยังไม่มีเพลย์ลิสต์",

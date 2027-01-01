@@ -376,6 +376,7 @@
   "mcpPortStartFailed": "Échec du démarrage sur le port {port} : {error}",
 
   "tabSongs": "Titres",
+  "tabLiked": "J'aime",
   "tabFolders": "Dossiers",
   "settingsLibraryFolders": "Afficher les dossiers dans la bibliothèque",
   "libraryNoFolders": "Aucun dossier contenant de la musique",
@@ -398,6 +399,7 @@
   "libraryAddSource": "Ajouter une source",
   "libraryNoAlbums": "Aucun album",
   "libraryNoSongs": "Aucun titre",
+  "libraryNoLiked": "Aucun titre aimé",
   "libraryFilterPlaceholder": "Filtrer les morceaux",
   "libraryNoMatch": "Aucun résultat pour « {query} »",
   "libraryNoPlaylists": "Aucune playlist",

@@ -1214,6 +1214,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get tabSongs => 'Lagu';
 
   @override
+  String get tabLiked => 'Disukai';
+
+  @override
   String get tabFolders => 'Folder';
 
   @override
@@ -1278,6 +1281,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get libraryNoSongs => 'Belum ada lagu';
+
+  @override
+  String get libraryNoLiked => 'Belum ada lagu yang disukai';
 
   @override
   String get libraryFilterPlaceholder => 'Saring lagu';

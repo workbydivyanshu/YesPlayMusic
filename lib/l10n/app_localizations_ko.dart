@@ -1190,6 +1190,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tabSongs => '노래';
 
   @override
+  String get tabLiked => '좋아요';
+
+  @override
   String get tabFolders => '폴더';
 
   @override
@@ -1254,6 +1257,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get libraryNoSongs => '아직 노래가 없습니다';
+
+  @override
+  String get libraryNoLiked => '좋아요한 노래가 없습니다';
 
   @override
   String get libraryFilterPlaceholder => '곡 필터';

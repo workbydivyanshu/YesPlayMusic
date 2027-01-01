@@ -376,6 +376,7 @@
   "mcpPortStartFailed": "Error al iniciar en el puerto {port}: {error}",
 
   "tabSongs": "Canciones",
+  "tabLiked": "Me gusta",
   "tabFolders": "Carpetas",
   "settingsLibraryFolders": "Mostrar carpetas en la biblioteca",
   "libraryNoFolders": "No hay carpetas con música",
@@ -398,6 +399,7 @@
   "libraryAddSource": "Añadir fuente",
   "libraryNoAlbums": "Aún no hay álbumes",
   "libraryNoSongs": "Aún no hay canciones",
+  "libraryNoLiked": "Aún no hay canciones que te gusten",
   "libraryFilterPlaceholder": "Filtrar canciones",
   "libraryNoMatch": "Sin resultados para «{query}»",
   "libraryNoPlaylists": "Aún no hay playlists",

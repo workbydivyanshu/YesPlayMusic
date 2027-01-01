@@ -376,6 +376,7 @@
   "mcpPortStartFailed": "포트 {port} 시작 실패: {error}",
 
   "tabSongs": "노래",
+  "tabLiked": "좋아요",
   "tabFolders": "폴더",
   "settingsLibraryFolders": "보관함에 폴더 표시",
   "libraryNoFolders": "음악이 있는 폴더가 없습니다",
@@ -398,6 +399,7 @@
   "libraryAddSource": "음악 소스 추가",
   "libraryNoAlbums": "아직 앨범이 없습니다",
   "libraryNoSongs": "아직 노래가 없습니다",
+  "libraryNoLiked": "좋아요한 노래가 없습니다",
   "libraryFilterPlaceholder": "곡 필터",
   "libraryNoMatch": "\"{query}\" 검색 결과 없음",
   "libraryNoPlaylists": "아직 플레이리스트가 없습니다",

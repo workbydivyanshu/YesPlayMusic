@@ -376,6 +376,7 @@
   "mcpPortStartFailed": "Не удалось запустить на порту {port}: {error}",
 
   "tabSongs": "Треки",
+  "tabLiked": "Избранное",
   "tabFolders": "Папки",
   "settingsLibraryFolders": "Показывать папки в медиатеке",
   "libraryNoFolders": "Нет папок с музыкой",
@@ -398,6 +399,7 @@
   "libraryAddSource": "Добавить источник",
   "libraryNoAlbums": "Альбомов пока нет",
   "libraryNoSongs": "Треков пока нет",
+  "libraryNoLiked": "Понравившихся треков пока нет",
   "libraryFilterPlaceholder": "Фильтр песен",
   "libraryNoMatch": "Ничего не найдено по запросу «{query}»",
   "libraryNoPlaylists": "Плейлистов пока нет",

@@ -2293,6 +2293,12 @@ abstract class AppLocalizations {
   /// **'歌曲'**
   String get tabSongs;
 
+  /// No description provided for @tabLiked.
+  ///
+  /// In zh, this message translates to:
+  /// **'喜欢'**
+  String get tabLiked;
+
   /// No description provided for @tabFolders.
   ///
   /// In zh, this message translates to:
@@ -2424,6 +2430,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'还没有歌曲'**
   String get libraryNoSongs;
+
+  /// No description provided for @libraryNoLiked.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有喜欢的歌曲'**
+  String get libraryNoLiked;
 
   /// No description provided for @libraryFilterPlaceholder.
   ///

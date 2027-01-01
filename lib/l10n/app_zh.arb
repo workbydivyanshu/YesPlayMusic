@@ -683,6 +683,7 @@
   },
 
   "tabSongs": "歌曲",
+  "tabLiked": "喜欢",
   "tabFolders": "文件夹",
   "settingsLibraryFolders": "在音乐库中显示文件夹",
   "libraryNoFolders": "没有包含音乐的文件夹",
@@ -720,6 +721,7 @@
   "libraryAddSource": "添加音乐源",
   "libraryNoAlbums": "还没有专辑",
   "libraryNoSongs": "还没有歌曲",
+  "libraryNoLiked": "还没有喜欢的歌曲",
   "libraryFilterPlaceholder": "筛选歌曲",
   "libraryNoMatch": "没有找到「{query}」",
   "@libraryNoMatch": {

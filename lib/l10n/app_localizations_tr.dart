@@ -1217,6 +1217,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get tabSongs => 'Şarkılar';
 
   @override
+  String get tabLiked => 'Beğenilenler';
+
+  @override
   String get tabFolders => 'Klasörler';
 
   @override
@@ -1281,6 +1284,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get libraryNoSongs => 'Henüz şarkı yok';
+
+  @override
+  String get libraryNoLiked => 'Henüz beğenilen şarkı yok';
 
   @override
   String get libraryFilterPlaceholder => 'Şarkıları filtrele';

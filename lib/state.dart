@@ -64,7 +64,7 @@ enum LyricFont { wide, standard }
 enum RepeatMode { off, all, one }
 
 /// Default tab opened when entering the Library page.
-enum LibraryDefaultTab { songs, albums, playlists }
+enum LibraryDefaultTab { songs, liked, albums, playlists }
 
 /// Cache categories that can be cleared individually.
 enum CacheCategory { images, audio, api, coverColors }
@@ -2821,7 +2821,11 @@ class AppState extends ChangeNotifier {
 
   /// 「正在播放 · 来自 …」里的名字：专辑名、歌单名、「音乐库」等；空的不显示。
   /// 音乐库的名字显示时才翻译：存下来的是放歌时的语言，换语言后会对不上。
-  String get queueName => queueFrom == 'library' ? L.navLibrary : _queueName;
+  String get queueName => switch (queueFrom) {
+    'library' => L.navLibrary,
+    'liked' => L.tabLiked,
+    _ => _queueName,
+  };
   String _queueName = '';
 
   /// 「来自 …」能点进去的页面：来源是专辑或歌单时有，电台、搜索结果、音乐库这类没有。

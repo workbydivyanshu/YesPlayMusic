@@ -1224,6 +1224,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tabSongs => 'Треки';
 
   @override
+  String get tabLiked => 'Избранное';
+
+  @override
   String get tabFolders => 'Папки';
 
   @override
@@ -1288,6 +1291,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get libraryNoSongs => 'Треков пока нет';
+
+  @override
+  String get libraryNoLiked => 'Понравившихся треков пока нет';
 
   @override
   String get libraryFilterPlaceholder => 'Фильтр песен';

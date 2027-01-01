@@ -1190,6 +1190,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tabSongs => '曲';
 
   @override
+  String get tabLiked => 'お気に入り';
+
+  @override
   String get tabFolders => 'フォルダー';
 
   @override
@@ -1254,6 +1257,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get libraryNoSongs => '曲がありません';
+
+  @override
+  String get libraryNoLiked => 'お気に入りの曲がありません';
 
   @override
   String get libraryFilterPlaceholder => '曲を絞り込む';

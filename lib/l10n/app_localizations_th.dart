@@ -1208,6 +1208,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get tabSongs => 'เพลง';
 
   @override
+  String get tabLiked => 'ถูกใจ';
+
+  @override
   String get tabFolders => 'โฟลเดอร์';
 
   @override
@@ -1272,6 +1275,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get libraryNoSongs => 'ยังไม่มีเพลง';
+
+  @override
+  String get libraryNoLiked => 'ยังไม่มีเพลงที่ถูกใจ';
 
   @override
   String get libraryFilterPlaceholder => 'กรองเพลง';

@@ -376,6 +376,7 @@
   "mcpPortStartFailed": "ポート {port} の起動に失敗しました：{error}",
 
   "tabSongs": "曲",
+  "tabLiked": "お気に入り",
   "tabFolders": "フォルダー",
   "settingsLibraryFolders": "ライブラリにフォルダーを表示",
   "libraryNoFolders": "音楽が入ったフォルダーがありません",
@@ -398,6 +399,7 @@
   "libraryAddSource": "音楽ソースを追加",
   "libraryNoAlbums": "アルバムがありません",
   "libraryNoSongs": "曲がありません",
+  "libraryNoLiked": "お気に入りの曲がありません",
   "libraryFilterPlaceholder": "曲を絞り込む",
   "libraryNoMatch": "「{query}」が見つかりません",
   "libraryNoPlaylists": "プレイリストがありません",

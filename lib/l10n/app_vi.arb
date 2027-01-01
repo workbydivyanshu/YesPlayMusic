@@ -377,6 +377,7 @@
   "mcpPortStartFailed": "Không thể khởi động trên cổng {port}: {error}",
 
   "tabSongs": "Bài hát",
+  "tabLiked": "Đã thích",
   "tabFolders": "Thư mục",
   "settingsLibraryFolders": "Hiện thư mục trong thư viện",
   "libraryNoFolders": "Không có thư mục chứa nhạc",
@@ -401,6 +402,7 @@
   "libraryAddSource": "Thêm nguồn nhạc",
   "libraryNoAlbums": "Chưa có album nào",
   "libraryNoSongs": "Chưa có bài hát nào",
+  "libraryNoLiked": "Chưa có bài hát nào được thích",
   "libraryFilterPlaceholder": "Lọc bài hát",
   "libraryNoMatch": "Không có kết quả cho \"{query}\"",
   "libraryNoPlaylists": "Chưa có danh sách phát nào",

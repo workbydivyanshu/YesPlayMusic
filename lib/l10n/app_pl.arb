@@ -377,6 +377,7 @@
   "mcpPortStartFailed": "Nie udało się uruchomić na porcie {port}: {error}",
 
   "tabSongs": "Utwory",
+  "tabLiked": "Polubione",
   "tabFolders": "Foldery",
   "settingsLibraryFolders": "Pokaż foldery w bibliotece",
   "libraryNoFolders": "Brak folderów z muzyką",
@@ -401,6 +402,7 @@
   "libraryAddSource": "Dodaj źródło muzyki",
   "libraryNoAlbums": "Brak albumów",
   "libraryNoSongs": "Brak utworów",
+  "libraryNoLiked": "Brak polubionych utworów",
   "libraryFilterPlaceholder": "Filtruj utwory",
   "libraryNoMatch": "Brak wyników dla „{query}”",
   "libraryNoPlaylists": "Brak playlist",

@@ -530,6 +530,7 @@ class _Appearance extends StatelessWidget {
 String _libraryDefaultTabName(AppLocalizations l, LibraryDefaultTab tab) =>
     switch (tab) {
       LibraryDefaultTab.songs => l.tabSongs,
+      LibraryDefaultTab.liked => l.tabLiked,
       LibraryDefaultTab.albums => l.tabAlbums,
       LibraryDefaultTab.playlists => l.tabPlaylists,
     };

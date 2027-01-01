@@ -1228,6 +1228,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tabSongs => 'Canciones';
 
   @override
+  String get tabLiked => 'Me gusta';
+
+  @override
   String get tabFolders => 'Carpetas';
 
   @override
@@ -1292,6 +1295,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get libraryNoSongs => 'Aún no hay canciones';
+
+  @override
+  String get libraryNoLiked => 'Aún no hay canciones que te gusten';
 
   @override
   String get libraryFilterPlaceholder => 'Filtrar canciones';

@@ -158,6 +158,28 @@ void main() {
     expect(app.libraryDefaultTab, LibraryDefaultTab.playlists);
   });
 
+  testWidgets('SettingsPage offers Liked as a default library page', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+
+    final app = AppState();
+    addTearDown(app.dispose);
+
+    await t.pumpWidget(
+      appFor(app, child: const SettingsPage(), locale: const Locale('en')),
+    );
+    await _pumpFrames(t);
+    await t.tap(find.text('Albums'));
+    await _pumpFrames(t);
+    expect(find.text('Liked'), findsOneWidget);
+    await t.tap(find.text('Liked'));
+    await _pumpFrames(t);
+    expect(app.libraryDefaultTab, LibraryDefaultTab.liked);
+  });
+
   testWidgets(
     'Shell opens configured default library tab and allows manual switching',
     (t) async {

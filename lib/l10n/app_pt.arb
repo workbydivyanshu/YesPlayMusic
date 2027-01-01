@@ -377,6 +377,7 @@
   "mcpPortStartFailed": "Falha ao iniciar na porta {port}: {error}",
 
   "tabSongs": "Músicas",
+  "tabLiked": "Curtidas",
   "tabFolders": "Pastas",
   "settingsLibraryFolders": "Mostrar pastas na biblioteca",
   "libraryNoFolders": "Não há pastas com música",
@@ -401,6 +402,7 @@
   "libraryAddSource": "Adicionar fonte de música",
   "libraryNoAlbums": "Nenhum álbum ainda",
   "libraryNoSongs": "Nenhuma música ainda",
+  "libraryNoLiked": "Nenhuma música curtida ainda",
   "libraryFilterPlaceholder": "Filtrar músicas",
   "libraryNoMatch": "Nenhum resultado para \"{query}\"",
   "libraryNoPlaylists": "Nenhuma playlist ainda",

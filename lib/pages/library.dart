@@ -94,11 +94,12 @@ class _LibraryPageState extends State<LibraryPage> {
       body = const _LibraryEmpty();
     } else {
       switch (activeTab) {
-        case 'songs':
+        case 'songs' || 'liked':
           body = _SongsBody(
             filter: _filter,
             filterFocus: _filterFocus,
             listFocus: _listFocus,
+            likedOnly: activeTab == 'liked',
           );
           right = FilterPill(
             controller: _filter,
@@ -179,8 +180,13 @@ class _LibraryHeader extends StatelessWidget {
             app.library?.tracks ?? const [],
           ).length
         : 0;
+    final likedCount = [
+      for (final t in lib?.tracks ?? const <Track>[])
+        if (app.liked.contains(t.key)) t,
+    ].length;
     final tabs2 = [
       (l.tabSongs, n('tracks', lib?.tracks.length ?? 0), 'songs'),
+      (l.tabLiked, n('tracks', likedCount), 'liked'),
       (l.tabAlbums, n('albums', lib?.albums.length ?? 0), 'albums'),
       (l.tabPlaylists, n('playlists', lib?.playlists.length ?? 0), 'playlists'),
       (l.tabArtists, n('artists', lib?.artists.length ?? 0), 'artists'),
@@ -1686,10 +1692,14 @@ class _SongsBody extends StatefulWidget {
     required this.filter,
     required this.filterFocus,
     required this.listFocus,
+    this.likedOnly = false,
   });
   final TextEditingController filter;
   final FocusNode filterFocus;
   final FocusNode listFocus;
+
+  /// Liked tab: same list machinery over the library filtered by the liked set.
+  final bool likedOnly;
 
   @override
   State<_SongsBody> createState() => _SongsBodyState();
@@ -1704,6 +1714,8 @@ class _SongsBodyState extends State<_SongsBody> {
   LibrarySongSort? _sortedMode;
   bool? _sortedDescending;
   List<Track> _sorted = const [];
+  List<Track>? _likedInput;
+  List<Track> _likedFiltered = const [];
   List<Track>? _filteredInput;
   String? _filteredQuery;
   List<Track> _filtered = const [];
@@ -1760,15 +1772,41 @@ class _SongsBodyState extends State<_SongsBody> {
     return _filtered;
   }
 
+  String get _fromId => widget.likedOnly ? 'liked' : 'library';
+
   String _restorationKey(AppState app) => scrollRestoreKey([
     'library',
     app.sourceId,
-    'songs',
+    widget.likedOnly ? 'liked' : 'songs',
     'sort',
     app.songSort.name,
     app.songSortDescending ? 'desc' : 'asc',
     'vertical',
   ]);
+
+  /// Liked tab filters the library by the persisted liked set. The filtered
+  /// list keeps a stable identity while its contents are unchanged so the
+  /// sorted/filtered caches above stay valid.
+  List<Track> _likedTracksFor(List<Track> all, Set<String> liked) {
+    if (!widget.likedOnly) return all;
+    final next = <Track>[
+      for (final t in all)
+        if (liked.contains(t.key)) t,
+    ];
+    final prev = _likedFiltered;
+    if (identical(all, _likedInput) && next.length == prev.length) {
+      var same = true;
+      for (var i = 0; i < next.length; i++) {
+        if (!identical(next[i], prev[i])) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return prev;
+    }
+    _likedInput = all;
+    return _likedFiltered = List.unmodifiable(next);
+  }
 
   List<Track> _sortedFor(
     List<Track> input,
@@ -2032,7 +2070,7 @@ class _SongsBodyState extends State<_SongsBody> {
         } else {
           final start = _visiblePlayable.indexOf(track);
           if (start >= 0) {
-            app.playList(_visiblePlayable, start: start, from: 'library');
+            app.playList(_visiblePlayable, start: start, from: _fromId);
           }
         }
       }
@@ -2140,9 +2178,23 @@ class _SongsBodyState extends State<_SongsBody> {
       l.libraryNoSongs,
     );
     if (empty != null) return empty;
+    final allTracks = _likedTracksFor(lib.tracks, app.liked);
+    if (widget.likedOnly && allTracks.isEmpty) {
+      if (lib.loading.contains('tracks')) {
+        return _emptyAt(Notice(l.stateLoading));
+      }
+      return _emptyAt(
+        EmptyMessage(
+          title: l.libraryNoLiked,
+          actions: [
+            Btn(label: l.actionGoSearch, onTap: () => app.go('/search')),
+          ],
+        ),
+      );
+    }
     (_scroll as RestoredScrollController).retune(
       _restorationKey(app),
-      restoreToken: '${lib.tracks.length}/${lib.loading.contains('tracks')}',
+      restoreToken: '${allTracks.length}/${lib.loading.contains('tracks')}',
     );
     final query = _normalizedQuery;
     final queryChanged = query != _lastQuery;
@@ -2159,7 +2211,7 @@ class _SongsBodyState extends State<_SongsBody> {
     final hasQuery = query.isNotEmpty;
     final sort = app.songSort;
     final descending = app.songSortDescending;
-    final sorted = _sortedFor(lib.tracks, sort, descending);
+    final sorted = _sortedFor(allTracks, sort, descending);
     final tracks = _filteredFor(sorted, query);
     final sourceId = app.effectiveSourceId;
     if (queryChanged ||
@@ -2235,7 +2287,7 @@ class _SongsBodyState extends State<_SongsBody> {
                             enabled: tracks.isNotEmpty,
                             onTap: () => app.playList(
                               playable,
-                              from: 'library',
+                              from: _fromId,
                               shuffled: false,
                             ),
                           ),
@@ -2246,7 +2298,7 @@ class _SongsBodyState extends State<_SongsBody> {
                             enabled: tracks.isNotEmpty,
                             onTap: () => app.playList(
                               playable,
-                              from: 'library',
+                              from: _fromId,
                               shuffled: true,
                             ),
                           ),
@@ -2297,7 +2349,7 @@ class _SongsBodyState extends State<_SongsBody> {
                               if (selectedPlayable.isEmpty) return;
                               app.playList(
                                 selectedPlayable,
-                                from: 'library',
+                                from: _fromId,
                                 shuffled: false,
                               );
                               setState(() {
@@ -2439,7 +2491,7 @@ class _SongsBodyState extends State<_SongsBody> {
                                     app.playList(
                                       playable,
                                       start: start,
-                                      from: 'library',
+                                      from: _fromId,
                                     );
                                   }
 

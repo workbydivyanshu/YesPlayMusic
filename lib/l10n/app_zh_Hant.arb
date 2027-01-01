@@ -376,6 +376,7 @@
   "mcpPortStartFailed": "連接埠 {port} 啟動失敗：{error}",
 
   "tabSongs": "歌曲",
+  "tabLiked": "喜歡",
   "tabFolders": "資料夾",
   "settingsLibraryFolders": "在音樂庫中顯示資料夾",
   "libraryNoFolders": "沒有包含音樂的資料夾",
@@ -398,6 +399,7 @@
   "libraryAddSource": "新增音樂來源",
   "libraryNoAlbums": "還沒有專輯",
   "libraryNoSongs": "還沒有歌曲",
+  "libraryNoLiked": "還沒有喜歡的歌曲",
   "libraryFilterPlaceholder": "篩選歌曲",
   "libraryNoMatch": "找不到「{query}」",
   "libraryNoPlaylists": "還沒有歌單",

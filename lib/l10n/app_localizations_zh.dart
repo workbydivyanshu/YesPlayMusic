@@ -1186,6 +1186,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tabSongs => '歌曲';
 
   @override
+  String get tabLiked => '喜欢';
+
+  @override
   String get tabFolders => '文件夹';
 
   @override
@@ -1250,6 +1253,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get libraryNoSongs => '还没有歌曲';
+
+  @override
+  String get libraryNoLiked => '还没有喜欢的歌曲';
 
   @override
   String get libraryFilterPlaceholder => '筛选歌曲';
@@ -3517,6 +3523,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get tabSongs => '歌曲';
 
   @override
+  String get tabLiked => '喜歡';
+
+  @override
   String get tabFolders => '資料夾';
 
   @override
@@ -3581,6 +3590,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get libraryNoSongs => '還沒有歌曲';
+
+  @override
+  String get libraryNoLiked => '還沒有喜歡的歌曲';
 
   @override
   String get libraryFilterPlaceholder => '篩選歌曲';

@@ -1216,6 +1216,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tabSongs => 'Bài hát';
 
   @override
+  String get tabLiked => 'Đã thích';
+
+  @override
   String get tabFolders => 'Thư mục';
 
   @override
@@ -1280,6 +1283,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get libraryNoSongs => 'Chưa có bài hát nào';
+
+  @override
+  String get libraryNoLiked => 'Chưa có bài hát nào được thích';
 
   @override
   String get libraryFilterPlaceholder => 'Lọc bài hát';

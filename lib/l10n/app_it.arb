@@ -377,6 +377,7 @@
   "mcpPortStartFailed": "Avvio fallito sulla porta {port}: {error}",
 
   "tabSongs": "Brani",
+  "tabLiked": "Preferiti",
   "tabFolders": "Cartelle",
   "settingsLibraryFolders": "Mostra le cartelle nella libreria",
   "libraryNoFolders": "Nessuna cartella con musica",
@@ -401,6 +402,7 @@
   "libraryAddSource": "Aggiungi sorgente musicale",
   "libraryNoAlbums": "Nessun album",
   "libraryNoSongs": "Nessun brano",
+  "libraryNoLiked": "Nessun brano tra i preferiti",
   "libraryFilterPlaceholder": "Filtra brani",
   "libraryNoMatch": "Nessun risultato per \"{query}\"",
   "libraryNoPlaylists": "Nessuna playlist",
