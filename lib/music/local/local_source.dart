@@ -332,13 +332,20 @@ class LocalSource extends Source {
 
   List<Artist> _artists() {
     final names = <String, String>{};
+    final covers = <String, String>{};
     for (final e in _visible) {
       for (final a in e.artists) {
-        names.putIfAbsent(artistId(a), () => a);
+        final id = artistId(a);
+        names.putIfAbsent(id, () => a);
+        if ((covers[id] ?? '').isEmpty) {
+          final cover = _albumCover(e);
+          if (cover.isNotEmpty) covers[id] = cover;
+        }
       }
     }
     final list = [
-      for (final m in names.entries) Artist(id: m.key, name: m.value),
+      for (final m in names.entries)
+        Artist(id: m.key, name: m.value, imageUrl: _uri(covers[m.key] ?? '')),
     ];
     list.sort((a, b) => fold(a.name).compareTo(fold(b.name)));
     return list;
@@ -457,8 +464,13 @@ class LocalSource extends Source {
         : albumEs.first.albumArtist;
     final albums = _albums([...es, ...albumEs])
       ..sort((a, b) => b.released.compareTo(a.released));
+    var cover = '';
+    for (final e in [...es, ...albumEs]) {
+      cover = _albumCover(e);
+      if (cover.isNotEmpty) break;
+    }
     return ArtistPage(
-      artist: Artist(id: id, name: name),
+      artist: Artist(id: id, name: name, imageUrl: _uri(cover)),
       tracks: es.map(track).toList(),
       albums: albums,
     );

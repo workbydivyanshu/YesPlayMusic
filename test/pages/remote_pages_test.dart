@@ -422,6 +422,19 @@ void main() {
     );
   });
 
+  testWidgets('歌手页缺少头像时显示首字母占位而不是空白圆圈', (t) async {
+    final app = await boot(t);
+    app.open('/artist/@demo/a1');
+    await _frames(t);
+
+    // 大头像和吸顶栏小头像都回退到首字母。
+    expect(
+      find.byWidgetPredicate((w) => w is InitialsArt && w.text == '测试歌手'),
+      findsNWidgets(2),
+    );
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('歌手页按需构建专辑卡片，翻页后显示下一屏', (t) async {
     final app = await boot(t, albumCount: 100);
     app.open('/artist/@demo/a1');

@@ -439,6 +439,62 @@ void main() {
     );
   });
 
+  // 艺人头像取自这位艺人的歌曲 / 专辑封面；没有封面的艺人为空。
+  test('artist page and list reuse track or album covers as avatar', () async {
+    final cover = File(p.join(music, 'SZA', 'SOS', 'Cover.JPG'));
+    final page = await src.artist(LocalSource.artistId('SZA'));
+    expect(page.artist.imageUrl, cover.uri.toString());
+    expect(Uri.parse(page.artist.imageUrl).scheme, 'file');
+
+    final listed = {
+      for (final a in (await src.library(SearchKind.artists)).artists)
+        a.name: a.imageUrl,
+    };
+    expect(listed['SZA'], cover.uri.toString());
+    expect(listed['陳婧霏'], isEmpty);
+    expect(
+      (await src.artist(LocalSource.artistId('陳婧霏'))).artist.imageUrl,
+      isEmpty,
+    );
+  });
+
+  // 第一首歌没有封面时，沿用同专辑后面曲目的内嵌封面。
+  test(
+    'artist avatar falls back to a later track cover in the album',
+    () async {
+      final root = p.join(tmp.path, 'ArtistCover');
+      wav(
+        p.join(root, '01.wav'),
+        info: {
+          'INAM': 'Opening',
+          'IART': 'Fallback Artist',
+          'IPRD': 'Fallback Album',
+        },
+      );
+      wav(
+        p.join(root, '02.wav'),
+        info: {
+          'INAM': 'Finale',
+          'IART': 'Fallback Artist',
+          'IPRD': 'Fallback Album',
+        },
+        cover: const [0xFF, 0xD8, 0xFF, 0xD9],
+      );
+      final s = LocalSource(folders: [root], cacheDir: p.join(tmp.path, 'c12'));
+      await s.scan();
+
+      final page = await s.artist(LocalSource.artistId('Fallback Artist'));
+      expect(page.artist.imageUrl, isNotEmpty);
+      expect(Uri.parse(page.artist.imageUrl).scheme, 'file');
+      expect(
+        File.fromUri(Uri.parse(page.artist.imageUrl)).existsSync(),
+        isTrue,
+      );
+      final listed = (await s.library(SearchKind.artists)).artists.single;
+      expect(listed.imageUrl, page.artist.imageUrl);
+    },
+  );
+
   for (final (label, tpe1, tpe2, trackArtists, albumArtist) in [
     (
       'different TPE1 and TPE2',

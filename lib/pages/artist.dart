@@ -165,7 +165,13 @@ class _ArtistPageState extends State<ArtistPage> {
                   FadeIn(
                     child: Row(
                       children: [
-                        Cover(d.avatar, w: 148, h: 148, r: 74),
+                        Cover(
+                          d.avatar,
+                          w: 148,
+                          h: 148,
+                          r: 74,
+                          fallbackText: d.name,
+                        ),
                         const SizedBox(width: 32),
                         Expanded(
                           child: Column(
@@ -365,7 +371,13 @@ class _ArtistPageState extends State<ArtistPage> {
                             children: [
                               BackBtn(onTap: app.back),
                               const SizedBox(width: 12),
-                              Cover(d.avatar, w: 40, h: 40, r: 20),
+                              Cover(
+                                d.avatar,
+                                w: 40,
+                                h: 40,
+                                r: 20,
+                                fallbackText: d.name,
+                              ),
                               const SizedBox(width: 12),
                               Flexible(
                                 child: tx(d.name, 20, w: w800, f: F.wide),
