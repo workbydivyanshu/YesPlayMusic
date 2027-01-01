@@ -14,6 +14,11 @@ import 'pages_smoke_test.dart' show appFor, prepareEnv;
 class _LibraryApp extends AppState {
   @override
   final SourceLibrary library = SourceLibrary();
+
+  // Local playlists now live in the local store; these tests inject a source
+  // library directly, so expose its playlists through the getter.
+  @override
+  List<m.Playlist> get playlists => library.playlists;
 }
 
 void main() {

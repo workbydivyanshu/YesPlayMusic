@@ -14,6 +14,7 @@ import 'analytics.dart';
 import 'atomic_file.dart';
 import 'cover_color.dart';
 import 'liked_store.dart';
+import 'local_playlist_store.dart';
 import 'data.dart';
 import 'l10n/l10n.dart';
 import 'library_pagination.dart';
@@ -134,6 +135,8 @@ class AppState extends ChangeNotifier {
         .then((_) {}, onError: (_) {});
     liked.addAll(_loadLiked());
     playEvents.addAll(_loadPlaylog());
+    localPlaylists.addAll(_loadLocalPlaylists());
+    _syncLocalSavedPlaylists();
     _restorePlayer();
     _loadSearchHistory();
     pos.addListener(_savePlayerSoon);
@@ -2495,6 +2498,18 @@ class AppState extends ChangeNotifier {
 
   /// 播放一个歌单。
   Future<void> playPlaylist(String source, String id, {bool? shuffled}) async {
+    if (source == 'local' && hasLocalPlaylist(id)) {
+      final pl = localPlaylist(id)!;
+      final tracks = localPlaylistTracks(pl);
+      if (tracks.isEmpty) return;
+      playList(
+        tracks,
+        from: 'playlist:local/$id',
+        name: pl.title,
+        shuffled: shuffled,
+      );
+      return;
+    }
     final s = sources[source];
     if (s == null) return;
     try {
@@ -2938,6 +2953,220 @@ class AppState extends ChangeNotifier {
   void setLiked(String key, bool on) {
     on ? liked.add(key) : liked.remove(key);
     _saveLiked();
+  }
+
+  // ───── Local (offline) playlists ─────
+  final List<LocalPlaylist> localPlaylists = [];
+
+  static String _localPlaylistsPath() => p.join(supportDir(), 'playlists.json');
+
+  List<LocalPlaylist> _loadLocalPlaylists() {
+    try {
+      return LocalPlaylistStore(_localPlaylistsPath()).load();
+    } catch (e) {
+      debugPrint('playlists: $e');
+      return [];
+    }
+  }
+
+  void _saveLocalPlaylists() {
+    try {
+      LocalPlaylistStore(_localPlaylistsPath()).save(localPlaylists);
+    } catch (e) {
+      debugPrint('playlists: $e');
+    }
+    _syncLocalSavedPlaylists();
+    notifyListeners();
+  }
+
+  void _syncLocalSavedPlaylists() {
+    savedPlaylists.removeWhere((k) => k.startsWith('local/'));
+    for (final pl in localPlaylists) {
+      savedPlaylists.add('local/${pl.id}');
+    }
+  }
+
+  bool hasLocalPlaylist(String id) => localPlaylists.any((pl) => pl.id == id);
+
+  LocalPlaylist? localPlaylist(String id) {
+    for (final pl in localPlaylists) {
+      if (pl.id == id) return pl;
+    }
+    return null;
+  }
+
+  String localPlaylistCover(LocalPlaylist pl) {
+    final f = pl.coverFile;
+    if (f == null || f.isEmpty) return '';
+    return File(f).existsSync() ? f : '';
+  }
+
+  m.Playlist localPlaylistModel(LocalPlaylist pl) => m.Playlist(
+    id: pl.id,
+    name: pl.title,
+    imageUrl: localPlaylistCover(pl),
+    trackCount: pl.trackKeys.length,
+    mine: true,
+    owner: '',
+  );
+
+  /// Local playlists for the active local source (store order until S6 pins).
+  List<m.Playlist> get playlists {
+    if (sourceId == 'local') {
+      return List.unmodifiable([
+        for (final pl in localPlaylists) localPlaylistModel(pl),
+      ]);
+    }
+    return library?.playlists ?? const [];
+  }
+
+  /// Resolve stored local track keys against the local library.
+  List<Track> localPlaylistTracks(LocalPlaylist pl) {
+    final byKey = <String, Track>{};
+    final l = local;
+    if (l != null) {
+      for (final e in l.entries) {
+        final t = Track.of(l.track(e));
+        byKey[t.key] = t;
+      }
+    }
+    for (final t in library?.tracks ?? const <Track>[]) {
+      byKey.putIfAbsent(t.key, () => t);
+    }
+    return [for (final k in pl.trackKeys) ?byKey[k]];
+  }
+
+  String _newLocalPlaylistId() {
+    final base = 'lp${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+    var id = base;
+    var n = 1;
+    while (hasLocalPlaylist(id)) {
+      id = '$base-${n++}';
+    }
+    return id;
+  }
+
+  LocalPlaylist createLocalPlaylist(
+    String title, {
+    Iterable<String> trackKeys = const [],
+  }) {
+    final pl = LocalPlaylist(
+      id: _newLocalPlaylistId(),
+      title: title.trim(),
+      trackKeys: [...trackKeys],
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    localPlaylists.add(pl);
+    _saveLocalPlaylists();
+    return pl;
+  }
+
+  bool renameLocalPlaylist(String id, String title) {
+    final pl = localPlaylist(id);
+    final clean = title.trim();
+    if (pl == null || clean.isEmpty || pl.title == clean) return false;
+    pl.title = clean;
+    _saveLocalPlaylists();
+    return true;
+  }
+
+  bool deleteLocalPlaylist(String id) {
+    final i = localPlaylists.indexWhere((pl) => pl.id == id);
+    if (i < 0) return false;
+    final pl = localPlaylists.removeAt(i);
+    final cover = pl.coverFile;
+    if (cover != null && cover.isNotEmpty) {
+      try {
+        final f = File(cover);
+        if (f.existsSync()) f.deleteSync();
+      } catch (_) {}
+    }
+    _saveLocalPlaylists();
+    return true;
+  }
+
+  bool addTrackToLocalPlaylist(String id, String trackKey) {
+    final pl = localPlaylist(id);
+    if (pl == null || trackKey.isEmpty) return false;
+    if (!pl.trackKeys.contains(trackKey)) pl.trackKeys.add(trackKey);
+    _saveLocalPlaylists();
+    return true;
+  }
+
+  bool removeTrackFromLocalPlaylist(String id, String trackKey) {
+    final pl = localPlaylist(id);
+    if (pl == null) return false;
+    final before = pl.trackKeys.length;
+    pl.trackKeys.removeWhere((k) => k == trackKey);
+    if (pl.trackKeys.length == before) return false;
+    _saveLocalPlaylists();
+    return true;
+  }
+
+  bool moveLocalPlaylistTrack(String id, int from, int to) {
+    final pl = localPlaylist(id);
+    if (pl == null) return false;
+    final n = pl.trackKeys.length;
+    if (from < 0 || to < 0 || from >= n || to >= n || from == to) return false;
+    final key = pl.trackKeys.removeAt(from);
+    pl.trackKeys.insert(to, key);
+    _saveLocalPlaylists();
+    return true;
+  }
+
+  bool setLocalPlaylistPinned(String id, bool pinned) {
+    final pl = localPlaylist(id);
+    if (pl == null || pl.pinned == pinned) return false;
+    pl.pinned = pinned;
+    _saveLocalPlaylists();
+    return true;
+  }
+
+  bool setLocalPlaylistSortOverride(String id, String? sortOverride) {
+    final pl = localPlaylist(id);
+    if (pl == null || pl.sortOverride == sortOverride) return false;
+    pl.sortOverride = sortOverride;
+    _saveLocalPlaylists();
+    return true;
+  }
+
+  /// Copies [sourcePath] into `supportDir/playlist-covers/<id>.<ext>` and updates
+  /// the playlist cover. Pass null/empty to clear. Missing source leaves it
+  /// unchanged and returns null.
+  String? setLocalPlaylistCover(String id, String? sourcePath) {
+    final pl = localPlaylist(id);
+    if (pl == null) return null;
+    final old = pl.coverFile;
+    if (sourcePath == null || sourcePath.isEmpty) {
+      pl.coverFile = null;
+      if (old != null && old.isNotEmpty) {
+        try {
+          final f = File(old);
+          if (f.existsSync()) f.deleteSync();
+        } catch (_) {}
+      }
+      _saveLocalPlaylists();
+      return null;
+    }
+    final src = File(sourcePath);
+    if (!src.existsSync()) return null;
+    final safeId = id.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    final ext = p.extension(sourcePath);
+    final dir = Directory(p.join(supportDir(), 'playlist-covers'));
+    dir.createSync(recursive: true);
+    final target = p.join(dir.path, '$safeId$ext');
+    if (p.normalize(sourcePath) != p.normalize(target)) {
+      src.copySync(target);
+    }
+    pl.coverFile = target;
+    if (old != null && old != target && old.isNotEmpty) {
+      try {
+        final f = File(old);
+        if (f.existsSync()) f.deleteSync();
+      } catch (_) {}
+    }
+    _saveLocalPlaylists();
+    return target;
   }
 
   bool get isLiked => liked.contains(track.key);
@@ -4585,6 +4814,11 @@ class AppState extends ChangeNotifier {
 
   /// 这个源里自己建的、能往里加歌的歌单（「我喜欢的音乐」这类固定歌单除外）。
   Future<List<m.Playlist>> editablePlaylists(String source) {
+    if (source == 'local') {
+      return Future.value([
+        for (final pl in localPlaylists) localPlaylistModel(pl),
+      ]);
+    }
     final s = sources[source];
     if (s == null || !s.can(Op.playlists)) return Future.value(const []);
     return _editable[source] ??= s
@@ -4643,6 +4877,11 @@ class AppState extends ChangeNotifier {
 
   Future<void> addToPlaylist(Track t, m.Playlist p) async {
     final r = t.ref;
+    if (r?.source == 'local' && hasLocalPlaylist(p.id)) {
+      addTrackToLocalPlaylist(p.id, r!.key);
+      showToast(L.toastAddedToPlaylist(p.name));
+      return;
+    }
     final s = r == null ? null : sources[r.source];
     if (r == null || s == null) return;
     try {
@@ -4656,6 +4895,11 @@ class AppState extends ChangeNotifier {
 
   Future<void> createPlaylistWith(Track t, String name) async {
     final r = t.ref;
+    if (r?.source == 'local') {
+      createLocalPlaylist(name, trackKeys: [r!.key]);
+      showToast(L.toastPlaylistCreated(name));
+      return;
+    }
     final s = r == null ? null : sources[r.source];
     if (r == null || s == null) return;
     try {
@@ -4693,6 +4937,13 @@ class AppState extends ChangeNotifier {
 
   /// Renames one of the user's playlists. Returns true when the source accepts it.
   Future<bool> renamePlaylist(String source, String id, String name) async {
+    if (source == 'local' && hasLocalPlaylist(id)) {
+      final clean = name.trim();
+      if (clean.isEmpty) return false;
+      if (!renameLocalPlaylist(id, clean)) return false;
+      showToast(L.toastPlaylistRenamed(clean));
+      return true;
+    }
     final s = sources[source];
     final clean = name.trim();
     if (s == null || !s.can(Op.renamePlaylist) || clean.isEmpty) return false;
@@ -4719,6 +4970,15 @@ class AppState extends ChangeNotifier {
   /// Deletes one of the user's playlists, updates the visible library and
   /// leaves its detail page when that page is open. Returns true on success.
   Future<bool> deletePlaylist(String source, String id, String name) async {
+    if (source == 'local' && hasLocalPlaylist(id)) {
+      if (!deleteLocalPlaylist(id)) return false;
+      showToast(L.toastPlaylistDeleted(name));
+      final route = remoteRoute('playlist', source, id);
+      if (path == route) {
+        canBack ? back() : replace(defaultLibraryPath);
+      }
+      return true;
+    }
     final s = sources[source];
     if (s == null || !s.can(Op.deletePlaylist)) return false;
     try {
@@ -4807,6 +5067,9 @@ class AppState extends ChangeNotifier {
     int from,
     int to,
   ) async {
+    if (source == 'local' && hasLocalPlaylist(id)) {
+      return moveLocalPlaylistTrack(id, from, to);
+    }
     final s = sources[source];
     if (s == null ||
         !s.can(Op.movePlaylistTrack) ||
@@ -4864,6 +5127,11 @@ class AppState extends ChangeNotifier {
   /// 从歌单 [playlist] 里删掉这首。成功返回 true。
   Future<bool> removeFromPlaylist(Track t, String playlist) async {
     final r = t.ref;
+    if (r?.source == 'local' && hasLocalPlaylist(playlist)) {
+      final ok = removeTrackFromLocalPlaylist(playlist, r!.key);
+      if (ok) showToast(L.toastRemovedFromPlaylist);
+      return ok;
+    }
     final s = r == null ? null : sources[r.source];
     if (r == null || s == null) return false;
     try {

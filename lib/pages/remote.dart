@@ -1610,6 +1610,41 @@ class RemotePlaylistPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    if (source == 'local') {
+      final pl = app.localPlaylist(id);
+      if (pl == null) {
+        return _Scroll(
+          children: [
+            BackBtn(onTap: app.back),
+            Notice(context.l10n.libraryNoPlaylists),
+          ],
+        );
+      }
+      final tracks = app.localPlaylistTracks(pl);
+      return PlaylistPage(
+        key: ValueKey('$source/playlist/$id'),
+        restorationKey: scrollRestoreKey([
+          'detail',
+          'playlist',
+          source,
+          id,
+          'tracks',
+        ]),
+        data: PlaylistData(
+          name: pl.title,
+          owner: '',
+          description: '',
+          cover: app.localPlaylistCover(pl),
+          count: tracks.length,
+          from: 'playlist:local/$id',
+          editable: id,
+          source: source,
+          rows: [
+            for (final t in tracks) (track: t, added: addedText(t.added)),
+          ],
+        ),
+      );
+    }
     final s = _src(context, source);
     if (s == null) {
       return _Scroll(

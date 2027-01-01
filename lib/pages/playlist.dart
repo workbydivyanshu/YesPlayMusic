@@ -323,12 +323,15 @@ class _PlaylistPageState extends State<PlaylistPage> {
   );
 
   bool get _canReorder {
-    final s = context.appRead.sources[_data.source];
+    final app = context.appRead;
+    final s = app.sources[_data.source];
+    final localEditable =
+        _data.source == 'local' && app.hasLocalPlaylist(_data.editable);
     return _data.editable.isNotEmpty &&
         _removed.isEmpty &&
         _sort == 0 &&
         _filter.text.trim().isEmpty &&
-        (s?.can(Op.movePlaylistTrack) ?? false);
+        (localEditable || (s?.can(Op.movePlaylistTrack) ?? false));
   }
 
   void _writeOrder(List<int> ids) {
@@ -512,8 +515,14 @@ class _PlaylistPageState extends State<PlaylistPage> {
     }
     final source = app.sources[_data.source];
     final own = _data.editable.isNotEmpty;
-    final canRename = own && (source?.can(Op.renamePlaylist) ?? false);
-    final canDelete = own && (source?.can(Op.deletePlaylist) ?? false);
+    final localEditable =
+        _data.source == 'local' && app.hasLocalPlaylist(_data.editable);
+    final canRename =
+        own &&
+        (localEditable || (source?.can(Op.renamePlaylist) ?? false));
+    final canDelete =
+        own &&
+        (localEditable || (source?.can(Op.deletePlaylist) ?? false));
     return Stack(
       children: [
         Positioned(left: 40, top: 20, child: BackBtn(onTap: app.back)),

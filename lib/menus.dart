@@ -29,6 +29,8 @@ MenuSpec trackMenu(
   final l = context.l10n;
   final s = app.sources[r.source];
   bool can(String op) => s?.can(op) ?? false;
+  final localSource = r.source == 'local';
+  final localPlaylist = localSource && app.hasLocalPlaylist(playlist);
   final liked = app.liked.contains(t.key);
   final albumRoute = app.albumRouteOf(t);
   final artists = [
@@ -109,14 +111,14 @@ MenuSpec trackMenu(
             id: 'like',
             onTap: () => app.toggleLike(t),
           ),
-        if (can(Op.addToPlaylist))
+        if (can(Op.addToPlaylist) || localSource)
           MenuItem(
             'plus',
             l.menuAddToPlaylist,
             id: 'addToPlaylist',
-            subSplit: can(Op.createPlaylist),
+            subSplit: can(Op.createPlaylist) || localSource,
             subLoad: () async => [
-              if (can(Op.createPlaylist))
+              if (can(Op.createPlaylist) || localSource)
                 MenuItem(
                   'plus',
                   l.menuCreatePlaylist,
@@ -209,7 +211,7 @@ MenuSpec trackMenu(
         ),
       ],
       [
-        if (playlist.isNotEmpty && can(Op.removeFromPlaylist))
+        if (playlist.isNotEmpty && (can(Op.removeFromPlaylist) || localPlaylist))
           MenuItem(
             'close',
             l.menuRemoveFromPlaylist,
@@ -440,6 +442,7 @@ MenuSpec remotePlaylistMenu(
   final saved = app.savedPlaylists.contains(
     AppState.playlistKey(source, pl.id),
   );
+  final localEditable = source == 'local' && app.hasLocalPlaylist(pl.id);
   final subtitle =
       meta ??
       (pl.subtitle.isNotEmpty
@@ -457,7 +460,8 @@ MenuSpec remotePlaylistMenu(
     onShuffle: () => app.playPlaylist(source, pl.id, shuffled: true),
     saved: saved,
     onToggleSave: canSave ? () => app.toggleSavePlaylist(source, pl) : null,
-    onRename: editable && (s?.can(Op.renamePlaylist) ?? false)
+    onRename:
+        editable && (localEditable || (s?.can(Op.renamePlaylist) ?? false))
         ? () => renamePlaylistFlow(
             context,
             source: source,
@@ -465,7 +469,8 @@ MenuSpec remotePlaylistMenu(
             currentName: pl.name,
           )
         : null,
-    onDelete: editable && (s?.can(Op.deletePlaylist) ?? false)
+    onDelete:
+        editable && (localEditable || (s?.can(Op.deletePlaylist) ?? false))
         ? () => deletePlaylistFlow(
             context,
             source: source,

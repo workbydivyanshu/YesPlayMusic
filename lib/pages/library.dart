@@ -188,7 +188,7 @@ class _LibraryHeader extends StatelessWidget {
       (l.tabSongs, n('tracks', lib?.tracks.length ?? 0), 'songs'),
       (l.tabLiked, n('tracks', likedCount), 'liked'),
       (l.tabAlbums, n('albums', lib?.albums.length ?? 0), 'albums'),
-      (l.tabPlaylists, n('playlists', lib?.playlists.length ?? 0), 'playlists'),
+      (l.tabPlaylists, n('playlists', app.playlists.length), 'playlists'),
       (l.tabArtists, n('artists', lib?.artists.length ?? 0), 'artists'),
       if (app.showLibraryFolders && app.effectiveSourceId == 'local')
         (l.tabFolders, formatCount(folderCount, locale), 'folders'),
@@ -3168,7 +3168,7 @@ class _PlaylistsBodyState extends State<_PlaylistsBody> {
     if (lib == null) return const SizedBox.shrink();
     final source = app.sourceId;
     final all = [
-      for (final p in lib.playlists)
+      for (final p in app.playlists)
         (
           card: PlaylistCard(
             p.id,
