@@ -7,6 +7,7 @@ import 'package:yesplaymusic/music/live_spectrum.dart';
 import 'package:yesplaymusic/music/spectrum.dart';
 import 'package:yesplaymusic/pages/common.dart';
 import 'package:yesplaymusic/ui/frame_clock.dart';
+import 'package:yesplaymusic/ui/window_state.dart';
 
 Float32List _sine(double hz, {double amp = 0.6, double rate = 48000}) =>
     Float32List.fromList([
@@ -131,21 +132,28 @@ void main() {
   setUp(() {
     t = Duration.zero;
     clock = FrameClock(now: () => t, watchLifecycle: false);
+    windowActive.value = true;
   });
 
-  Widget bars({bool playing = true, int count = 1}) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: Row(
-      children: [
-        for (var i = 0; i < count; i++)
-          PlayingBars(
-            playing: playing,
-            color: const Color(0xFFFFFFFF),
-            clock: clock,
-          ),
-      ],
-    ),
-  );
+  tearDown(() {
+    windowActive.value = true;
+  });
+
+  Widget bars({bool playing = true, int count = 1, bool frozen = false}) =>
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(
+          children: [
+            for (var i = 0; i < count; i++)
+              PlayingBars(
+                playing: playing,
+                color: const Color(0xFFFFFFFF),
+                clock: clock,
+                frozen: frozen,
+              ),
+          ],
+        ),
+      );
 
   /// Advances the clock by [d] and runs one tick; true if a frame was asked for.
   bool step(WidgetTester tester, Duration d) {
@@ -226,5 +234,136 @@ void main() {
     expect(clock.listeners, 0);
     await tester.pumpWidget(TickerMode(enabled: true, child: bars()));
     expect(clock.listeners, 1);
+  });
+  testWidgets('frozen holds bar levels with no clock listener and resumes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(bars(frozen: true));
+    expect(clock.listeners, 0);
+
+    await tester.pumpWidget(bars());
+    expect(clock.listeners, 1);
+    for (var i = 0; i < 15; i++) {
+      step(tester, frame);
+      await tester.pump();
+    }
+    final held = List<double>.of(
+      playingBarsLevels(tester.state(find.byType(PlayingBars))),
+    );
+    expect(held.any((v) => v > 0.2), isTrue);
+
+    await tester.pumpWidget(bars(frozen: true));
+    expect(clock.listeners, 0);
+    for (var i = 0; i < 10; i++) {
+      step(tester, frame);
+      await tester.pump();
+    }
+    expect(playingBarsLevels(tester.state(find.byType(PlayingBars))), held);
+
+    await tester.pumpWidget(bars(frozen: false));
+    expect(clock.listeners, 1);
+    step(tester, frame);
+    await tester.pump();
+    expect(
+      playingBarsLevels(tester.state(find.byType(PlayingBars))),
+      isNot(held),
+    );
+  });
+
+  testWidgets('windowActive false freezes bars globally and resumes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(bars());
+    for (var i = 0; i < 15; i++) {
+      step(tester, frame);
+      await tester.pump();
+    }
+    final held = List<double>.of(
+      playingBarsLevels(tester.state(find.byType(PlayingBars))),
+    );
+    expect(clock.listeners, 1);
+
+    windowActive.value = false;
+    await tester.pump();
+    expect(clock.listeners, 0);
+    for (var i = 0; i < 10; i++) {
+      step(tester, frame);
+      await tester.pump();
+    }
+    expect(playingBarsLevels(tester.state(find.byType(PlayingBars))), held);
+
+    windowActive.value = true;
+    await tester.pump();
+    expect(clock.listeners, 1);
+    step(tester, frame);
+    await tester.pump();
+    expect(
+      playingBarsLevels(tester.state(find.byType(PlayingBars))),
+      isNot(held),
+    );
+  });
+
+  testWidgets('reduced motion shows a static silhouette and never subscribes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          disableAnimations: true,
+          devicePixelRatio: 2,
+        ),
+        child: bars(),
+      ),
+    );
+    expect(clock.listeners, 0);
+    final levels = playingBarsLevels(tester.state(find.byType(PlayingBars)));
+    expect(levels, hasLength(spectrumBands));
+    for (var i = 0; i < spectrumBands; i++) {
+      final a = math.sin(1 * 1.7 + i * 2.1);
+      final b = math.sin(1 * 0.9 + i * 1.3);
+      final expected = 0.28 + 0.72 * (a * 0.6 + b * 0.4).abs();
+      expect(levels[i], closeTo(expected, 1e-9), reason: 'bar $i');
+    }
+    expect(levels.any((v) => v > 0.2), isTrue);
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          disableAnimations: true,
+          devicePixelRatio: 2,
+        ),
+        child: bars(playing: false),
+      ),
+    );
+    expect(clock.listeners, 0);
+    expect(
+      playingBarsLevels(tester.state(find.byType(PlayingBars))),
+      everyElement(0.0),
+    );
+  });
+
+  testWidgets('non-Songs RowIndex PlayingBars freezes on windowActive false', (
+    tester,
+  ) async {
+    windowActive.value = true;
+    final shared = FrameClock.instance;
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: RowIndex(n: 1, hover: false, current: true, playing: true),
+      ),
+    );
+    expect(shared.listeners, 1);
+
+    windowActive.value = false;
+    await tester.pump();
+    expect(shared.listeners, 0);
+
+    windowActive.value = true;
+    await tester.pump();
+    expect(shared.listeners, 1);
+
+    await tester.pumpWidget(const SizedBox());
+    expect(shared.listeners, 0);
   });
 }

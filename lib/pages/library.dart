@@ -1718,6 +1718,25 @@ class _SongsBodyState extends State<_SongsBody> {
   List<Track> _visibleTracks = const [];
   List<Track> _visiblePlayable = const [];
   _SongRowsData? _visibleRowsData;
+  bool _scrolling = false;
+
+  void _setScrolling(bool v) {
+    if (!mounted || _scrolling == v) return;
+    setState(() => _scrolling = v);
+  }
+
+  bool _onScrollNotification(ScrollNotification n) {
+    if (n.depth != 0) return false;
+    if (n is ScrollStartNotification) {
+      _setScrolling(true);
+    } else if (n is ScrollUpdateNotification) {
+      if (!_scrolling) _setScrolling(true);
+    } else if (n is ScrollEndNotification) {
+      _setScrolling(false);
+    }
+    return false;
+  }
+
   List<Track>? _rowsInput;
   LibrarySongSort? _rowsSort;
   bool? _rowsDescending;
@@ -2365,77 +2384,81 @@ class _SongsBodyState extends State<_SongsBody> {
                       }
                       return Stack(
                         children: [
-                          ScrollEdgeFade(
-                            child: ListView.builder(
-                              controller: _scroll,
-                              padding: const EdgeInsets.fromLTRB(
-                                32,
-                                _songsTopPad,
-                                94,
-                                _songsBottomPad,
-                              ),
-                              itemCount: rows.length,
-                              itemExtentBuilder: (i, _) {
-                                final (_, r, gap) = rows[i];
-                                if (r != null) return _songRowH;
-                                return gap == 0 ? _firstMonthH : _monthH;
-                              },
-                              itemBuilder: (_, i) {
-                                final (s, r, gap) = rows[i];
-                                if (r == null) {
-                                  return Padding(
-                                    padding: EdgeInsets.fromLTRB(
-                                      8,
-                                      gap == 0 ? 0 : 22,
-                                      36,
-                                      17,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        tx(
-                                          s.section.label,
-                                          12,
-                                          w: w500,
-                                          c: P.faint,
-                                        ),
-                                        const Spacer(),
-                                        tx(
-                                          s.section.count,
-                                          12,
-                                          w: w500,
-                                          c: P.faint,
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }
-                                final idx = r.n - 1;
-                                final track = tracks[idx];
-                                void playFrom() {
-                                  final start = playable.indexOf(track);
-                                  if (start < 0) return;
-                                  app.playList(
-                                    playable,
-                                    start: start,
-                                    from: 'library',
-                                  );
-                                }
+                          NotificationListener<ScrollNotification>(
+                            onNotification: _onScrollNotification,
+                            child: ScrollEdgeFade(
+                              child: ListView.builder(
+                                controller: _scroll,
+                                padding: const EdgeInsets.fromLTRB(
+                                  32,
+                                  _songsTopPad,
+                                  94,
+                                  _songsBottomPad,
+                                ),
+                                itemCount: rows.length,
+                                itemExtentBuilder: (i, _) {
+                                  final (_, r, gap) = rows[i];
+                                  if (r != null) return _songRowH;
+                                  return gap == 0 ? _firstMonthH : _monthH;
+                                },
+                                itemBuilder: (_, i) {
+                                  final (s, r, gap) = rows[i];
+                                  if (r == null) {
+                                    return Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        8,
+                                        gap == 0 ? 0 : 22,
+                                        36,
+                                        17,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          tx(
+                                            s.section.label,
+                                            12,
+                                            w: w500,
+                                            c: P.faint,
+                                          ),
+                                          const Spacer(),
+                                          tx(
+                                            s.section.count,
+                                            12,
+                                            w: w500,
+                                            c: P.faint,
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }
+                                  final idx = r.n - 1;
+                                  final track = tracks[idx];
+                                  void playFrom() {
+                                    final start = playable.indexOf(track);
+                                    if (start < 0) return;
+                                    app.playList(
+                                      playable,
+                                      start: start,
+                                      from: 'library',
+                                    );
+                                  }
 
-                                return FadeIn(
-                                  delay: math.min(i, 12) * 25,
-                                  child: _SongRowView(
-                                    row: r,
-                                    track: track,
-                                    selected: _selection.contains(idx),
-                                    cursor:
-                                        _cursor == idx &&
-                                        widget.listFocus.hasFocus,
-                                    onTap: () =>
-                                        _handleRowTap(idx, track, playFrom),
-                                    onPlay: playFrom,
-                                  ),
-                                );
-                              },
+                                  return FadeIn(
+                                    delay: math.min(i, 12) * 25,
+                                    child: _SongRowView(
+                                      row: r,
+                                      track: track,
+                                      selected: _selection.contains(idx),
+                                      cursor:
+                                          _cursor == idx &&
+                                          widget.listFocus.hasFocus,
+                                      frozen: _scrolling,
+                                      onTap: () =>
+                                          _handleRowTap(idx, track, playFrom),
+                                      onPlay: playFrom,
+                                    ),
+                                  );
+                                },
+                              ),
                             ),
                           ),
                           Positioned(
@@ -2597,6 +2620,7 @@ class _SongRowView extends StatelessWidget {
     required this.track,
     required this.selected,
     required this.cursor,
+    required this.frozen,
     required this.onTap,
     required this.onPlay,
   });
@@ -2604,6 +2628,7 @@ class _SongRowView extends StatelessWidget {
   final Track track;
   final bool selected;
   final bool cursor;
+  final bool frozen;
   final VoidCallback onTap;
 
   /// 从这首开始播放（整个列表进队列）。
@@ -2649,6 +2674,7 @@ class _SongRowView extends StatelessWidget {
                 current: playing,
                 playing: app.playing,
                 selected: selected,
+                frozen: frozen,
                 width: 48,
                 align: Alignment.center,
                 onTap: off ? null : play,

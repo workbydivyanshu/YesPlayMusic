@@ -130,6 +130,7 @@ class RowIndex extends StatelessWidget {
     this.onTap,
     this.color,
     this.selected = false,
+    this.frozen = false,
   });
   final int n;
   final bool hover, current, playing;
@@ -143,6 +144,9 @@ class RowIndex extends StatelessWidget {
   /// 选中行在序号位置显示对勾。
   final bool selected;
 
+  /// 正在播放的波纹暂停更新（歌曲列表滚动时）。
+  final bool frozen;
+
   @override
   Widget build(BuildContext context) {
     final showPlay = hover && !selected;
@@ -155,7 +159,11 @@ class RowIndex extends StatelessWidget {
         color: P.ink,
       );
     } else if (current) {
-      child = PlayingBars(key: const ValueKey('m'), playing: playing);
+      child = PlayingBars(
+        key: const ValueKey('m'),
+        playing: playing,
+        frozen: frozen,
+      );
     } else if (selected) {
       child = Ico('check', key: const ValueKey('s'), size: 16, color: accent);
     } else {
@@ -373,6 +381,7 @@ class PlayingBars extends StatefulWidget {
     this.color,
     this.rest = 0,
     this.clock,
+    this.frozen = false,
   });
   final bool playing;
   final Color? color;
@@ -382,6 +391,9 @@ class PlayingBars extends StatefulWidget {
 
   /// Defaults to [FrameClock.instance]; tests pass their own.
   final FrameClock? clock;
+
+  /// Holds the current levels without advancing (used while the list scrolls).
+  final bool frozen;
 
   @override
   State<PlayingBars> createState() => _PlayingBarsState();
@@ -404,9 +416,15 @@ class _PlayingBarsState extends State<PlayingBars> {
   double _clockTime = 0;
   bool _running = false;
   bool _enabled = true;
+  bool _reduced = false;
   double _dpr = 2;
 
   FrameClock get _clock => widget.clock ?? FrameClock.instance;
+
+  bool get _frozenNow => widget.frozen || _reduced || !windowActive.value;
+
+  bool get _shouldRun =>
+      _enabled && !_frozenNow && (widget.playing || !_springs.settled(_rest()));
 
   static double _waveLevel(int i, int tick) {
     final a = math.sin(tick * 1.7 + i * 2.1);
@@ -466,10 +484,23 @@ class _PlayingBarsState extends State<PlayingBars> {
     _clock.remove(_tick);
   }
 
+  void _syncRunning() {
+    if (_shouldRun) {
+      _run();
+    } else {
+      _stop();
+    }
+  }
+
+  void _onWindowActive() {
+    _syncRunning();
+  }
+
   @override
   void initState() {
     super.initState();
-    if (widget.playing) _run();
+    windowActive.addListener(_onWindowActive);
+    _syncRunning();
   }
 
   @override
@@ -478,11 +509,8 @@ class _PlayingBarsState extends State<PlayingBars> {
     _dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
     // Offstage / muted subtrees (TickerMode off) don't animate
     _enabled = TickerMode.valuesOf(context).enabled;
-    if (!_enabled) {
-      _stop();
-    } else if (widget.playing || !_springs.settled(_rest())) {
-      _run();
-    }
+    _reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _syncRunning();
   }
 
   @override
@@ -492,11 +520,16 @@ class _PlayingBarsState extends State<PlayingBars> {
       (old.clock ?? FrameClock.instance).remove(_tick);
       _clock.add(_tick);
     }
-    if (widget.playing != old.playing || widget.rest != old.rest) _run();
+    if (widget.playing != old.playing ||
+        widget.rest != old.rest ||
+        widget.frozen != old.frozen) {
+      _syncRunning();
+    }
   }
 
   @override
   void dispose() {
+    windowActive.removeListener(_onWindowActive);
     _stop();
     _repaint.dispose();
     super.dispose();
@@ -504,10 +537,17 @@ class _PlayingBarsState extends State<PlayingBars> {
 
   @override
   Widget build(BuildContext context) {
+    if (_reduced) {
+      final rest = _rest();
+      for (var i = 0; i < _bars; i++) {
+        _springs.positions[i] = widget.playing ? _waveLevel(i, 1) : rest[i];
+      }
+    }
+    final levels = _reduced ? List<double>.of(_springs.positions) : _painted;
     return RepaintBoundary(
       child: CustomPaint(
         size: const Size(18, 18),
-        painter: _BarsPainter(_painted, widget.color ?? accent, _repaint),
+        painter: _BarsPainter(levels, widget.color ?? accent, _repaint),
       ),
     );
   }

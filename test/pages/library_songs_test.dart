@@ -44,6 +44,18 @@ class _LinkSource extends Source {
   Future<void> like(String id, bool on) async {}
 }
 
+class _StreamSource extends Source {
+  @override
+  final info = const m.SourceInfo(id: 'test', name: 'Test');
+
+  @override
+  final Set<String> ops = {Op.stream};
+
+  @override
+  Future<m.AudioStream> stream(String id, {String quality = 'high'}) async =>
+      const m.AudioStream(url: 'file:///test.flac', type: 'flac');
+}
+
 class _FakeEngine implements PlaybackEngine {
   @override
   void Function(Duration)? onPosition, onDuration;
@@ -1735,5 +1747,66 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SongsSkeleton), findsOneWidget);
     });
+  });
+  testWidgets('scrolling the songs list freezes and resumes playing bars', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final prevFactory = AppState.engineFactory;
+    AppState.engineFactory = _FakeEngine.new;
+    addTearDown(() {
+      AppState.engineFactory = prevFactory;
+      windowActive.value = true;
+    });
+    final app = _LibraryApp();
+    addTearDown(app.dispose);
+    app.clearQueue();
+    app.sources.add(_StreamSource());
+    final tracks = [
+      for (var i = 0; i < 30; i++) _sourceTrack('s$i', title: 'Track $i'),
+    ];
+    app.library.tracks = tracks;
+    app.playList(tracks, from: 'library');
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF0B0B0D),
+        locale: const Locale('en'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        builder: (context, _) {
+          syncGlobalL10n(context);
+          return AppScope(
+            state: app,
+            child: const LibraryPage(tab: 'songs'),
+          );
+        },
+      ),
+    );
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    final clock = FrameClock.instance;
+    expect(clock.listeners, 1);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(ListView)),
+    );
+    await gesture.moveBy(const Offset(0, -120));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(clock.listeners, 0);
+
+    await gesture.up();
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    expect(clock.listeners, 1);
+
+    await tester.pumpWidget(const SizedBox());
+    expect(clock.listeners, 0);
   });
 }

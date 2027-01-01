@@ -24,6 +24,9 @@ import 'state.dart';
 import 'theme.dart';
 import 'ui.dart';
 
+export 'ui/window_state.dart'
+    show windowActive, windowFullScreen, windowMaximized;
+
 const _window = MethodChannel('yesplaymusic/window');
 
 /// 按住空白处拖动窗口（macOS 隐藏了标题栏）。
@@ -69,20 +72,11 @@ void _syncWindowPrefs(bool keepRunning, AppLocalizations l) {
   _window.invokeMethod('prefs', args).catchError((_) => null);
 }
 
-/// Window state the native side reports (Windows only).
-final _maximized = ValueNotifier(false);
-final _active = ValueNotifier(true);
-final _fullscreen = ValueNotifier(false);
-
-/// App-wide fullscreen notifier: the native runners report it on every platform,
-/// and the app observes it for the whole lifetime (not just the caption buttons).
-final windowFullScreen = _fullscreen;
-
 void _applyWindowState(Object? state) {
   if (state is! Map) return;
-  _maximized.value = state['maximized'] == true;
-  _active.value = state['active'] != false;
-  _fullscreen.value = state['fullscreen'] == true;
+  windowMaximized.value = state['maximized'] == true;
+  windowActive.value = state['active'] != false;
+  windowFullScreen.value = state['fullscreen'] == true;
 }
 
 /// Minimize, maximize and close for Windows, where the app draws its own title bar.
@@ -96,7 +90,7 @@ class WindowButtons extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return ListenableBuilder(
-      listenable: Listenable.merge([_maximized, _active]),
+      listenable: Listenable.merge([windowMaximized, windowActive]),
       builder: (context, _) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -106,8 +100,8 @@ class WindowButtons extends StatelessWidget {
             onTap: () => _window.invokeMethod('minimize'),
           ),
           _CaptionButton(
-            glyph: _maximized.value ? '\uE923' : '\uE922',
-            label: _maximized.value ? l.windowRestore : l.windowMaximize,
+            glyph: windowMaximized.value ? '\uE923' : '\uE922',
+            label: windowMaximized.value ? l.windowRestore : l.windowMaximize,
             onTap: () => _window.invokeMethod('zoom'),
           ),
           _CaptionButton(
@@ -162,7 +156,7 @@ class _CaptionButton extends StatelessWidget {
         }
         final fg = close && (hover || pressed)
             ? const Color(0xFFFFFFFF)
-            : P.ink.withValues(alpha: _active.value ? 1 : 0.4);
+            : P.ink.withValues(alpha: windowActive.value ? 1 : 0.4);
         return Container(
           width: 46,
           height: 32,

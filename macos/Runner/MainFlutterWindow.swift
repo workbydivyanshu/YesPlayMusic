@@ -132,6 +132,16 @@ class MainFlutterWindow: NSWindow {
         "fullscreen": false,
       ])
     }
+    for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
+      NotificationCenter.default.addObserver(forName: name, object: self, queue: .main) { [weak self] _ in
+        guard let self = self else { return }
+        MainFlutterWindow.windowChannel?.invokeMethod("state", arguments: [
+          "maximized": self.isZoomed,
+          "active": self.isKeyWindow,
+          "fullscreen": self.styleMask.contains(.fullScreen),
+        ])
+      }
+    }
 
     // 系统的「正在播放」和媒体键：见 MediaSession。
     MediaSession.shared.attach(
