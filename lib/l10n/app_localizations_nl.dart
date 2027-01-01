@@ -300,6 +300,18 @@ class AppLocalizationsNl extends AppLocalizations {
   String get menuAddedToQueue => 'Toegevoegd aan wachtrij';
 
   @override
+  String get menuCopyTitle => 'Titel kopiëren';
+
+  @override
+  String get menuCopyArtist => 'Artiest kopiëren';
+
+  @override
+  String get menuCopyLink => 'Link kopiëren';
+
+  @override
+  String get menuCopyPath => 'Pad kopiëren';
+
+  @override
   String get menuAddToPlaylist => 'Aan afspeellijst toevoegen';
 
   @override

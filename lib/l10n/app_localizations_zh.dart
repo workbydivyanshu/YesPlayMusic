@@ -299,6 +299,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get menuAddedToQueue => '已加入播放队列';
 
   @override
+  String get menuCopyTitle => '复制标题';
+
+  @override
+  String get menuCopyArtist => '复制艺人';
+
+  @override
+  String get menuCopyLink => '复制链接';
+
+  @override
+  String get menuCopyPath => '复制路径';
+
+  @override
   String get menuAddToPlaylist => '添加到歌单';
 
   @override
@@ -2555,6 +2567,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get menuAddedToQueue => '已加入播放佇列';
+
+  @override
+  String get menuCopyTitle => '複製標題';
+
+  @override
+  String get menuCopyArtist => '複製藝人';
+
+  @override
+  String get menuCopyLink => '複製連結';
+
+  @override
+  String get menuCopyPath => '複製路徑';
 
   @override
   String get menuAddToPlaylist => '加入歌單';

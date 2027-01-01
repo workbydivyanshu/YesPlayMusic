@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
@@ -576,6 +577,166 @@ void main() {
       '睡眠定时',
     ]);
   });
+
+  group('track menu copy items', () {
+    Future<MenuSpec> specFor(
+      WidgetTester t,
+      AppState app,
+      Track track,
+    ) async {
+      late MenuSpec spec;
+      await t.pumpWidget(
+        appFor(
+          app,
+          locale: const Locale('en'),
+          child: Builder(
+            builder: (ctx) {
+              spec = trackMenu(ctx, track);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      return spec;
+    }
+
+    List<String> ids(MenuSpec spec) => [
+      for (final g in spec.groups)
+        for (final item in g)
+          if (item.id != null) item.id!,
+    ];
+
+    MenuItem item(MenuSpec spec, String id) => [
+      for (final g in spec.groups)
+        for (final i in g)
+          if (i.id == id) i,
+    ].single;
+
+    testWidgets(
+      'local track copies title, artist and path with single payloads and toast',
+      (t) async {
+        final calls = <MethodCall>[];
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') calls.add(call);
+          return null;
+        });
+        addTearDown(
+          () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+        );
+        final app = AppState()..clearQueue();
+        addTearDown(app.dispose);
+        final track = Track.of(
+          m.Track(
+            id: '/music/library/song.flac',
+            name: 'Local Song',
+            source: 'local',
+            artists: const [m.Artist(id: 'ar', name: 'Local Artist')],
+            duration: 200000,
+          ),
+        );
+        final spec = await specFor(t, app, track);
+        expect(ids(spec), containsAll([
+          'copyTitle',
+          'copyArtist',
+          'copyPath',
+        ]));
+        expect(ids(spec), isNot(contains('copyLink')));
+
+        toast.value = null;
+        calls.clear();
+        item(spec, 'copyTitle').onTap!();
+        await t.pump();
+        expect(calls, hasLength(1));
+        expect((calls.single.arguments as Map)['text'], 'Local Song');
+        expect(toast.value, 'Copied');
+
+        toast.value = null;
+        calls.clear();
+        item(spec, 'copyArtist').onTap!();
+        await t.pump();
+        expect(calls, hasLength(1));
+        expect((calls.single.arguments as Map)['text'], 'Local Artist');
+        expect(toast.value, 'Copied');
+
+        toast.value = null;
+        calls.clear();
+        item(spec, 'copyPath').onTap!();
+        await t.pump();
+        expect(calls, hasLength(1));
+        expect((calls.single.arguments as Map)['text'], '/music/library/song.flac');
+        expect(toast.value, 'Copied');
+        await t.pump(const Duration(seconds: 2));
+      },
+    );
+
+    testWidgets('http track has copy link and no copy path', (t) async {
+      final calls = <MethodCall>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') calls.add(call);
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      final app = AppState()..clearQueue();
+      addTearDown(app.dispose);
+      final track = Track.of(
+        m.Track(
+          id: 't1',
+          name: 'Web Song',
+          source: 'demo',
+          url: 'https://example.com/song/1',
+          artists: const [m.Artist(id: 'ar', name: 'Artist One')],
+          duration: 200000,
+        ),
+      );
+      final spec = await specFor(t, app, track);
+      expect(ids(spec), containsAll(['copyTitle', 'copyArtist', 'copyLink']));
+      expect(ids(spec), isNot(contains('copyPath')));
+
+      calls.clear();
+      item(spec, 'copyLink').onTap!();
+      await t.pump();
+      expect(calls, hasLength(1));
+      expect(
+        (calls.single.arguments as Map)['text'],
+        'https://example.com/song/1',
+      );
+      await t.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('non-http track shows neither copy link nor copy path', (
+      t,
+    ) async {
+      final app = AppState()..clearQueue();
+      addTearDown(app.dispose);
+      final track = Track.of(
+        m.Track(
+          id: 't2',
+          name: 'No Link Song',
+          source: 'demo',
+          url: 'ftp://example.com/song',
+          artists: const [m.Artist(id: 'ar', name: 'Artist One')],
+          duration: 200000,
+        ),
+      );
+      final spec = await specFor(t, app, track);
+      expect(ids(spec), containsAll(['copyTitle', 'copyArtist']));
+      expect(ids(spec), isNot(contains('copyLink')));
+      expect(ids(spec), isNot(contains('copyPath')));
+    });
+
+    testWidgets('Track.none has an empty menu', (t) async {
+      final app = AppState()..clearQueue();
+      addTearDown(app.dispose);
+      final spec = await specFor(t, app, Track.none);
+      expect(spec.groups, isEmpty);
+    });
+  });
 }
 
 class _NpMenuSource extends _MenuTestSource {
@@ -591,4 +752,6 @@ class _NpMenuSource extends _MenuTestSource {
       const m.TrackMenu(
         items: [m.MenuEntry(id: 'plugin-extra', title: 'Plugin Extra')],
       );
+
 }
+

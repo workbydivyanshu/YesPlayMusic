@@ -299,6 +299,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get menuAddedToQueue => 'Добавлено в очередь';
 
   @override
+  String get menuCopyTitle => 'Копировать название';
+
+  @override
+  String get menuCopyArtist => 'Копировать исполнителя';
+
+  @override
+  String get menuCopyLink => 'Копировать ссылку';
+
+  @override
+  String get menuCopyPath => 'Копировать путь';
+
+  @override
   String get menuAddToPlaylist => 'Добавить в плейлист';
 
   @override

@@ -299,6 +299,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get menuAddedToQueue => '再生キューに追加しました';
 
   @override
+  String get menuCopyTitle => 'タイトルをコピー';
+
+  @override
+  String get menuCopyArtist => 'アーティストをコピー';
+
+  @override
+  String get menuCopyLink => 'リンクをコピー';
+
+  @override
+  String get menuCopyPath => 'パスをコピー';
+
+  @override
   String get menuAddToPlaylist => 'プレイリストに追加';
 
   @override

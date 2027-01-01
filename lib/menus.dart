@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'data.dart';
@@ -33,6 +34,13 @@ MenuSpec trackMenu(
     for (final a in r.artists)
       if (app.artistRouteFor(r.source, a.id) case final route?) (a.name, route),
   ];
+  void copy(String text) {
+    Clipboard.setData(ClipboardData(text: text));
+    showToast(l.stateCopied);
+  }
+  final url = r.url;
+  final isWebLink = url.startsWith('http://') || url.startsWith('https://');
+  final isLocal = r.source == 'local';
   // 菜单里能选中的是歌本身：直接用插件给的歌曲数据
   Future<MenuMore>? more;
   if (can(Op.trackMenu)) {
@@ -172,6 +180,34 @@ MenuSpec trackMenu(
             l.menuDislike,
             id: 'dislike',
             onTap: () => app.dislike(t),
+          ),
+      ],
+      [
+        MenuItem(
+          '',
+          l.menuCopyTitle,
+          id: 'copyTitle',
+          onTap: () => copy(t.title),
+        ),
+        MenuItem(
+          '',
+          l.menuCopyArtist,
+          id: 'copyArtist',
+          onTap: () => copy(t.artist),
+        ),
+        if (isWebLink)
+          MenuItem(
+            '',
+            l.menuCopyLink,
+            id: 'copyLink',
+            onTap: () => copy(url),
+          ),
+        if (isLocal)
+          MenuItem(
+            '',
+            l.menuCopyPath,
+            id: 'copyPath',
+            onTap: () => copy(r.id),
           ),
       ],
       [

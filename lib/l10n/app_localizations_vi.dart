@@ -300,6 +300,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get menuAddedToQueue => 'Đã thêm vào danh sách chờ';
 
   @override
+  String get menuCopyTitle => 'Sao chép tiêu đề';
+
+  @override
+  String get menuCopyArtist => 'Sao chép nghệ sĩ';
+
+  @override
+  String get menuCopyLink => 'Sao chép liên kết';
+
+  @override
+  String get menuCopyPath => 'Sao chép đường dẫn';
+
+  @override
   String get menuAddToPlaylist => 'Thêm vào danh sách phát';
 
   @override

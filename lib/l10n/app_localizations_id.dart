@@ -299,6 +299,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get menuAddedToQueue => 'Ditambahkan ke antrean';
 
   @override
+  String get menuCopyTitle => 'Salin judul';
+
+  @override
+  String get menuCopyArtist => 'Salin artis';
+
+  @override
+  String get menuCopyLink => 'Salin tautan';
+
+  @override
+  String get menuCopyPath => 'Salin jalur';
+
+  @override
   String get menuAddToPlaylist => 'Tambahkan ke playlist';
 
   @override

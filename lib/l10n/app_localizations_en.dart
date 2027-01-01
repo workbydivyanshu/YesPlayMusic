@@ -300,6 +300,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuAddedToQueue => 'Added to queue';
 
   @override
+  String get menuCopyTitle => 'Copy Title';
+
+  @override
+  String get menuCopyArtist => 'Copy Artist';
+
+  @override
+  String get menuCopyLink => 'Copy Link';
+
+  @override
+  String get menuCopyPath => 'Copy Path';
+
+  @override
   String get menuAddToPlaylist => 'Add to Playlist';
 
   @override

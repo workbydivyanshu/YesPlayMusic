@@ -300,6 +300,18 @@ class AppLocalizationsTh extends AppLocalizations {
   String get menuAddedToQueue => 'เพิ่มเข้าคิวแล้ว';
 
   @override
+  String get menuCopyTitle => 'คัดลอกชื่อเพลง';
+
+  @override
+  String get menuCopyArtist => 'คัดลอกศิลปิน';
+
+  @override
+  String get menuCopyLink => 'คัดลอกลิงก์';
+
+  @override
+  String get menuCopyPath => 'คัดลอกพาธ';
+
+  @override
   String get menuAddToPlaylist => 'เพิ่มลงเพลย์ลิสต์';
 
   @override

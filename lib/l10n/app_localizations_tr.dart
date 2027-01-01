@@ -300,6 +300,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get menuAddedToQueue => 'Sıraya eklendi';
 
   @override
+  String get menuCopyTitle => 'Başlığı kopyala';
+
+  @override
+  String get menuCopyArtist => 'Sanatçıyı kopyala';
+
+  @override
+  String get menuCopyLink => 'Bağlantıyı kopyala';
+
+  @override
+  String get menuCopyPath => 'Yolu kopyala';
+
+  @override
   String get menuAddToPlaylist => 'Çalma Listesine Ekle';
 
   @override

@@ -697,6 +697,30 @@ abstract class AppLocalizations {
   /// **'已加入播放队列'**
   String get menuAddedToQueue;
 
+  /// No description provided for @menuCopyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制标题'**
+  String get menuCopyTitle;
+
+  /// No description provided for @menuCopyArtist.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制艺人'**
+  String get menuCopyArtist;
+
+  /// No description provided for @menuCopyLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制链接'**
+  String get menuCopyLink;
+
+  /// No description provided for @menuCopyPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制路径'**
+  String get menuCopyPath;
+
   /// No description provided for @menuAddToPlaylist.
   ///
   /// In zh, this message translates to:

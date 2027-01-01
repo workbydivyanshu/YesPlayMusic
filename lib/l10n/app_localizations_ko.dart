@@ -299,6 +299,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get menuAddedToQueue => '재생목록에 추가됨';
 
   @override
+  String get menuCopyTitle => '제목 복사';
+
+  @override
+  String get menuCopyArtist => '아티스트 복사';
+
+  @override
+  String get menuCopyLink => '링크 복사';
+
+  @override
+  String get menuCopyPath => '경로 복사';
+
+  @override
   String get menuAddToPlaylist => '플레이리스트에 추가';
 
   @override

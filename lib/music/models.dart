@@ -1022,7 +1022,7 @@ class TrackMenu {
   final List<MenuEntry> items;
 
   /// 自带条目的名字：play、next、queue、like、addToPlaylist、album、artist、
-  /// similar、dislike、remove。
+  /// similar、dislike、copyTitle、copyArtist、copyLink、copyPath、remove。
   final Set<String> hide;
 
   /// 插件可以直接返回条目数组，也可以返回 {items, hide}。
