@@ -2473,4 +2473,20 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get historyEmpty => 'Aún no hay historial de escucha';
+
+  @override
+  String get queueLocked =>
+      'La cola está bloqueada. Desbloquéala para modificarla.';
+
+  @override
+  String get queueLock => 'Bloquear cola';
+
+  @override
+  String get queueUnlock => 'Desbloquear cola';
+
+  @override
+  String get queueSavePlaylist => 'Guardar como lista';
+
+  @override
+  String get queueFilterPlaceholder => 'Filtrar cola';
 }

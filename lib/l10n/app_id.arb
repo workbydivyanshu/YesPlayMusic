@@ -744,5 +744,10 @@
   "statsPlaysCount": "{count} pemutaran",
   "statsEmpty": "Mulai mendengarkan untuk melihat statistik Anda.",
   "historyTitle": "Riwayat mendengarkan",
-  "historyEmpty": "Belum ada riwayat mendengarkan"
+  "historyEmpty": "Belum ada riwayat mendengarkan",
+  "queueLocked": "Antrean terkunci. Buka kunci untuk mengubahnya.",
+  "queueLock": "Kunci antrean",
+  "queueUnlock": "Buka kunci antrean",
+  "queueSavePlaylist": "Simpan sebagai playlist",
+  "queueFilterPlaceholder": "Saring antrean"
 }

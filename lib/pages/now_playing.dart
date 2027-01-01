@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/widgets.dart' hide RepeatMode;
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../cover_color.dart';
 import '../data.dart';
@@ -19,6 +20,7 @@ import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'comments.dart';
+import 'common.dart' show askName;
 import 'links.dart';
 import 'lyrics_geometry.dart';
 
@@ -133,13 +135,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
       body = Padding(
         key: const ValueKey('queue'),
         padding: const EdgeInsets.only(top: 228),
-        child: _NpList(
-          label: context.l10n.npUpNext,
-          items: app.upNext,
-          empty: context.l10n.npQueueEmpty,
-          showDur: !mv,
-          onTap: (i) => app.playQueueAt(app.index + 1 + i),
-        ),
+        child: _QueuePanel(showDur: !mv),
       );
     }
     final left = Stack(
@@ -2223,6 +2219,202 @@ class _SweepPainter extends CustomPainter {
 }
 
 // ───────────── 播放队列 / 相似歌曲 ─────────────
+
+class _QueuePanel extends StatefulWidget {
+  const _QueuePanel({required this.showDur});
+  final bool showDur;
+
+  @override
+  State<_QueuePanel> createState() => _QueuePanelState();
+}
+
+class _QueuePanelState extends State<_QueuePanel> {
+  final _filter = TextEditingController();
+  final _focus = FocusNode();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _filter.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _onEscape() {
+    if (_filter.text.isNotEmpty) {
+      _filter.clear();
+      setState(() => _query = '');
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  Future<void> _saveQueue() async {
+    final app = context.appRead;
+    final l = context.l10n;
+    final name = await askName(
+      context,
+      title: l.queueSavePlaylist,
+      placeholder: l.menuPlaylistNamePlaceholder,
+      action: l.actionSave,
+      icon: 'plus',
+    );
+    if (name != null) await app.saveQueueAsPlaylist(name);
+  }
+
+  Widget _roundBtn({
+    Key? key,
+    required String tip,
+    required Widget child,
+    required VoidCallback onTap,
+  }) => Tap(
+    key: key,
+    tip: tip,
+    tipOnCover: true,
+    onTap: onTap,
+    builder: (_, h, p) => AnimatedContainer(
+      duration: fast,
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: p ? wa(0.04) : (h ? wa(0.12) : wa(0.08)),
+      ),
+      child: child,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final l = context.l10n;
+    final items = app.upNext;
+    final q = _query.trim().toLowerCase();
+    final indexed = [for (final (i, t) in items.indexed) (i, t)];
+    final visible = q.isEmpty
+        ? indexed
+        : [
+            for (final e in indexed)
+              if ('${e.$2.title} ${e.$2.artist} ${e.$2.album}'
+                  .toLowerCase()
+                  .contains(q))
+                e,
+          ];
+    final locked = app.queueLocked;
+    final canReorder = !locked && q.isEmpty && items.length > 1;
+    final wide = items.any((t) => t.mv);
+    final offset = app.index + 1;
+
+    Widget row(int displayIndex, (int, Track) entry) => KeyedSubtree(
+      key: ObjectKey(entry.$2),
+      child: FadeIn(
+        delay: math.min(displayIndex, 8) * 30,
+        child: _NpRow(
+          track: entry.$2,
+          wide: wide,
+          showDur: widget.showDur,
+          onTap: () => app.playQueueAt(offset + entry.$1),
+        ),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            tx(l.npUpNext, 13, w: w700, f: F.semi, c: wa(0.6)),
+            const Spacer(),
+            if (items.isNotEmpty)
+              _roundBtn(
+                key: const ValueKey('queue-save'),
+                tip: l.queueSavePlaylist,
+                onTap: _saveQueue,
+                child: const Ico('plus', size: 20, color: white),
+              ),
+            const SizedBox(width: 8),
+            _roundBtn(
+              key: const ValueKey('queue-lock'),
+              tip: locked ? l.queueUnlock : l.queueLock,
+              onTap: app.toggleQueueLock,
+              child: SvgPicture.asset(
+                'assets/icons/20/${locked ? 'lock' : 'lock-open'}.svg',
+                width: 20,
+                height: 20,
+                colorFilter: ColorFilter.mode(
+                  locked ? accentOnDark : white,
+                  BlendMode.srcIn,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        FilterPill(
+          controller: _filter,
+          focusNode: _focus,
+          placeholder: l.queueFilterPlaceholder,
+          width: 240,
+          height: 36,
+          onChanged: (v) => setState(() => _query = v),
+          onEscape: _onEscape,
+        ),
+        const SizedBox(height: 14),
+        Expanded(
+          child: items.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: tx(l.npQueueEmpty, 15, w: w600, c: wa(0.5)),
+                )
+              : visible.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: tx(
+                    l.libraryNoMatch(_filter.text),
+                    15,
+                    w: w600,
+                    c: wa(0.5),
+                  ),
+                )
+              : Transform.translate(
+                  offset: const Offset(-10, 0),
+                  child: ScrollEdgeFade(
+                    child: ScrollConfiguration(
+                      behavior: const NoBars(),
+                      child: canReorder
+                          ? CustomScrollView(
+                              slivers: [
+                                SliverPadding(
+                                  padding: const EdgeInsets.only(bottom: 40),
+                                  sliver: SliverReorderableList(
+                                    itemCount: items.length,
+                                    onReorderItem: (oldIndex, newIndex) {
+                                      app.moveQueueTrack(
+                                        oldIndex + offset,
+                                        newIndex + offset,
+                                      );
+                                    },
+                                    itemBuilder: (context, i) =>
+                                        row(i, (i, items[i])),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.only(bottom: 40),
+                              itemCount: visible.length,
+                              itemBuilder: (context, i) =>
+                                  row(i, visible[i]),
+                            ),
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+}
 
 class _NpList extends StatelessWidget {
   const _NpList({

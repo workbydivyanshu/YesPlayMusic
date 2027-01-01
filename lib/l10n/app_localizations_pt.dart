@@ -2470,4 +2470,20 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get historyEmpty => 'Nenhum histórico de escuta ainda';
+
+  @override
+  String get queueLocked =>
+      'A fila está bloqueada. Desbloqueie-a para alterá-la.';
+
+  @override
+  String get queueLock => 'Bloquear fila';
+
+  @override
+  String get queueUnlock => 'Desbloquear fila';
+
+  @override
+  String get queueSavePlaylist => 'Salvar como playlist';
+
+  @override
+  String get queueFilterPlaceholder => 'Filtrar fila';
 }

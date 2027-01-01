@@ -744,5 +744,10 @@
   "statsPlaysCount": "{count} reproduções",
   "statsEmpty": "Comece a ouvir para ver suas estatísticas.",
   "historyTitle": "Histórico de escuta",
-  "historyEmpty": "Nenhum histórico de escuta ainda"
+  "historyEmpty": "Nenhum histórico de escuta ainda",
+  "queueLocked": "A fila está bloqueada. Desbloqueie-a para alterá-la.",
+  "queueLock": "Bloquear fila",
+  "queueUnlock": "Desbloquear fila",
+  "queueSavePlaylist": "Salvar como playlist",
+  "queueFilterPlaceholder": "Filtrar fila"
 }

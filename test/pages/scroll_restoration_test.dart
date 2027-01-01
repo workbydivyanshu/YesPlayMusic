@@ -144,6 +144,11 @@ class _LibraryApp extends AppState {
 
   @override
   final SourceLibrary library = SourceLibrary();
+
+  // Local playlists now come from the local store; this harness injects a
+  // source library directly, so expose its playlists through the getter.
+  @override
+  List<m.Playlist> get playlists => library.playlists;
 }
 
 Future<void> _frames(WidgetTester t) async {

@@ -2475,4 +2475,20 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get historyEmpty => 'Nog geen luistergeschiedenis';
+
+  @override
+  String get queueLocked =>
+      'De wachtrij is vergrendeld. Ontgrendel om te wijzigen.';
+
+  @override
+  String get queueLock => 'Wachtrij vergrendelen';
+
+  @override
+  String get queueUnlock => 'Wachtrij ontgrendelen';
+
+  @override
+  String get queueSavePlaylist => 'Opslaan als afspeellijst';
+
+  @override
+  String get queueFilterPlaceholder => 'Wachtrij filteren';
 }

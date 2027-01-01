@@ -2834,6 +2834,20 @@ class AppState extends ChangeNotifier {
 
   /// 当前队列是从哪里放的：`album:<专辑 id>`、`playlist:<源>/<歌单 id>`、
   /// `library`（音乐库的歌曲）；其他（一组歌、示例队列）为空。
+  /// Session-only queue lock: freezes queue contents and order.
+  bool queueLocked = false;
+
+  void toggleQueueLock() {
+    queueLocked = !queueLocked;
+    notifyListeners();
+  }
+
+  bool _blockedByQueueLock() {
+    if (!queueLocked) return false;
+    showToast(L.queueLocked);
+    return true;
+  }
+
   String queueFrom = '';
 
   /// 「正在播放 · 来自 …」里的名字：专辑名、歌单名、「音乐库」等；空的不显示。
@@ -4529,6 +4543,7 @@ class AppState extends ChangeNotifier {
 
   /// 播放某首歌：队列里有就跳过去，没有就插到当前之后。
   void playTrack(Track t) {
+    if (_blockedByQueueLock()) return;
     checkLiked([t]);
     _skipUnavailableOnLoad = false;
     _unavailableLoadFailures = 0;
@@ -4577,6 +4592,7 @@ class AppState extends ChangeNotifier {
     bool? shuffled,
   }) {
     if (ts.isEmpty) return;
+    if (_blockedByQueueLock()) return;
     _skipUnavailableOnLoad = true;
     _unavailableLoadFailures = 0;
     queueFrom = from;
@@ -4629,6 +4645,7 @@ class AppState extends ChangeNotifier {
   }
 
   void addNext(Track t) {
+    if (_blockedByQueueLock()) return;
     final entry = _newQueueEntry(t);
     queue.isEmpty ? queue.add(entry) : queue.insert(index + 1, entry);
     _playerStructureChanged();
@@ -4637,6 +4654,7 @@ class AppState extends ChangeNotifier {
   }
 
   void addToQueue(Track t) {
+    if (_blockedByQueueLock()) return;
     queue.add(_newQueueEntry(t));
     _playerStructureChanged();
     notifyListeners();
@@ -4645,6 +4663,7 @@ class AppState extends ChangeNotifier {
 
   /// Appends every playable track to the queue with one notification and one toast.
   void addAllToQueue(Iterable<Track> tracks) {
+    if (_blockedByQueueLock()) return;
     final entries = <Track>[];
     for (final t in tracks) {
       if (t.ref?.unavailable ?? false) continue;
@@ -4671,6 +4690,7 @@ class AppState extends ChangeNotifier {
 
   void removeQueueAt(int i) {
     if (i < 0 || i >= queue.length) return;
+    if (_blockedByQueueLock()) return;
     if (queue.length == 1) {
       clearQueue();
       return;
@@ -4698,6 +4718,7 @@ class AppState extends ChangeNotifier {
   }
 
   void clearQueue() {
+    if (_blockedByQueueLock()) return;
     _scrobbler.finish();
     _resetPlaylog(null, 0);
     queue = [];
@@ -4724,6 +4745,7 @@ class AppState extends ChangeNotifier {
 
   /// 随机播放：打乱当前这首之后的歌；关掉时恢复原来的顺序，当前这首不变。
   void toggleShuffle() {
+    if (_blockedByQueueLock()) return;
     shuffle = !shuffle;
     if (shuffle) {
       _unshuffled = List.of(queue);
@@ -4746,6 +4768,76 @@ class AppState extends ChangeNotifier {
     _unshuffled ??= List.of(queue);
     final rest = queue.sublist(index + 1)..shuffle();
     queue = [...queue.sublist(0, index + 1), ...rest];
+  }
+
+  /// Moves a queue entry to a new position (drag reorder in the queue panel).
+  void moveQueueTrack(int from, int to) {
+    if (_blockedByQueueLock()) return;
+    if (from == to || from < 0 || to < 0) return;
+    if (from >= queue.length || to >= queue.length) return;
+    final current = queue[index];
+    final moved = queue.removeAt(from);
+    queue.insert(to, moved);
+    final ni = queue.indexOf(current);
+    if (ni >= 0) index = ni;
+    final orig = _unshuffled;
+    if (orig != null) {
+      orig.remove(moved);
+      var at = orig.length;
+      if (to + 1 < queue.length) {
+        final nextIdx = orig.indexOf(queue[to + 1]);
+        if (nextIdx >= 0) at = nextIdx;
+      } else if (to > 0) {
+        final prevIdx = orig.indexOf(queue[to - 1]);
+        if (prevIdx >= 0) at = prevIdx + 1;
+      }
+      orig.insert(at.clamp(0, orig.length), moved);
+    }
+    _playerStructureChanged();
+    notifyListeners();
+    if (playing) _schedulePrefetch();
+  }
+
+  /// Save the current queue as a new playlist (local store or active plugin ops).
+  Future<bool> saveQueueAsPlaylist(String name) async {
+    final clean = name.trim();
+    if (clean.isEmpty || queue.isEmpty) return false;
+    final localKeys = [
+      for (final t in queue)
+        if (t.ref?.source == 'local') t.key,
+    ];
+    final srcId = sourceId;
+    if (srcId == 'local' ||
+        (localKeys.isNotEmpty &&
+            queue.every((t) => (t.ref?.source ?? 'local') == 'local'))) {
+      if (localKeys.isEmpty) return false;
+      createLocalPlaylist(clean, trackKeys: localKeys);
+      showToast(L.toastPlaylistCreated(clean));
+      return true;
+    }
+    final s = sources[srcId];
+    if (s == null || !s.can(Op.createPlaylist)) {
+      showToast(L.toastCreatePlaylistFailed);
+      return false;
+    }
+    try {
+      final p = await s.createPlaylist(clean);
+      final ids = [
+        for (final t in queue)
+          if (t.ref?.source == srcId) t.ref!.id,
+      ];
+      if (s.can(Op.addToPlaylist) && ids.isNotEmpty) {
+        await s.addToPlaylist(p.id, ids);
+      }
+      _editable.remove(srcId);
+      _libraries.remove(srcId);
+      showToast(L.toastPlaylistCreated(clean));
+      notifyListeners();
+      return true;
+    } catch (e) {
+      showToast(_why(e, L.toastCreatePlaylistFailed));
+      return false;
+    }
   }
 
   // ───── 电台 ─────
@@ -5254,6 +5346,10 @@ class AppState extends ChangeNotifier {
     final ref = t.ref;
     final s = ref == null ? null : sources[ref.source];
     if (ref == null || s == null || !s.can(Op.dislike)) return;
+    if (queueLocked && queue.any((q) => q.key == t.key)) {
+      _blockedByQueueLock();
+      return;
+    }
     final st = station;
     final i = queue.indexWhere((q) => q.key == t.key);
     if (i >= 0 && i == index) {

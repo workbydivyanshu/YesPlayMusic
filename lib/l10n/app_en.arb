@@ -809,5 +809,10 @@
   "statsPlaysCount": "{count} plays",
   "statsEmpty": "Start listening to see your stats",
   "historyTitle": "Listening history",
-  "historyEmpty": "No listening history yet"
+  "historyEmpty": "No listening history yet",
+  "queueLocked": "Queue is locked. Unlock it to change the queue.",
+  "queueLock": "Lock queue",
+  "queueUnlock": "Unlock queue",
+  "queueSavePlaylist": "Save as playlist",
+  "queueFilterPlaceholder": "Filter queue"
 }

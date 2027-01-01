@@ -2477,4 +2477,20 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get historyEmpty => 'Brak historii słuchania';
+
+  @override
+  String get queueLocked =>
+      'Kolejka jest zablokowana. Odblokuj, aby ją zmienić.';
+
+  @override
+  String get queueLock => 'Zablokuj kolejkę';
+
+  @override
+  String get queueUnlock => 'Odblokuj kolejkę';
+
+  @override
+  String get queueSavePlaylist => 'Zapisz jako playlistę';
+
+  @override
+  String get queueFilterPlaceholder => 'Filtruj kolejkę';
 }

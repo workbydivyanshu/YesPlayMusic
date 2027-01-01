@@ -2457,4 +2457,19 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get historyEmpty => 'Chưa có lịch sử nghe';
+
+  @override
+  String get queueLocked => 'Hàng đợi đã bị khóa. Mở khóa để thay đổi.';
+
+  @override
+  String get queueLock => 'Khóa hàng đợi';
+
+  @override
+  String get queueUnlock => 'Mở khóa hàng đợi';
+
+  @override
+  String get queueSavePlaylist => 'Lưu thành danh sách phát';
+
+  @override
+  String get queueFilterPlaceholder => 'Lọc hàng đợi';
 }

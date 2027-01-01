@@ -731,5 +731,10 @@
   "statsPlaysCount": "{count} écoutes",
   "statsEmpty": "Commencez à écouter pour voir vos statistiques.",
   "historyTitle": "Historique d'écoute",
-  "historyEmpty": "Aucun historique d'écoute"
+  "historyEmpty": "Aucun historique d'écoute",
+  "queueLocked": "La file d'attente est verrouillée. Déverrouillez-la pour la modifier.",
+  "queueLock": "Verrouiller la file",
+  "queueUnlock": "Déverrouiller la file",
+  "queueSavePlaylist": "Enregistrer comme playlist",
+  "queueFilterPlaceholder": "Filtrer la file"
 }

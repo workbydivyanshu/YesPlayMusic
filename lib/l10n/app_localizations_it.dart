@@ -2473,4 +2473,19 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get historyEmpty => 'Nessuna cronologia di ascolto';
+
+  @override
+  String get queueLocked => 'La coda è bloccata. Sbloccala per modificarla.';
+
+  @override
+  String get queueLock => 'Blocca coda';
+
+  @override
+  String get queueUnlock => 'Sblocca coda';
+
+  @override
+  String get queueSavePlaylist => 'Salva come playlist';
+
+  @override
+  String get queueFilterPlaceholder => 'Filtra coda';
 }

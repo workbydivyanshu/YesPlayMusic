@@ -1666,5 +1666,10 @@
   },
   "statsEmpty": "开始播放后这里会显示统计",
   "historyTitle": "收听历史",
-  "historyEmpty": "还没有收听记录"
+  "historyEmpty": "还没有收听记录",
+  "queueLocked": "播放队列已锁定。解锁后才能修改队列。",
+  "queueLock": "锁定队列",
+  "queueUnlock": "解锁队列",
+  "queueSavePlaylist": "保存为歌单",
+  "queueFilterPlaceholder": "筛选队列"
 }

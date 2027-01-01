@@ -2416,4 +2416,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get historyEmpty => '청취 기록이 없습니다';
+
+  @override
+  String get queueLocked => '재생 대기열이 잠겨 있습니다. 변경하려면 잠금을 해제하세요.';
+
+  @override
+  String get queueLock => '대기열 잠금';
+
+  @override
+  String get queueUnlock => '대기열 잠금 해제';
+
+  @override
+  String get queueSavePlaylist => '재생 목록으로 저장';
+
+  @override
+  String get queueFilterPlaceholder => '대기열 필터';
 }

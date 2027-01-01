@@ -731,5 +731,10 @@
   "statsPlaysCount": "{count}회 재생",
   "statsEmpty": "재생을 시작하면 통계가 표시됩니다.",
   "historyTitle": "청취 기록",
-  "historyEmpty": "청취 기록이 없습니다"
+  "historyEmpty": "청취 기록이 없습니다",
+  "queueLocked": "재생 대기열이 잠겨 있습니다. 변경하려면 잠금을 해제하세요.",
+  "queueLock": "대기열 잠금",
+  "queueUnlock": "대기열 잠금 해제",
+  "queueSavePlaylist": "재생 목록으로 저장",
+  "queueFilterPlaceholder": "대기열 필터"
 }

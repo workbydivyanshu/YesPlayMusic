@@ -2481,4 +2481,20 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get historyEmpty => 'Noch kein Hörverlauf';
+
+  @override
+  String get queueLocked =>
+      'Warteschlange ist gesperrt. Entsperre sie, um sie zu ändern.';
+
+  @override
+  String get queueLock => 'Warteschlange sperren';
+
+  @override
+  String get queueUnlock => 'Warteschlange entsperren';
+
+  @override
+  String get queueSavePlaylist => 'Als Playlist speichern';
+
+  @override
+  String get queueFilterPlaceholder => 'Warteschlange filtern';
 }

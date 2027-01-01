@@ -2441,4 +2441,19 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get historyEmpty => 'ยังไม่มีประวัติการฟัง';
+
+  @override
+  String get queueLocked => 'คิวถูก锁定 ปลดล็อกเพื่อแก้ไขคิว';
+
+  @override
+  String get queueLock => 'ล็อกคิว';
+
+  @override
+  String get queueUnlock => 'ปลดล็อกคิว';
+
+  @override
+  String get queueSavePlaylist => 'บันทึกเป็นเพลย์ลิสต์';
+
+  @override
+  String get queueFilterPlaceholder => 'กรองคิว';
 }

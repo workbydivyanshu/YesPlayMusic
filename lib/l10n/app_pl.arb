@@ -744,5 +744,10 @@
   "statsPlaysCount": "{count} odtworzeń",
   "statsEmpty": "Zacznij słuchać, aby zobaczyć statystyki.",
   "historyTitle": "Historia słuchania",
-  "historyEmpty": "Brak historii słuchania"
+  "historyEmpty": "Brak historii słuchania",
+  "queueLocked": "Kolejka jest zablokowana. Odblokuj, aby ją zmienić.",
+  "queueLock": "Zablokuj kolejkę",
+  "queueUnlock": "Odblokuj kolejkę",
+  "queueSavePlaylist": "Zapisz jako playlistę",
+  "queueFilterPlaceholder": "Filtruj kolejkę"
 }

@@ -731,5 +731,10 @@
   "statsPlaysCount": "{count} 次播放",
   "statsEmpty": "開始播放後這裡會顯示統計",
   "historyTitle": "收聽歷史",
-  "historyEmpty": "還沒有收聽記錄"
+  "historyEmpty": "還沒有收聽記錄",
+  "queueLocked": "播放佇列已鎖定。解鎖後才能修改佇列。",
+  "queueLock": "鎖定佇列",
+  "queueUnlock": "解鎖佇列",
+  "queueSavePlaylist": "儲存為歌單",
+  "queueFilterPlaceholder": "篩選佇列"
 }

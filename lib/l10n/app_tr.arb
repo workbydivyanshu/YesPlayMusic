@@ -744,5 +744,10 @@
   "statsPlaysCount": "{count} çalma",
   "statsEmpty": "İstatistiklerini görmek için dinlemeye başla.",
   "historyTitle": "Dinleme geçmişi",
-  "historyEmpty": "Henüz dinleme geçmişi yok"
+  "historyEmpty": "Henüz dinleme geçmişi yok",
+  "queueLocked": "Kuyruk kilitlendi. Değiştirmek için kilidini aç.",
+  "queueLock": "Kuyruğu kilitle",
+  "queueUnlock": "Kuyruğun kilidini aç",
+  "queueSavePlaylist": "Çalma listesi olarak kaydet",
+  "queueFilterPlaceholder": "Kuyruğu filtrele"
 }

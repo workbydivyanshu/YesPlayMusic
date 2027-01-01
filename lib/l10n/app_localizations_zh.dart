@@ -2402,6 +2402,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get historyEmpty => '还没有收听记录';
+
+  @override
+  String get queueLocked => '播放队列已锁定。解锁后才能修改队列。';
+
+  @override
+  String get queueLock => '锁定队列';
+
+  @override
+  String get queueUnlock => '解锁队列';
+
+  @override
+  String get queueSavePlaylist => '保存为歌单';
+
+  @override
+  String get queueFilterPlaceholder => '筛选队列';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4801,4 +4816,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get historyEmpty => '還沒有收聽記錄';
+
+  @override
+  String get queueLocked => '播放佇列已鎖定。解鎖後才能修改佇列。';
+
+  @override
+  String get queueLock => '鎖定佇列';
+
+  @override
+  String get queueUnlock => '解鎖佇列';
+
+  @override
+  String get queueSavePlaylist => '儲存為歌單';
+
+  @override
+  String get queueFilterPlaceholder => '篩選佇列';
 }

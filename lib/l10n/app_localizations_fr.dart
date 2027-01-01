@@ -2483,4 +2483,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get historyEmpty => 'Aucun historique d\'écoute';
+
+  @override
+  String get queueLocked =>
+      'La file d\'attente est verrouillée. Déverrouillez-la pour la modifier.';
+
+  @override
+  String get queueLock => 'Verrouiller la file';
+
+  @override
+  String get queueUnlock => 'Déverrouiller la file';
+
+  @override
+  String get queueSavePlaylist => 'Enregistrer comme playlist';
+
+  @override
+  String get queueFilterPlaceholder => 'Filtrer la file';
 }

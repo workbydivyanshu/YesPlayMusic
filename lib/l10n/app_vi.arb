@@ -744,5 +744,10 @@
   "statsPlaysCount": "{count} lần phát",
   "statsEmpty": "Bắt đầu nghe để xem thống kê của bạn.",
   "historyTitle": "Lịch sử nghe",
-  "historyEmpty": "Chưa có lịch sử nghe"
+  "historyEmpty": "Chưa có lịch sử nghe",
+  "queueLocked": "Hàng đợi đã bị khóa. Mở khóa để thay đổi.",
+  "queueLock": "Khóa hàng đợi",
+  "queueUnlock": "Mở khóa hàng đợi",
+  "queueSavePlaylist": "Lưu thành danh sách phát",
+  "queueFilterPlaceholder": "Lọc hàng đợi"
 }

@@ -2465,4 +2465,20 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get historyEmpty => 'Истории прослушивания пока нет';
+
+  @override
+  String get queueLocked =>
+      'Очередь заблокирована. Разблокируйте её, чтобы изменить.';
+
+  @override
+  String get queueLock => 'Заблокировать очередь';
+
+  @override
+  String get queueUnlock => 'Разблокировать очередь';
+
+  @override
+  String get queueSavePlaylist => 'Сохранить как плейлист';
+
+  @override
+  String get queueFilterPlaceholder => 'Фильтр очереди';
 }

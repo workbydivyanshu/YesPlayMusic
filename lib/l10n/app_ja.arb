@@ -731,5 +731,10 @@
   "statsPlaysCount": "{count} 回再生",
   "statsEmpty": "再生を始めると統計が表示されます。",
   "historyTitle": "再生履歴",
-  "historyEmpty": "再生履歴がありません"
+  "historyEmpty": "再生履歴がありません",
+  "queueLocked": "再生キューはロックされています。変更するにはロックを解除してください。",
+  "queueLock": "キューをロック",
+  "queueUnlock": "キューのロックを解除",
+  "queueSavePlaylist": "プレイリストとして保存",
+  "queueFilterPlaceholder": "キューを絞り込む"
 }

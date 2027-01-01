@@ -731,5 +731,10 @@
   "statsPlaysCount": "{count} Wiedergaben",
   "statsEmpty": "Beginne mit dem Hören, um deine Statistik zu sehen.",
   "historyTitle": "Hörverlauf",
-  "historyEmpty": "Noch kein Hörverlauf"
+  "historyEmpty": "Noch kein Hörverlauf",
+  "queueLocked": "Warteschlange ist gesperrt. Entsperre sie, um sie zu ändern.",
+  "queueLock": "Warteschlange sperren",
+  "queueUnlock": "Warteschlange entsperren",
+  "queueSavePlaylist": "Als Playlist speichern",
+  "queueFilterPlaceholder": "Warteschlange filtern"
 }

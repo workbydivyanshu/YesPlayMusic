@@ -744,5 +744,10 @@
   "statsPlaysCount": "{count} keer afgespeeld",
   "statsEmpty": "Begin met luisteren om je statistieken te zien.",
   "historyTitle": "Luistergeschiedenis",
-  "historyEmpty": "Nog geen luistergeschiedenis"
+  "historyEmpty": "Nog geen luistergeschiedenis",
+  "queueLocked": "De wachtrij is vergrendeld. Ontgrendel om te wijzigen.",
+  "queueLock": "Wachtrij vergrendelen",
+  "queueUnlock": "Wachtrij ontgrendelen",
+  "queueSavePlaylist": "Opslaan als afspeellijst",
+  "queueFilterPlaceholder": "Wachtrij filteren"
 }

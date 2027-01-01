@@ -2459,4 +2459,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyEmpty => 'No listening history yet';
+
+  @override
+  String get queueLocked => 'Queue is locked. Unlock it to change the queue.';
+
+  @override
+  String get queueLock => 'Lock queue';
+
+  @override
+  String get queueUnlock => 'Unlock queue';
+
+  @override
+  String get queueSavePlaylist => 'Save as playlist';
+
+  @override
+  String get queueFilterPlaceholder => 'Filter queue';
 }

@@ -2457,4 +2457,19 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get historyEmpty => 'Belum ada riwayat mendengarkan';
+
+  @override
+  String get queueLocked => 'Antrean terkunci. Buka kunci untuk mengubahnya.';
+
+  @override
+  String get queueLock => 'Kunci antrean';
+
+  @override
+  String get queueUnlock => 'Buka kunci antrean';
+
+  @override
+  String get queueSavePlaylist => 'Simpan sebagai playlist';
+
+  @override
+  String get queueFilterPlaceholder => 'Saring antrean';
 }

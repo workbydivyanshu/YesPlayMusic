@@ -2460,4 +2460,19 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get historyEmpty => 'Henüz dinleme geçmişi yok';
+
+  @override
+  String get queueLocked => 'Kuyruk kilitlendi. Değiştirmek için kilidini aç.';
+
+  @override
+  String get queueLock => 'Kuyruğu kilitle';
+
+  @override
+  String get queueUnlock => 'Kuyruğun kilidini aç';
+
+  @override
+  String get queueSavePlaylist => 'Çalma listesi olarak kaydet';
+
+  @override
+  String get queueFilterPlaceholder => 'Kuyruğu filtrele';
 }

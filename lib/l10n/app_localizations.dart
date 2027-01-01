@@ -4350,6 +4350,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'还没有收听记录'**
   String get historyEmpty;
+
+  /// No description provided for @queueLocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放队列已锁定。解锁后才能修改队列。'**
+  String get queueLocked;
+
+  /// No description provided for @queueLock.
+  ///
+  /// In zh, this message translates to:
+  /// **'锁定队列'**
+  String get queueLock;
+
+  /// No description provided for @queueUnlock.
+  ///
+  /// In zh, this message translates to:
+  /// **'解锁队列'**
+  String get queueUnlock;
+
+  /// No description provided for @queueSavePlaylist.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存为歌单'**
+  String get queueSavePlaylist;
+
+  /// No description provided for @queueFilterPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选队列'**
+  String get queueFilterPlaceholder;
 }
 
 class _AppLocalizationsDelegate

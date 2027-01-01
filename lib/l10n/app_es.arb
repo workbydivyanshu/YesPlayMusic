@@ -731,5 +731,10 @@
   "statsPlaysCount": "{count} reproducciones",
   "statsEmpty": "Empieza a escuchar para ver tus estadísticas.",
   "historyTitle": "Historial de escucha",
-  "historyEmpty": "Aún no hay historial de escucha"
+  "historyEmpty": "Aún no hay historial de escucha",
+  "queueLocked": "La cola está bloqueada. Desbloquéala para modificarla.",
+  "queueLock": "Bloquear cola",
+  "queueUnlock": "Desbloquear cola",
+  "queueSavePlaylist": "Guardar como lista",
+  "queueFilterPlaceholder": "Filtrar cola"
 }

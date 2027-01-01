@@ -744,5 +744,10 @@
   "statsPlaysCount": "เล่น {count} ครั้ง",
   "statsEmpty": "เริ่มฟังเพื่อดูสถิติของคุณ",
   "historyTitle": "ประวัติการฟัง",
-  "historyEmpty": "ยังไม่มีประวัติการฟัง"
+  "historyEmpty": "ยังไม่มีประวัติการฟัง",
+  "queueLocked": "คิวถูก锁定 ปลดล็อกเพื่อแก้ไขคิว",
+  "queueLock": "ล็อกคิว",
+  "queueUnlock": "ปลดล็อกคิว",
+  "queueSavePlaylist": "บันทึกเป็นเพลย์ลิสต์",
+  "queueFilterPlaceholder": "กรองคิว"
 }

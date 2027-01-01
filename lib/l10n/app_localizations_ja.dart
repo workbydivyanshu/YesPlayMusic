@@ -2415,4 +2415,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get historyEmpty => '再生履歴がありません';
+
+  @override
+  String get queueLocked => '再生キューはロックされています。変更するにはロックを解除してください。';
+
+  @override
+  String get queueLock => 'キューをロック';
+
+  @override
+  String get queueUnlock => 'キューのロックを解除';
+
+  @override
+  String get queueSavePlaylist => 'プレイリストとして保存';
+
+  @override
+  String get queueFilterPlaceholder => 'キューを絞り込む';
 }

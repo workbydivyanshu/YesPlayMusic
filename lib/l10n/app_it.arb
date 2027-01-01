@@ -744,5 +744,10 @@
   "statsPlaysCount": "{count} riproduzioni",
   "statsEmpty": "Inizia ad ascoltare per vedere le statistiche.",
   "historyTitle": "Cronologia di ascolto",
-  "historyEmpty": "Nessuna cronologia di ascolto"
+  "historyEmpty": "Nessuna cronologia di ascolto",
+  "queueLocked": "La coda è bloccata. Sbloccala per modificarla.",
+  "queueLock": "Blocca coda",
+  "queueUnlock": "Sblocca coda",
+  "queueSavePlaylist": "Salva come playlist",
+  "queueFilterPlaceholder": "Filtra coda"
 }
