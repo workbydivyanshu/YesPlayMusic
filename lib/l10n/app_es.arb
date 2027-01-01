@@ -736,5 +736,16 @@
   "queueLock": "Bloquear cola",
   "queueUnlock": "Desbloquear cola",
   "queueSavePlaylist": "Guardar como lista",
-  "queueFilterPlaceholder": "Filtrar cola"
+  "queueFilterPlaceholder": "Filtrar cola",
+  "menuPinPlaylist": "Fijar lista",
+  "menuUnpinPlaylist": "Desfijar lista",
+  "menuChangeCover": "Cambiar portada…",
+  "menuExportM3u": "Exportar M3U…",
+  "menuExportCsv": "Exportar CSV…",
+  "menuImportM3u": "Importar M3U…",
+  "playlistImportTitle": "Informe de importación de «{name}»",
+  "playlistImportSummary": "Añadidas {added}, omitidas {skipped}",
+  "playlistImportSkipped": "Omitidas:",
+  "playlistExportFailed": "Error al exportar",
+  "playlistImportFailed": "Error al importar"
 }

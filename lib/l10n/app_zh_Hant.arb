@@ -736,5 +736,16 @@
   "queueLock": "鎖定佇列",
   "queueUnlock": "解鎖佇列",
   "queueSavePlaylist": "儲存為歌單",
-  "queueFilterPlaceholder": "篩選佇列"
+  "queueFilterPlaceholder": "篩選佇列",
+  "menuPinPlaylist": "置頂歌單",
+  "menuUnpinPlaylist": "取消置頂",
+  "menuChangeCover": "更換封面…",
+  "menuExportM3u": "匯出 M3U…",
+  "menuExportCsv": "匯出 CSV…",
+  "menuImportM3u": "匯入 M3U…",
+  "playlistImportTitle": "「{name}」匯入結果",
+  "playlistImportSummary": "已新增 {added} 首，略過 {skipped} 首",
+  "playlistImportSkipped": "略過的歌曲：",
+  "playlistExportFailed": "匯出失敗",
+  "playlistImportFailed": "匯入失敗"
 }

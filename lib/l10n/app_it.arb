@@ -749,5 +749,16 @@
   "queueLock": "Blocca coda",
   "queueUnlock": "Sblocca coda",
   "queueSavePlaylist": "Salva come playlist",
-  "queueFilterPlaceholder": "Filtra coda"
+  "queueFilterPlaceholder": "Filtra coda",
+  "menuPinPlaylist": "Fissa playlist",
+  "menuUnpinPlaylist": "Rimuovi fissa playlist",
+  "menuChangeCover": "Cambia copertina…",
+  "menuExportM3u": "Esporta M3U…",
+  "menuExportCsv": "Esporta CSV…",
+  "menuImportM3u": "Importa M3U…",
+  "playlistImportTitle": "Report di importazione di «{name}»",
+  "playlistImportSummary": "{added} aggiunti, {skipped} saltati",
+  "playlistImportSkipped": "Saltati:",
+  "playlistExportFailed": "Esportazione non riuscita",
+  "playlistImportFailed": "Importazione non riuscita"
 }

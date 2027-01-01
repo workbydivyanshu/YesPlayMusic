@@ -736,5 +736,16 @@
   "queueLock": "Warteschlange sperren",
   "queueUnlock": "Warteschlange entsperren",
   "queueSavePlaylist": "Als Playlist speichern",
-  "queueFilterPlaceholder": "Warteschlange filtern"
+  "queueFilterPlaceholder": "Warteschlange filtern",
+  "menuPinPlaylist": "Playlist anheften",
+  "menuUnpinPlaylist": "Playlist lösen",
+  "menuChangeCover": "Cover ändern…",
+  "menuExportM3u": "M3U exportieren…",
+  "menuExportCsv": "CSV exportieren…",
+  "menuImportM3u": "M3U importieren…",
+  "playlistImportTitle": "Importbericht „{name}“",
+  "playlistImportSummary": "{added} hinzugefügt, {skipped} übersprungen",
+  "playlistImportSkipped": "Übersprungen:",
+  "playlistExportFailed": "Export fehlgeschlagen",
+  "playlistImportFailed": "Import fehlgeschlagen"
 }

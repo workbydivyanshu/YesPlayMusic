@@ -2456,4 +2456,41 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get queueFilterPlaceholder => 'กรองคิว';
+
+  @override
+  String get menuPinPlaylist => 'ปักหมุดเพลย์ลิสต์';
+
+  @override
+  String get menuUnpinPlaylist => 'ยกเลิกปักหมุดเพลย์ลิสต์';
+
+  @override
+  String get menuChangeCover => 'เปลี่ยนปก…';
+
+  @override
+  String get menuExportM3u => 'ส่งออก M3U…';
+
+  @override
+  String get menuExportCsv => 'ส่งออก CSV…';
+
+  @override
+  String get menuImportM3u => 'นำเข้า M3U…';
+
+  @override
+  String playlistImportTitle(String name) {
+    return 'ผลการนำเข้า “$name”';
+  }
+
+  @override
+  String playlistImportSummary(int added, int skipped) {
+    return 'เพิ่ม $added รายการ ข้าม $skipped รายการ';
+  }
+
+  @override
+  String get playlistImportSkipped => 'รายการที่ข้าม:';
+
+  @override
+  String get playlistExportFailed => 'ส่งออกไม่สำเร็จ';
+
+  @override
+  String get playlistImportFailed => 'นำเข้าไม่สำเร็จ';
 }

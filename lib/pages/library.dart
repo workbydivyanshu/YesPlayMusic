@@ -21,6 +21,7 @@ import '../ui.dart';
 import 'common.dart';
 import 'page_skeletons.dart' show SongsSkeleton;
 import 'settings.dart' show openPluginSettings;
+import 'playlist_transfer.dart' show importPlaylistM3u;
 import 'folders.dart' show localMusicFolders, FoldersBody;
 import 'remote.dart' show Notice, errorText;
 import 'links.dart';
@@ -3118,10 +3119,24 @@ class _PlaylistTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.app;
     final l = context.l10n;
-    return TextTabs(
-      labels: [l.actionAll, l.libraryCreatedByMe, l.libraryCollected],
-      selected: _playlistTab,
-      onChanged: (i) => app.update(() => _playlistTab = i),
+    return Row(
+      children: [
+        TextTabs(
+          labels: [l.actionAll, l.libraryCreatedByMe, l.libraryCollected],
+          selected: _playlistTab,
+          onChanged: (i) => app.update(() => _playlistTab = i),
+        ),
+        if (app.effectiveSourceId == 'local') ...[
+          const SizedBox(width: 16),
+          Btn(
+            key: const ValueKey('playlist-import-m3u'),
+            label: l.menuImportM3u,
+            icon: 'plus',
+            size: BtnSize.s,
+            onTap: () => importPlaylistM3u(context),
+          ),
+        ],
+      ],
     );
   }
 }

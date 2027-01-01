@@ -749,5 +749,16 @@
   "queueLock": "Khóa hàng đợi",
   "queueUnlock": "Mở khóa hàng đợi",
   "queueSavePlaylist": "Lưu thành danh sách phát",
-  "queueFilterPlaceholder": "Lọc hàng đợi"
+  "queueFilterPlaceholder": "Lọc hàng đợi",
+  "menuPinPlaylist": "Ghim danh sách phát",
+  "menuUnpinPlaylist": "Bỏ ghim danh sách phát",
+  "menuChangeCover": "Đổi ảnh bìa…",
+  "menuExportM3u": "Xuất M3U…",
+  "menuExportCsv": "Xuất CSV…",
+  "menuImportM3u": "Nhập M3U…",
+  "playlistImportTitle": "Báo cáo nhập “{name}”",
+  "playlistImportSummary": "Đã thêm {added}, bỏ qua {skipped}",
+  "playlistImportSkipped": "Đã bỏ qua:",
+  "playlistExportFailed": "Xuất thất bại",
+  "playlistImportFailed": "Nhập thất bại"
 }

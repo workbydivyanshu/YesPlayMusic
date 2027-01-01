@@ -2417,6 +2417,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get queueFilterPlaceholder => '筛选队列';
+
+  @override
+  String get menuPinPlaylist => '置顶歌单';
+
+  @override
+  String get menuUnpinPlaylist => '取消置顶';
+
+  @override
+  String get menuChangeCover => '更换封面…';
+
+  @override
+  String get menuExportM3u => '导出 M3U…';
+
+  @override
+  String get menuExportCsv => '导出 CSV…';
+
+  @override
+  String get menuImportM3u => '导入 M3U…';
+
+  @override
+  String playlistImportTitle(String name) {
+    return '「$name」导入结果';
+  }
+
+  @override
+  String playlistImportSummary(int added, int skipped) {
+    return '已添加 $added 首，跳过 $skipped 首';
+  }
+
+  @override
+  String get playlistImportSkipped => '跳过的歌曲：';
+
+  @override
+  String get playlistExportFailed => '导出失败';
+
+  @override
+  String get playlistImportFailed => '导入失败';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -4831,4 +4868,41 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get queueFilterPlaceholder => '篩選佇列';
+
+  @override
+  String get menuPinPlaylist => '置頂歌單';
+
+  @override
+  String get menuUnpinPlaylist => '取消置頂';
+
+  @override
+  String get menuChangeCover => '更換封面…';
+
+  @override
+  String get menuExportM3u => '匯出 M3U…';
+
+  @override
+  String get menuExportCsv => '匯出 CSV…';
+
+  @override
+  String get menuImportM3u => '匯入 M3U…';
+
+  @override
+  String playlistImportTitle(String name) {
+    return '「$name」匯入結果';
+  }
+
+  @override
+  String playlistImportSummary(int added, int skipped) {
+    return '已新增 $added 首，略過 $skipped 首';
+  }
+
+  @override
+  String get playlistImportSkipped => '略過的歌曲：';
+
+  @override
+  String get playlistExportFailed => '匯出失敗';
+
+  @override
+  String get playlistImportFailed => '匯入失敗';
 }

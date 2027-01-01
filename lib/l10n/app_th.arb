@@ -749,5 +749,16 @@
   "queueLock": "ล็อกคิว",
   "queueUnlock": "ปลดล็อกคิว",
   "queueSavePlaylist": "บันทึกเป็นเพลย์ลิสต์",
-  "queueFilterPlaceholder": "กรองคิว"
+  "queueFilterPlaceholder": "กรองคิว",
+  "menuPinPlaylist": "ปักหมุดเพลย์ลิสต์",
+  "menuUnpinPlaylist": "ยกเลิกปักหมุดเพลย์ลิสต์",
+  "menuChangeCover": "เปลี่ยนปก…",
+  "menuExportM3u": "ส่งออก M3U…",
+  "menuExportCsv": "ส่งออก CSV…",
+  "menuImportM3u": "นำเข้า M3U…",
+  "playlistImportTitle": "ผลการนำเข้า “{name}”",
+  "playlistImportSummary": "เพิ่ม {added} รายการ ข้าม {skipped} รายการ",
+  "playlistImportSkipped": "รายการที่ข้าม:",
+  "playlistExportFailed": "ส่งออกไม่สำเร็จ",
+  "playlistImportFailed": "นำเข้าไม่สำเร็จ"
 }

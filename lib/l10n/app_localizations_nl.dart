@@ -2491,4 +2491,41 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get queueFilterPlaceholder => 'Wachtrij filteren';
+
+  @override
+  String get menuPinPlaylist => 'Afspeellijst vastzetten';
+
+  @override
+  String get menuUnpinPlaylist => 'Vastzetten ongedaan maken';
+
+  @override
+  String get menuChangeCover => 'Omslag wijzigen…';
+
+  @override
+  String get menuExportM3u => 'M3U exporteren…';
+
+  @override
+  String get menuExportCsv => 'CSV exporteren…';
+
+  @override
+  String get menuImportM3u => 'M3U importeren…';
+
+  @override
+  String playlistImportTitle(String name) {
+    return 'Importrapport van “$name”';
+  }
+
+  @override
+  String playlistImportSummary(int added, int skipped) {
+    return '$added toegevoegd, $skipped overgeslagen';
+  }
+
+  @override
+  String get playlistImportSkipped => 'Overgeslagen:';
+
+  @override
+  String get playlistExportFailed => 'Exporteren mislukt';
+
+  @override
+  String get playlistImportFailed => 'Importeren mislukt';
 }

@@ -40,6 +40,7 @@ import 'music/scrobble.dart';
 import 'music/source.dart';
 import 'player_state_store.dart';
 import 'playlog.dart';
+import 'playlist_io.dart';
 import 'plugin/cache_invalidation.dart';
 import 'plugin/diagnostics.dart';
 import 'plugin/installer.dart';
@@ -3024,14 +3025,52 @@ class AppState extends ChangeNotifier {
     owner: '',
   );
 
-  /// Local playlists for the active local source (store order until S6 pins).
+  /// Local playlists for the active local source: pinned first, then manual
+  /// (store) order. Plugin sources return their library playlists.
   List<m.Playlist> get playlists {
     if (sourceId == 'local') {
+      final sorted = [
+        ...localPlaylists.where((p) => p.pinned),
+        ...localPlaylists.where((p) => !p.pinned),
+      ];
       return List.unmodifiable([
-        for (final pl in localPlaylists) localPlaylistModel(pl),
+        for (final pl in sorted) localPlaylistModel(pl),
       ]);
     }
     return library?.playlists ?? const [];
+  }
+
+  Future<({LocalPlaylist? playlist, int added, List<String> skipped})>
+  importM3u(String text, {String baseDir = '', String title = ''}) async {
+    final localPaths = <String, String>{};
+    final l = local;
+    if (l != null) {
+      for (final e in l.entries) {
+        final t = Track.of(l.track(e));
+        localPaths[p.normalize(e.path)] = t.key;
+      }
+    }
+    final urls = <String, String>{};
+    for (final t in library?.tracks ?? const <Track>[]) {
+      final r = t.ref;
+      if (r == null) continue;
+      if (r.source == 'local' && r.id.isNotEmpty) {
+        localPaths.putIfAbsent(p.normalize(r.id), () => t.key);
+      }
+      if (r.url.isNotEmpty) urls[r.url] = t.key;
+    }
+    final res = resolveM3u(
+      text,
+      baseDir: baseDir,
+      localPaths: localPaths,
+      urls: urls,
+    );
+    LocalPlaylist? pl;
+    if (res.keys.isNotEmpty) {
+      final name = title.trim().isEmpty ? 'Imported' : title.trim();
+      pl = createLocalPlaylist(name, trackKeys: res.keys);
+    }
+    return (playlist: pl, added: res.keys.length, skipped: res.skipped);
   }
 
   /// Resolve stored local track keys against the local library.

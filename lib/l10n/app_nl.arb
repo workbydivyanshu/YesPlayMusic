@@ -749,5 +749,16 @@
   "queueLock": "Wachtrij vergrendelen",
   "queueUnlock": "Wachtrij ontgrendelen",
   "queueSavePlaylist": "Opslaan als afspeellijst",
-  "queueFilterPlaceholder": "Wachtrij filteren"
+  "queueFilterPlaceholder": "Wachtrij filteren",
+  "menuPinPlaylist": "Afspeellijst vastzetten",
+  "menuUnpinPlaylist": "Vastzetten ongedaan maken",
+  "menuChangeCover": "Omslag wijzigen…",
+  "menuExportM3u": "M3U exporteren…",
+  "menuExportCsv": "CSV exporteren…",
+  "menuImportM3u": "M3U importeren…",
+  "playlistImportTitle": "Importrapport van “{name}”",
+  "playlistImportSummary": "{added} toegevoegd, {skipped} overgeslagen",
+  "playlistImportSkipped": "Overgeslagen:",
+  "playlistExportFailed": "Exporteren mislukt",
+  "playlistImportFailed": "Importeren mislukt"
 }

@@ -736,5 +736,16 @@
   "queueLock": "キューをロック",
   "queueUnlock": "キューのロックを解除",
   "queueSavePlaylist": "プレイリストとして保存",
-  "queueFilterPlaceholder": "キューを絞り込む"
+  "queueFilterPlaceholder": "キューを絞り込む",
+  "menuPinPlaylist": "プレイリストを固定",
+  "menuUnpinPlaylist": "プレイリストの固定を解除",
+  "menuChangeCover": "カバーを変更…",
+  "menuExportM3u": "M3U を書き出す…",
+  "menuExportCsv": "CSV を書き出す…",
+  "menuImportM3u": "M3U を読み込む…",
+  "playlistImportTitle": "「{name}」の読み込み結果",
+  "playlistImportSummary": "{added} 曲を追加、{skipped} 曲をスキップ",
+  "playlistImportSkipped": "スキップした曲：",
+  "playlistExportFailed": "書き出しに失敗しました",
+  "playlistImportFailed": "読み込みに失敗しました"
 }

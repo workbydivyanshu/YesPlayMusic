@@ -749,5 +749,16 @@
   "queueLock": "Bloquear fila",
   "queueUnlock": "Desbloquear fila",
   "queueSavePlaylist": "Salvar como playlist",
-  "queueFilterPlaceholder": "Filtrar fila"
+  "queueFilterPlaceholder": "Filtrar fila",
+  "menuPinPlaylist": "Fixar playlist",
+  "menuUnpinPlaylist": "Desafixar playlist",
+  "menuChangeCover": "Alterar capa…",
+  "menuExportM3u": "Exportar M3U…",
+  "menuExportCsv": "Exportar CSV…",
+  "menuImportM3u": "Importar M3U…",
+  "playlistImportTitle": "Relatório de importação de “{name}”",
+  "playlistImportSummary": "{added} adicionadas, {skipped} ignoradas",
+  "playlistImportSkipped": "Ignoradas:",
+  "playlistExportFailed": "Falha ao exportar",
+  "playlistImportFailed": "Falha ao importar"
 }

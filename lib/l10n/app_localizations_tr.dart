@@ -2475,4 +2475,41 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get queueFilterPlaceholder => 'Kuyruğu filtrele';
+
+  @override
+  String get menuPinPlaylist => 'Çalma listesini sabitle';
+
+  @override
+  String get menuUnpinPlaylist => 'Sabitlemeyi kaldır';
+
+  @override
+  String get menuChangeCover => 'Kapağı değiştir…';
+
+  @override
+  String get menuExportM3u => 'M3U dışa aktar…';
+
+  @override
+  String get menuExportCsv => 'CSV dışa aktar…';
+
+  @override
+  String get menuImportM3u => 'M3U içe aktar…';
+
+  @override
+  String playlistImportTitle(String name) {
+    return '“$name” içe aktarma raporu';
+  }
+
+  @override
+  String playlistImportSummary(int added, int skipped) {
+    return '$added eklendi, $skipped atlandı';
+  }
+
+  @override
+  String get playlistImportSkipped => 'Atlananlar:';
+
+  @override
+  String get playlistExportFailed => 'Dışa aktarma başarısız';
+
+  @override
+  String get playlistImportFailed => 'İçe aktarma başarısız';
 }

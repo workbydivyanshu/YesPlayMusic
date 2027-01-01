@@ -749,5 +749,16 @@
   "queueLock": "Kuyruğu kilitle",
   "queueUnlock": "Kuyruğun kilidini aç",
   "queueSavePlaylist": "Çalma listesi olarak kaydet",
-  "queueFilterPlaceholder": "Kuyruğu filtrele"
+  "queueFilterPlaceholder": "Kuyruğu filtrele",
+  "menuPinPlaylist": "Çalma listesini sabitle",
+  "menuUnpinPlaylist": "Sabitlemeyi kaldır",
+  "menuChangeCover": "Kapağı değiştir…",
+  "menuExportM3u": "M3U dışa aktar…",
+  "menuExportCsv": "CSV dışa aktar…",
+  "menuImportM3u": "M3U içe aktar…",
+  "playlistImportTitle": "“{name}” içe aktarma raporu",
+  "playlistImportSummary": "{added} eklendi, {skipped} atlandı",
+  "playlistImportSkipped": "Atlananlar:",
+  "playlistExportFailed": "Dışa aktarma başarısız",
+  "playlistImportFailed": "İçe aktarma başarısız"
 }

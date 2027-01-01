@@ -2472,4 +2472,41 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get queueFilterPlaceholder => 'Saring antrean';
+
+  @override
+  String get menuPinPlaylist => 'Sematkan playlist';
+
+  @override
+  String get menuUnpinPlaylist => 'Lepas sematan playlist';
+
+  @override
+  String get menuChangeCover => 'Ganti sampul…';
+
+  @override
+  String get menuExportM3u => 'Ekspor M3U…';
+
+  @override
+  String get menuExportCsv => 'Ekspor CSV…';
+
+  @override
+  String get menuImportM3u => 'Impor M3U…';
+
+  @override
+  String playlistImportTitle(String name) {
+    return 'Laporan impor “$name”';
+  }
+
+  @override
+  String playlistImportSummary(int added, int skipped) {
+    return '$added ditambahkan, $skipped dilewati';
+  }
+
+  @override
+  String get playlistImportSkipped => 'Dilewati:';
+
+  @override
+  String get playlistExportFailed => 'Ekspor gagal';
+
+  @override
+  String get playlistImportFailed => 'Impor gagal';
 }

@@ -2499,4 +2499,41 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get queueFilterPlaceholder => 'Filtrer la file';
+
+  @override
+  String get menuPinPlaylist => 'Épingler la playlist';
+
+  @override
+  String get menuUnpinPlaylist => 'Désépingler la playlist';
+
+  @override
+  String get menuChangeCover => 'Changer la pochette…';
+
+  @override
+  String get menuExportM3u => 'Exporter en M3U…';
+
+  @override
+  String get menuExportCsv => 'Exporter en CSV…';
+
+  @override
+  String get menuImportM3u => 'Importer un M3U…';
+
+  @override
+  String playlistImportTitle(String name) {
+    return 'Rapport d’import de « $name »';
+  }
+
+  @override
+  String playlistImportSummary(int added, int skipped) {
+    return '$added ajoutés, $skipped ignorés';
+  }
+
+  @override
+  String get playlistImportSkipped => 'Ignorés :';
+
+  @override
+  String get playlistExportFailed => 'Échec de l’export';
+
+  @override
+  String get playlistImportFailed => 'Échec de l’import';
 }

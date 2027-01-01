@@ -2486,4 +2486,41 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get queueFilterPlaceholder => 'Filtrar fila';
+
+  @override
+  String get menuPinPlaylist => 'Fixar playlist';
+
+  @override
+  String get menuUnpinPlaylist => 'Desafixar playlist';
+
+  @override
+  String get menuChangeCover => 'Alterar capa…';
+
+  @override
+  String get menuExportM3u => 'Exportar M3U…';
+
+  @override
+  String get menuExportCsv => 'Exportar CSV…';
+
+  @override
+  String get menuImportM3u => 'Importar M3U…';
+
+  @override
+  String playlistImportTitle(String name) {
+    return 'Relatório de importação de “$name”';
+  }
+
+  @override
+  String playlistImportSummary(int added, int skipped) {
+    return '$added adicionadas, $skipped ignoradas';
+  }
+
+  @override
+  String get playlistImportSkipped => 'Ignoradas:';
+
+  @override
+  String get playlistExportFailed => 'Falha ao exportar';
+
+  @override
+  String get playlistImportFailed => 'Falha ao importar';
 }

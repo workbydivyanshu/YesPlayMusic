@@ -2481,4 +2481,41 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get queueFilterPlaceholder => 'Фильтр очереди';
+
+  @override
+  String get menuPinPlaylist => 'Закрепить плейлист';
+
+  @override
+  String get menuUnpinPlaylist => 'Открепить плейлист';
+
+  @override
+  String get menuChangeCover => 'Сменить обложку…';
+
+  @override
+  String get menuExportM3u => 'Экспорт в M3U…';
+
+  @override
+  String get menuExportCsv => 'Экспорт в CSV…';
+
+  @override
+  String get menuImportM3u => 'Импорт M3U…';
+
+  @override
+  String playlistImportTitle(String name) {
+    return 'Импорт «$name»';
+  }
+
+  @override
+  String playlistImportSummary(int added, int skipped) {
+    return 'Добавлено $added, пропущено $skipped';
+  }
+
+  @override
+  String get playlistImportSkipped => 'Пропущено:';
+
+  @override
+  String get playlistExportFailed => 'Ошибка экспорта';
+
+  @override
+  String get playlistImportFailed => 'Ошибка импорта';
 }

@@ -749,5 +749,16 @@
   "queueLock": "Kunci antrean",
   "queueUnlock": "Buka kunci antrean",
   "queueSavePlaylist": "Simpan sebagai playlist",
-  "queueFilterPlaceholder": "Saring antrean"
+  "queueFilterPlaceholder": "Saring antrean",
+  "menuPinPlaylist": "Sematkan playlist",
+  "menuUnpinPlaylist": "Lepas sematan playlist",
+  "menuChangeCover": "Ganti sampul…",
+  "menuExportM3u": "Ekspor M3U…",
+  "menuExportCsv": "Ekspor CSV…",
+  "menuImportM3u": "Impor M3U…",
+  "playlistImportTitle": "Laporan impor “{name}”",
+  "playlistImportSummary": "{added} ditambahkan, {skipped} dilewati",
+  "playlistImportSkipped": "Dilewati:",
+  "playlistExportFailed": "Ekspor gagal",
+  "playlistImportFailed": "Impor gagal"
 }

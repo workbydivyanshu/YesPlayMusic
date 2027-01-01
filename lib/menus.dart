@@ -6,6 +6,11 @@ import 'l10n/l10n.dart';
 import 'music/models.dart' as m;
 import 'music/source.dart' show Op;
 import 'pages/common.dart' show askName, confirmAction;
+import 'pages/playlist_transfer.dart'
+    show
+        exportPlaylistCsv,
+        exportPlaylistM3u,
+        pickLocalPlaylistCover;
 import 'pages/track_properties.dart' show showTrackProperties;
 import 'state.dart';
 import 'ui.dart';
@@ -383,6 +388,7 @@ MenuSpec playlistMenu(
   VoidCallback? onToggleSave,
   VoidCallback? onRename,
   VoidCallback? onDelete,
+  List<MenuItem> extra = const [],
 }) {
   final app = context.appRead;
   final l = context.l10n;
@@ -412,6 +418,7 @@ MenuSpec playlistMenu(
             onTap: onToggleSave,
           ),
         ],
+      if (extra.isNotEmpty) extra,
       if (onRename != null || onDelete != null)
         [
           if (onRename != null)
@@ -451,6 +458,7 @@ MenuSpec remotePlaylistMenu(
                 ? pl.owner
                 : (pl.trackCount > 0 ? l.countTracks(pl.trackCount) : '')));
   final editable = pl.mine && !pl.fixed;
+  final local = localEditable ? app.localPlaylist(pl.id) : null;
   return playlistMenu(
     context,
     title: pl.name,
@@ -460,6 +468,30 @@ MenuSpec remotePlaylistMenu(
     onShuffle: () => app.playPlaylist(source, pl.id, shuffled: true),
     saved: saved,
     onToggleSave: canSave ? () => app.toggleSavePlaylist(source, pl) : null,
+    extra: local == null
+        ? const []
+        : [
+            MenuItem(
+              local.pinned ? 'check' : 'plus',
+              local.pinned ? l.menuUnpinPlaylist : l.menuPinPlaylist,
+              onTap: () => app.setLocalPlaylistPinned(local.id, !local.pinned),
+            ),
+            MenuItem(
+              'edit',
+              l.menuChangeCover,
+              onTap: () => pickLocalPlaylistCover(context, local.id),
+            ),
+            MenuItem(
+              'download',
+              l.menuExportM3u,
+              onTap: () => exportPlaylistM3u(context, source, pl.id, pl.name),
+            ),
+            MenuItem(
+              'download',
+              l.menuExportCsv,
+              onTap: () => exportPlaylistCsv(context, source, pl.id, pl.name),
+            ),
+          ],
     onRename:
         editable && (localEditable || (s?.can(Op.renamePlaylist) ?? false))
         ? () => renamePlaylistFlow(

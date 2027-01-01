@@ -4380,6 +4380,72 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'筛选队列'**
   String get queueFilterPlaceholder;
+
+  /// No description provided for @menuPinPlaylist.
+  ///
+  /// In zh, this message translates to:
+  /// **'置顶歌单'**
+  String get menuPinPlaylist;
+
+  /// No description provided for @menuUnpinPlaylist.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消置顶'**
+  String get menuUnpinPlaylist;
+
+  /// No description provided for @menuChangeCover.
+  ///
+  /// In zh, this message translates to:
+  /// **'更换封面…'**
+  String get menuChangeCover;
+
+  /// No description provided for @menuExportM3u.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出 M3U…'**
+  String get menuExportM3u;
+
+  /// No description provided for @menuExportCsv.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出 CSV…'**
+  String get menuExportCsv;
+
+  /// No description provided for @menuImportM3u.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 M3U…'**
+  String get menuImportM3u;
+
+  /// No description provided for @playlistImportTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」导入结果'**
+  String playlistImportTitle(String name);
+
+  /// No description provided for @playlistImportSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加 {added} 首，跳过 {skipped} 首'**
+  String playlistImportSummary(int added, int skipped);
+
+  /// No description provided for @playlistImportSkipped.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳过的歌曲：'**
+  String get playlistImportSkipped;
+
+  /// No description provided for @playlistExportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出失败'**
+  String get playlistExportFailed;
+
+  /// No description provided for @playlistImportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入失败'**
+  String get playlistImportFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -13,6 +13,11 @@ import '../ui.dart';
 import 'common.dart';
 import 'library.dart' show HeartSmall;
 import 'links.dart';
+import 'playlist_transfer.dart'
+    show
+        exportPlaylistCsv,
+        exportPlaylistM3u,
+        pickLocalPlaylistCover;
 
 /// 歌单页要显示的内容。
 class PlaylistData {
@@ -250,6 +255,16 @@ class _PlaylistPageState extends State<PlaylistPage> {
   @override
   void initState() {
     super.initState();
+    final app = context.appRead;
+    if (widget.data.source == 'local' &&
+        app.hasLocalPlaylist(widget.data.editable)) {
+      final o = app.localPlaylist(widget.data.editable)?.sortOverride;
+      if (o != null) {
+        if (o.startsWith('album')) _sort = 2;
+        if (o.startsWith('title')) _sort = 1;
+        _sortDescending = o.endsWith('Desc');
+      }
+    }
     _syncEntries(widget.data.rows);
     _tracksScroll = widget.restorationKey.isEmpty
         ? ScrollController()
@@ -299,6 +314,12 @@ class _PlaylistPageState extends State<PlaylistPage> {
   String get _tracksRestorationKey =>
       '${widget.restorationKey}|sort|$_sort|${_sortDescending ? 'desc' : 'asc'}';
 
+  String? get _encodedSortOverride {
+    if (_sort == 0) return null;
+    final base = _sort == 1 ? 'title' : 'album';
+    return _sortDescending ? '${base}Desc' : base;
+  }
+
   void _chooseSort(int index) {
     setState(() {
       if (index != 0 && index == _sort) {
@@ -308,6 +329,10 @@ class _PlaylistPageState extends State<PlaylistPage> {
         _sortDescending = false;
       }
     });
+    final app = context.appRead;
+    if (_data.source == 'local' && app.hasLocalPlaylist(_data.editable)) {
+      app.setLocalPlaylistSortOverride(_data.editable, _encodedSortOverride);
+    }
   }
 
   List<_PlEntry> _rowsFor(Locale locale) => _rowCache.prepare(
@@ -523,6 +548,34 @@ class _PlaylistPageState extends State<PlaylistPage> {
     final canDelete =
         own &&
         (localEditable || (source?.can(Op.deletePlaylist) ?? false));
+    final local = localEditable ? app.localPlaylist(_data.editable) : null;
+    final localExtra = local == null
+        ? <MenuItem>[]
+        : [
+            MenuItem(
+              local.pinned ? 'check' : 'plus',
+              local.pinned ? l.menuUnpinPlaylist : l.menuPinPlaylist,
+              onTap: () =>
+                  app.setLocalPlaylistPinned(local.id, !local.pinned),
+            ),
+            MenuItem(
+              'edit',
+              l.menuChangeCover,
+              onTap: () => pickLocalPlaylistCover(context, local.id),
+            ),
+            MenuItem(
+              'download',
+              l.menuExportM3u,
+              onTap: () =>
+                  exportPlaylistM3u(context, _data.source, local.id, _data.name),
+            ),
+            MenuItem(
+              'download',
+              l.menuExportCsv,
+              onTap: () =>
+                  exportPlaylistCsv(context, _data.source, local.id, _data.name),
+            ),
+          ];
     return Stack(
       children: [
         Positioned(left: 40, top: 20, child: BackBtn(onTap: app.back)),
@@ -544,6 +597,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
                       name: _data.name,
                     )
                   : null,
+              extra: localExtra,
             ),
           ),
         ),
@@ -647,12 +701,14 @@ class _Panel extends StatelessWidget {
     required this.onShuffle,
     this.onRename,
     this.onDelete,
+    this.extra = const [],
   });
   final PlaylistData data;
   final VoidCallback onPlay;
   final VoidCallback onShuffle;
   final VoidCallback? onRename;
   final VoidCallback? onDelete;
+  final List<MenuItem> extra;
 
   @override
   Widget build(BuildContext context) {
@@ -819,6 +875,7 @@ class _Panel extends StatelessWidget {
                                 onToggleSave: d.onToggleSave,
                                 onRename: onRename,
                                 onDelete: onDelete,
+                                extra: extra,
                               ),
                             ),
                           ),

@@ -736,5 +736,16 @@
   "queueLock": "Заблокировать очередь",
   "queueUnlock": "Разблокировать очередь",
   "queueSavePlaylist": "Сохранить как плейлист",
-  "queueFilterPlaceholder": "Фильтр очереди"
+  "queueFilterPlaceholder": "Фильтр очереди",
+  "menuPinPlaylist": "Закрепить плейлист",
+  "menuUnpinPlaylist": "Открепить плейлист",
+  "menuChangeCover": "Сменить обложку…",
+  "menuExportM3u": "Экспорт в M3U…",
+  "menuExportCsv": "Экспорт в CSV…",
+  "menuImportM3u": "Импорт M3U…",
+  "playlistImportTitle": "Импорт «{name}»",
+  "playlistImportSummary": "Добавлено {added}, пропущено {skipped}",
+  "playlistImportSkipped": "Пропущено:",
+  "playlistExportFailed": "Ошибка экспорта",
+  "playlistImportFailed": "Ошибка импорта"
 }

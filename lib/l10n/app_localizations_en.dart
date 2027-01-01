@@ -2474,4 +2474,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get queueFilterPlaceholder => 'Filter queue';
+
+  @override
+  String get menuPinPlaylist => 'Pin playlist';
+
+  @override
+  String get menuUnpinPlaylist => 'Unpin playlist';
+
+  @override
+  String get menuChangeCover => 'Change cover…';
+
+  @override
+  String get menuExportM3u => 'Export M3U…';
+
+  @override
+  String get menuExportCsv => 'Export CSV…';
+
+  @override
+  String get menuImportM3u => 'Import M3U…';
+
+  @override
+  String playlistImportTitle(String name) {
+    return '$name import report';
+  }
+
+  @override
+  String playlistImportSummary(int added, int skipped) {
+    return 'Added $added, skipped $skipped';
+  }
+
+  @override
+  String get playlistImportSkipped => 'Skipped:';
+
+  @override
+  String get playlistExportFailed => 'Export failed';
+
+  @override
+  String get playlistImportFailed => 'Import failed';
 }

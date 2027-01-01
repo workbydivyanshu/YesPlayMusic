@@ -736,5 +736,16 @@
   "queueLock": "대기열 잠금",
   "queueUnlock": "대기열 잠금 해제",
   "queueSavePlaylist": "재생 목록으로 저장",
-  "queueFilterPlaceholder": "대기열 필터"
+  "queueFilterPlaceholder": "대기열 필터",
+  "menuPinPlaylist": "재생 목록 고정",
+  "menuUnpinPlaylist": "재생 목록 고정 해제",
+  "menuChangeCover": "커버 변경…",
+  "menuExportM3u": "M3U 내보내기…",
+  "menuExportCsv": "CSV 내보내기…",
+  "menuImportM3u": "M3U 가져오기…",
+  "playlistImportTitle": "‘{name}’ 가져오기 결과",
+  "playlistImportSummary": "{added}개 추가, {skipped}개 건너뜀",
+  "playlistImportSkipped": "건너뛴 항목:",
+  "playlistExportFailed": "내보내기 실패",
+  "playlistImportFailed": "가져오기 실패"
 }

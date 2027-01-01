@@ -2472,4 +2472,41 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get queueFilterPlaceholder => 'Lọc hàng đợi';
+
+  @override
+  String get menuPinPlaylist => 'Ghim danh sách phát';
+
+  @override
+  String get menuUnpinPlaylist => 'Bỏ ghim danh sách phát';
+
+  @override
+  String get menuChangeCover => 'Đổi ảnh bìa…';
+
+  @override
+  String get menuExportM3u => 'Xuất M3U…';
+
+  @override
+  String get menuExportCsv => 'Xuất CSV…';
+
+  @override
+  String get menuImportM3u => 'Nhập M3U…';
+
+  @override
+  String playlistImportTitle(String name) {
+    return 'Báo cáo nhập “$name”';
+  }
+
+  @override
+  String playlistImportSummary(int added, int skipped) {
+    return 'Đã thêm $added, bỏ qua $skipped';
+  }
+
+  @override
+  String get playlistImportSkipped => 'Đã bỏ qua:';
+
+  @override
+  String get playlistExportFailed => 'Xuất thất bại';
+
+  @override
+  String get playlistImportFailed => 'Nhập thất bại';
 }

@@ -2431,4 +2431,41 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get queueFilterPlaceholder => '대기열 필터';
+
+  @override
+  String get menuPinPlaylist => '재생 목록 고정';
+
+  @override
+  String get menuUnpinPlaylist => '재생 목록 고정 해제';
+
+  @override
+  String get menuChangeCover => '커버 변경…';
+
+  @override
+  String get menuExportM3u => 'M3U 내보내기…';
+
+  @override
+  String get menuExportCsv => 'CSV 내보내기…';
+
+  @override
+  String get menuImportM3u => 'M3U 가져오기…';
+
+  @override
+  String playlistImportTitle(String name) {
+    return '‘$name’ 가져오기 결과';
+  }
+
+  @override
+  String playlistImportSummary(int added, int skipped) {
+    return '$added개 추가, $skipped개 건너뜀';
+  }
+
+  @override
+  String get playlistImportSkipped => '건너뛴 항목:';
+
+  @override
+  String get playlistExportFailed => '내보내기 실패';
+
+  @override
+  String get playlistImportFailed => '가져오기 실패';
 }

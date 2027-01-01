@@ -2430,4 +2430,41 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get queueFilterPlaceholder => 'キューを絞り込む';
+
+  @override
+  String get menuPinPlaylist => 'プレイリストを固定';
+
+  @override
+  String get menuUnpinPlaylist => 'プレイリストの固定を解除';
+
+  @override
+  String get menuChangeCover => 'カバーを変更…';
+
+  @override
+  String get menuExportM3u => 'M3U を書き出す…';
+
+  @override
+  String get menuExportCsv => 'CSV を書き出す…';
+
+  @override
+  String get menuImportM3u => 'M3U を読み込む…';
+
+  @override
+  String playlistImportTitle(String name) {
+    return '「$name」の読み込み結果';
+  }
+
+  @override
+  String playlistImportSummary(int added, int skipped) {
+    return '$added 曲を追加、$skipped 曲をスキップ';
+  }
+
+  @override
+  String get playlistImportSkipped => 'スキップした曲：';
+
+  @override
+  String get playlistExportFailed => '書き出しに失敗しました';
+
+  @override
+  String get playlistImportFailed => '読み込みに失敗しました';
 }

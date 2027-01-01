@@ -814,5 +814,16 @@
   "queueLock": "Lock queue",
   "queueUnlock": "Unlock queue",
   "queueSavePlaylist": "Save as playlist",
-  "queueFilterPlaceholder": "Filter queue"
+  "queueFilterPlaceholder": "Filter queue",
+  "menuPinPlaylist": "Pin playlist",
+  "menuUnpinPlaylist": "Unpin playlist",
+  "menuChangeCover": "Change cover…",
+  "menuExportM3u": "Export M3U…",
+  "menuExportCsv": "Export CSV…",
+  "menuImportM3u": "Import M3U…",
+  "playlistImportTitle": "{name} import report",
+  "playlistImportSummary": "Added {added}, skipped {skipped}",
+  "playlistImportSkipped": "Skipped:",
+  "playlistExportFailed": "Export failed",
+  "playlistImportFailed": "Import failed"
 }
