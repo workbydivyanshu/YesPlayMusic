@@ -472,6 +472,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get themeSageCream => 'Salbei + Creme';
 
   @override
+  String get themeWimbledon => 'Wimbledon';
+
+  @override
   String get settingsThemeSageCreamHint =>
       'Salbei + Creme verwendet einen eigenen Salbei-Akzent.';
 

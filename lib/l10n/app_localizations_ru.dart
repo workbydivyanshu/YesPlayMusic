@@ -471,6 +471,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get themeSageCream => 'Шалфей + Крем';
 
   @override
+  String get themeWimbledon => 'Wimbledon';
+
+  @override
   String get settingsThemeSageCreamHint =>
       'Тема «Шалфей + Крем» использует собственный шалфейный акцент.';
 

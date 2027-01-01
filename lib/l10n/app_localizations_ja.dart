@@ -469,6 +469,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get themeSageCream => 'セージ + クリーム';
 
   @override
+  String get themeWimbledon => 'Wimbledon';
+
+  @override
   String get settingsThemeSageCreamHint => '「セージ + クリーム」テーマは専用のセージカラーを使います。';
 
   @override

@@ -79,12 +79,30 @@ class Palette {
     floating: Color(0xFFFBF8F0),
     tip: Color(0xFF2A2F27),
   );
+
+  /// Opt-in dark "Wimbledon" theme: deep green + cream, the dark sibling of
+  /// Sage + Cream.
+  static const wimbledon = Palette(
+    dark: true,
+    ground: Color(0xFF0E3626),
+    surface: Color(0xFF123E2C),
+    raised: Color(0xFF174731),
+    hover: Color(0xFF1C5138),
+    line: Color(0x0FF5EFE0),
+    ink: Color(0xFFF5EFE0),
+    muted: Color(0xFFB7C3AD),
+    faint: Color(0xFFA8BFA9),
+    thumb: Color(0xFFF5EFE0),
+    floating: Color(0xFF1E5540),
+    tip: Color(0xFF0A2A1D),
+  );
 }
 
 /// App-wide theme choice persisted in prefs (`theme`).
 enum AppTheme {
   defaultTheme('default'),
-  sageCream('sageCream');
+  sageCream('sageCream'),
+  wimbledon('wimbledon');
 
   const AppTheme(this.key);
   final String key;
@@ -92,6 +110,13 @@ enum AppTheme {
   static AppTheme fromKey(Object? key) =>
       values.firstWhere((t) => t.key == key, orElse: () => AppTheme.defaultTheme);
 }
+
+/// Localized display name for a theme choice.
+String themeNameOf(AppTheme t, AppLocalizations l) => switch (t) {
+  AppTheme.defaultTheme => l.themeDefault,
+  AppTheme.sageCream => l.themeSageCream,
+  AppTheme.wimbledon => l.themeWimbledon,
+};
 
 /// 全局当前色板。主题切换时整棵树会重建。
 Palette P = Palette.darkPalette;
@@ -107,6 +132,15 @@ const sageAccentOnDark = Color(0xFFDCE7D2);
 
 /// Family anchor for decorative previews only (not text-safe).
 const sageAccentSoft = Color(0xFF7A8B6F);
+
+/// Wimbledon accent for elements on deep-green surfaces.
+const wimbledonAccent = Color(0xFFE7CE8B);
+
+/// Foreground for content drawn on the Wimbledon accent fill.
+const wimbledonOnAccent = Color(0xFF17301F);
+
+/// Wimbledon accent for elements drawn on dark cover/overlay surfaces.
+const wimbledonAccentOnDark = Color(0xFFE7CE8B);
 
 /// Accent used on always-dark surfaces (Now Playing, Coverflow, comments).
 /// Equals [accent] in the default theme.

@@ -473,6 +473,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get themeSageCream => 'Salie + Crème';
 
   @override
+  String get themeWimbledon => 'Wimbledon';
+
+  @override
   String get settingsThemeSageCreamHint =>
       'Salie + Crème gebruikt een eigen salie-accent.';
 

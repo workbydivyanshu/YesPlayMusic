@@ -25,6 +25,7 @@ void main() {
       expect(l.settingsTheme, isNotEmpty);
       expect(l.themeDefault, isNotEmpty);
       expect(l.themeSageCream, isNotEmpty);
+      expect(l.themeWimbledon, 'Wimbledon');
       expect(l.settingsThemeSageCreamHint, isNotEmpty);
       expect(l.tabLiked, isNotEmpty);
       expect(l.libraryNoLiked, isNotEmpty);

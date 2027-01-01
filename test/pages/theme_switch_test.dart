@@ -131,6 +131,53 @@ void main() {
     expect(accentOnDark, accent);
   });
 
+  test('Wimbledon palette snapshot and theme key', () {
+    const p = Palette.wimbledon;
+    expect(p.dark, isTrue);
+    expect(p.ground, const Color(0xFF0E3626));
+    expect(p.surface, const Color(0xFF123E2C));
+    expect(p.raised, const Color(0xFF174731));
+    expect(p.hover, const Color(0xFF1C5138));
+    expect(p.line, const Color(0x0FF5EFE0));
+    expect(p.ink, const Color(0xFFF5EFE0));
+    expect(p.muted, const Color(0xFFB7C3AD));
+    expect(p.faint, const Color(0xFFA8BFA9));
+    expect(p.thumb, const Color(0xFFF5EFE0));
+    expect(p.floating, const Color(0xFF1E5540));
+    expect(p.tip, const Color(0xFF0A2A1D));
+    expect(AppTheme.wimbledon.key, 'wimbledon');
+    expect(AppTheme.fromKey('wimbledon'), AppTheme.wimbledon);
+  });
+
+  test('setTheme persists wimbledon, restart restores it, invalid falls back', () {
+    final app = AppState();
+    app.setTheme(AppTheme.wimbledon);
+    final prefs = jsonDecode(_prefsFile().readAsStringSync()) as Map;
+    expect(prefs['theme'], 'wimbledon');
+
+    app.applyTheme();
+    expect(identical(P, Palette.wimbledon), isTrue);
+    expect(accent, wimbledonAccent);
+    expect(accentOnDark, wimbledonAccentOnDark);
+    expect(P.dark, isTrue);
+    expect(app.isDark, isTrue);
+    app.dispose();
+
+    final restarted = AppState();
+    addTearDown(restarted.dispose);
+    expect(restarted.theme, AppTheme.wimbledon);
+    expect(restarted.isDark, isTrue);
+    restarted.applyTheme();
+    expect(identical(P, Palette.wimbledon), isTrue);
+    expect(accent, wimbledonAccent);
+    expect(accentOnDark, wimbledonAccentOnDark);
+
+    _prefsFile().writeAsStringSync(jsonEncode({'theme': 'wimbledon-dark'}));
+    final invalid = AppState();
+    addTearDown(invalid.dispose);
+    expect(invalid.theme, AppTheme.defaultTheme);
+  });
+
   test('restart restores sageCream from prefs', () {
     final app = AppState();
     app.setTheme(AppTheme.sageCream);
@@ -189,6 +236,56 @@ void main() {
     expect(find.text(l.settingsThemeSageCreamHint), findsNothing);
   });
 
+  testWidgets('theme picker renders three chips and hides accent row under Wimbledon', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+
+    final app = AppState();
+    addTearDown(app.dispose);
+    final l = lookupAppLocalizations(const Locale('en'));
+
+    await t.pumpWidget(
+      appFor(app, child: const SettingsPage(), locale: const Locale('en')),
+    );
+    await _frames(t);
+
+    final chips = find.byWidgetPredicate(
+      (w) =>
+          w is Tap &&
+          (w.tip == l.themeDefault ||
+              w.tip == l.themeSageCream ||
+              w.tip == l.themeWimbledon),
+    );
+    expect(chips, findsNWidgets(3));
+    expect(find.text(l.settingsAccentColor), findsOneWidget);
+
+    final wimbledonChip = find.byWidgetPredicate(
+      (w) => w is Tap && w.tip == l.themeWimbledon,
+    );
+    await t.tap(wimbledonChip);
+    await _frames(t);
+
+    expect(app.theme, AppTheme.wimbledon);
+    expect(identical(P, Palette.wimbledon), isTrue);
+    expect(accent, wimbledonAccent);
+    expect(accentOnDark, wimbledonAccentOnDark);
+    expect(app.isDark, isTrue);
+    expect(find.text(l.settingsAccentColor), findsNothing);
+    expect(find.text(l.settingsThemeSageCreamHint), findsNothing);
+
+    final defaultChip = find.byWidgetPredicate(
+      (w) => w is Tap && w.tip == l.themeDefault,
+    );
+    await t.tap(defaultChip);
+    await _frames(t);
+    expect(app.theme, AppTheme.defaultTheme);
+    expect(identical(P, Palette.darkPalette), isTrue);
+    expect(find.text(l.settingsAccentColor), findsOneWidget);
+  });
+
   testWidgets('Sage + Cream renders songs and settings without exceptions', (
     t,
   ) async {
@@ -215,5 +312,16 @@ void main() {
     expect(find.text(lookupAppLocalizations(const Locale('en')).settingsTheme),
         findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  test('teardown resets theme globals and prefs after wimbledon', () {
+    expect(identical(P, Palette.darkPalette), isTrue);
+    expect(accent, const Color(0xFFD6B0FA));
+    expect(accentOnDark, accent);
+    final f = _prefsFile();
+    if (f.existsSync()) {
+      final prefs = jsonDecode(f.readAsStringSync());
+      if (prefs is Map) expect(prefs['theme'], isNull);
+    }
   });
 }

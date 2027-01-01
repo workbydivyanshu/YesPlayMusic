@@ -473,6 +473,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get themeSageCream => 'Xô thơm + Kem';
 
   @override
+  String get themeWimbledon => 'Wimbledon';
+
+  @override
   String get settingsThemeSageCreamHint =>
       'Xô thơm + Kem dùng màu nhấn xô thơm riêng.';
 

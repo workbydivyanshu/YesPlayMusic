@@ -473,6 +473,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get themeSageCream => 'Salvia + Crema';
 
   @override
+  String get themeWimbledon => 'Wimbledon';
+
+  @override
   String get settingsThemeSageCreamHint =>
       'Salvia + Crema usa un proprio accento salvia.';
 

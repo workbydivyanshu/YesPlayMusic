@@ -1033,6 +1033,12 @@ abstract class AppLocalizations {
   /// **'鼠尾草 + 奶油'**
   String get themeSageCream;
 
+  /// No description provided for @themeWimbledon.
+  ///
+  /// In zh, this message translates to:
+  /// **'Wimbledon'**
+  String get themeWimbledon;
+
   /// No description provided for @settingsThemeSageCreamHint.
   ///
   /// In zh, this message translates to:

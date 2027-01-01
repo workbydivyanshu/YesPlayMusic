@@ -102,6 +102,55 @@ void main() {
     expect(dangerInk, heart);
   });
 
+  test('Wimbledon core text pairs pass WCAG AA (>=4.5)', () {
+    const p = Palette.wimbledon;
+    expect(p.dark, isTrue);
+    final pairs = <(String, Color, Color)>[
+      ('ink/ground', p.ink, p.ground),
+      ('ink/surface', p.ink, p.surface),
+      ('ink/raised', p.ink, p.raised),
+      ('ink/hover', p.ink, p.hover),
+      ('muted/ground', p.muted, p.ground),
+      ('muted/surface', p.muted, p.surface),
+      ('muted/raised', p.muted, p.raised),
+      ('muted/hover', p.muted, p.hover),
+      ('faint/ground', p.faint, p.ground),
+      ('faint/surface', p.faint, p.surface),
+      ('faint/raised', p.faint, p.raised),
+      ('faint/hover', p.faint, p.hover),
+      ('accent/ground', wimbledonAccent, p.ground),
+      ('accent/surface', wimbledonAccent, p.surface),
+      ('accent/raised', wimbledonAccent, p.raised),
+      ('accent/hover', wimbledonAccent, p.hover),
+      ('onAccent/accent', wimbledonOnAccent, wimbledonAccent),
+    ];
+    for (final (name, fg, bg) in pairs) {
+      final ratio = contrast(fg, bg);
+      expect(ratio, greaterThanOrEqualTo(4.5), reason: '$name ($ratio)');
+    }
+  });
+
+  test('Wimbledon selection, inverse and component pairs pass', () {
+    const p = Palette.wimbledon;
+    Color over(Color fg, Color bg, double alpha) =>
+        Color.lerp(bg, fg, alpha)!;
+    expect(
+      contrast(p.ink, over(wimbledonAccent, p.ground, 0.35)),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      contrast(p.ink, over(wimbledonAccent, p.surface, 0.35)),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(contrast(p.ground, p.ink), greaterThanOrEqualTo(4.5));
+    expect(contrast(p.ground, wimbledonAccent), greaterThanOrEqualTo(4.5));
+    expect(contrast(darkInk, p.thumb), greaterThanOrEqualTo(4.5));
+    expect(contrast(white, darkInk), greaterThanOrEqualTo(4.5));
+    expect(contrast(p.ink, p.floating), greaterThanOrEqualTo(4.5));
+    const tipText = Color(0xFFF7F7F8);
+    expect(contrast(tipText, p.tip), greaterThanOrEqualTo(4.5));
+  });
+
   test('InitialsArt light buckets and CoverWash light wash pass AA', () {
     for (var bucket = 0; bucket < 4; bucket++) {
       final bg = Color.lerp(p.raised, sageAccent, bucket / 6)!;

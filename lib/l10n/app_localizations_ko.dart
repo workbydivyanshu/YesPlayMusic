@@ -469,6 +469,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get themeSageCream => '세이지 + 크림';
 
   @override
+  String get themeWimbledon => 'Wimbledon';
+
+  @override
   String get settingsThemeSageCreamHint => '세이지 + 크림 테마는 자체 세이지 강조색을 사용합니다.';
 
   @override

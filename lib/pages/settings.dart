@@ -396,6 +396,25 @@ void _showGainInfo(BuildContext context) {
   );
 }
 
+(Color bg, Color dot, Color? border) _themeChipColors(AppTheme t) =>
+    switch (t) {
+      AppTheme.defaultTheme => (
+        const Color(0xFF0B0B0D),
+        const Color(0xFFD6B0FA),
+        null,
+      ),
+      AppTheme.sageCream => (
+        const Color(0xFFF5F0E6),
+        const Color(0xFF4A5C41),
+        const Color(0xFFB9C4AF),
+      ),
+      AppTheme.wimbledon => (
+        const Color(0xFF0E3626),
+        const Color(0xFFE7CE8B),
+        const Color(0xFF3A6B54),
+      ),
+    };
+
 class _Appearance extends StatelessWidget {
   const _Appearance();
 
@@ -419,9 +438,9 @@ class _Appearance extends StatelessWidget {
                   Builder(
                     builder: (_) {
                       final selected = app.theme == t;
-                      final sage = t == AppTheme.sageCream;
+                      final (bg, dot, border) = _themeChipColors(t);
                       return Tap(
-                        tip: sage ? l.themeSageCream : l.themeDefault,
+                        tip: themeNameOf(t, l),
                         onTap: () => app.setTheme(t),
                         builder: (_, h, _) => AnimatedContainer(
                           duration: const Duration(milliseconds: 150),
@@ -446,24 +465,17 @@ class _Appearance extends StatelessWidget {
                               height: 24,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                color: sage
-                                    ? const Color(0xFFF5F0E6)
-                                    : const Color(0xFF0B0B0D),
+                                color: bg,
                                 shape: BoxShape.circle,
-                                border: sage
-                                    ? Border.all(
-                                        color: const Color(0xFFB9C4AF),
-                                        width: 1,
-                                      )
-                                    : null,
+                                border: border == null
+                                    ? null
+                                    : Border.all(color: border, width: 1),
                               ),
                               child: Container(
-                                width: sage ? 10 : 8,
-                                height: sage ? 10 : 8,
+                                width: t == AppTheme.defaultTheme ? 8 : 10,
+                                height: t == AppTheme.defaultTheme ? 8 : 10,
                                 decoration: BoxDecoration(
-                                  color: sage
-                                      ? const Color(0xFF4A5C41)
-                                      : const Color(0xFFD6B0FA),
+                                  color: dot,
                                   shape: BoxShape.circle,
                                 ),
                               ),

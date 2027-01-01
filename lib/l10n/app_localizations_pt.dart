@@ -473,6 +473,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get themeSageCream => 'Sálvia + Creme';
 
   @override
+  String get themeWimbledon => 'Wimbledon';
+
+  @override
   String get settingsThemeSageCreamHint =>
       'Sálvia + Creme usa seu próprio destaque de sálvia.';
 

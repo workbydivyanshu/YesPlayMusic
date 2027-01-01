@@ -472,6 +472,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get themeSageCream => 'Adaçayı + Krem';
 
   @override
+  String get themeWimbledon => 'Wimbledon';
+
+  @override
   String get settingsThemeSageCreamHint =>
       'Adaçayı + Krem kendi adaçayı vurgu rengini kullanır.';
 

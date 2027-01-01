@@ -103,6 +103,8 @@ class _CommandPaletteState extends State<CommandPalette> {
 
   List<_PaletteAction> _buildActions(AppState app, AppLocalizations l) {
     void go(String route) => app.go(route);
+    final nextTheme =
+        AppTheme.values[(app.theme.index + 1) % AppTheme.values.length];
     final actions = <_PaletteAction>[
       _PaletteAction(
         label: l.tabSongs,
@@ -152,15 +154,9 @@ class _CommandPaletteState extends State<CommandPalette> {
       _PaletteAction(
         label: l.commandPaletteToggleTheme,
         icon: 'eye',
-        subtitle: app.theme == AppTheme.sageCream
-            ? l.themeDefault
-            : l.themeSageCream,
+        subtitle: themeNameOf(nextTheme, l),
         run: () {
-          app.setTheme(
-            app.theme == AppTheme.sageCream
-                ? AppTheme.defaultTheme
-                : AppTheme.sageCream,
-          );
+          app.setTheme(nextTheme);
           app.applyTheme();
         },
       ),

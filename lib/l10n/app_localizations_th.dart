@@ -472,6 +472,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get themeSageCream => 'เสจ + ครีม';
 
   @override
+  String get themeWimbledon => 'Wimbledon';
+
+  @override
   String get settingsThemeSageCreamHint => 'ธีมเสจ + ครีมใช้สีเน้นเสจของตัวเอง';
 
   @override

@@ -472,6 +472,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get themeSageCream => 'Szałwia + Krem';
 
   @override
+  String get themeWimbledon => 'Wimbledon';
+
+  @override
   String get settingsThemeSageCreamHint =>
       'Motyw Szałwia + Krem używa własnego akcentu szałwiowego.';
 

@@ -469,6 +469,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeSageCream => '鼠尾草 + 奶油';
 
   @override
+  String get themeWimbledon => 'Wimbledon';
+
+  @override
   String get settingsThemeSageCreamHint => '「鼠尾草 + 奶油」主题使用固定的鼠尾草主题色。';
 
   @override
@@ -3072,6 +3075,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get themeSageCream => '鼠尾草 + 奶油';
+
+  @override
+  String get themeWimbledon => 'Wimbledon';
 
   @override
   String get settingsThemeSageCreamHint => '「鼠尾草 + 奶油」主題使用固定的鼠尾草主題色。';

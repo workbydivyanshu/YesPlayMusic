@@ -472,6 +472,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get themeSageCream => 'Sage + Krim';
 
   @override
+  String get themeWimbledon => 'Wimbledon';
+
+  @override
   String get settingsThemeSageCreamHint =>
       'Sage + Krim menggunakan aksen sage sendiri.';
 

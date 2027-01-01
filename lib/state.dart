@@ -7036,8 +7036,8 @@ class AppState extends ChangeNotifier {
   Future<bool> resetCacheDir({bool? caseInsensitive}) =>
       setCacheDir(defaultCacheRoot(), caseInsensitive: caseInsensitive);
 
-  /// 当前主题是默认深色（Sage + Cream 为浅色）。
-  bool get isDark => _theme == AppTheme.defaultTheme;
+  /// 当前主题是深色（Sage + Cream 为浅色，Wimbledon 为深色）。
+  bool get isDark => _theme != AppTheme.sageCream;
 
   AppTheme _theme = AppTheme.fromKey(_prefs()['theme']);
   AppTheme get theme => _theme;
@@ -7054,6 +7054,10 @@ class AppState extends ChangeNotifier {
       P = Palette.sageCream;
       accent = sageAccent;
       accentOnDark = sageAccentOnDark;
+    } else if (_theme == AppTheme.wimbledon) {
+      P = Palette.wimbledon;
+      accent = wimbledonAccent;
+      accentOnDark = wimbledonAccentOnDark;
     } else {
       P = Palette.darkPalette;
       accent = swatchesDark[swatch];
