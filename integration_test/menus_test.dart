@@ -13,7 +13,7 @@ Future<E2ERig> bootPlaying(E2EDriver t) async {
   final rig = await bootE2E(t);
   await scanMusicFolder(t, rig.app, writeFixtureMusic());
   await tapAndSettle(t, find.text('歌曲'));
-  await doubleTapAndSettle(t, find.text('Morning Light'));
+  await tapCenterAndSettle(t, find.text('Morning Light'));
   return rig;
 }
 

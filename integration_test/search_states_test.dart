@@ -62,9 +62,9 @@ void main() {
     expect(find.text('Sunrise Avenue'), findsOneWidget);
     expect(find.text('Sunset Valley'), findsOneWidget);
 
-    // Double-clicking a result plays it (fake stream URL, fake engine);
+    // Tapping a result plays it (fake stream URL, fake engine);
     // the same interaction as the library list.
-    await doubleTapAndSettle(t, find.text('Sunrise Avenue'));
+    await tapCenterAndSettle(t, find.text('Sunrise Avenue'));
     expect(app.track.ref?.id, 's1');
     expect(app.playing, isTrue);
     // Let the async lyrics load settle before teardown disposes the app.

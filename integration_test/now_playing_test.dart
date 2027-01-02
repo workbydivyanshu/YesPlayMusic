@@ -17,7 +17,7 @@ Future<E2ERig> bootPlaying(E2EDriver t) async {
   final rig = await bootE2E(t);
   await scanMusicFolder(t, rig.app, writeFixtureMusic());
   await tapAndSettle(t, find.text('歌曲'));
-  await doubleTapAndSettle(t, firstSongRow);
+  await tapCenterAndSettle(t, firstSongRow);
   return rig;
 }
 
@@ -158,7 +158,7 @@ void main() {
       ),
     );
     await tapAndSettle(t, find.text('歌曲'));
-    await doubleTapAndSettle(t, firstSongRow);
+    await tapCenterAndSettle(t, firstSongRow);
 
     rig.app.openNowPlaying();
     await frames(t, 12);
@@ -178,7 +178,7 @@ void main() {
       writeFixtureMusicWithLrc('[00:01.00]First fixture line\n'),
     );
     await tapAndSettle(t, find.text('歌曲'));
-    await doubleTapAndSettle(t, firstSongRow);
+    await tapCenterAndSettle(t, firstSongRow);
 
     rig.app.openNowPlaying();
     await frames(t, 12);

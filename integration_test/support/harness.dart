@@ -306,11 +306,13 @@ Future<void> tapAndSettle(E2EDriver t, Finder finder) async {
   await frames(t, 6);
 }
 
-/// Taps twice quickly (double tap), then pumps for the reaction.
-Future<void> doubleTapAndSettle(E2EDriver t, Finder finder) async {
+/// Taps the center of [finder] once, then pumps for the reaction.
+///
+/// Row activation is a single tap since the click-model change (a plain
+/// click plays the song); this replaces the old double-tap helper, whose
+/// second tap would now toggle playback back to paused.
+Future<void> tapCenterAndSettle(E2EDriver t, Finder finder) async {
   final c = t.getCenter(finder);
-  await t.tapAt(c);
-  await t.pump(const Duration(milliseconds: 60));
   await t.tapAt(c);
   await frames(t, 6);
 }

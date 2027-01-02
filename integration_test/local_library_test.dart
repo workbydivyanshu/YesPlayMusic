@@ -14,7 +14,7 @@ void main() {
   setUpAll(prepareE2E);
   tearDown(cleanupE2E);
 
-  e2eTest('scan fixture folder, songs listed, double-click plays', (t) async {
+  e2eTest('scan fixture folder, songs listed, tap plays', (t) async {
     final rig = await bootE2E(t);
     final app = rig.app;
     final dir = writeFixtureMusic();
@@ -40,9 +40,9 @@ void main() {
     expect(app.hasQueue, isFalse);
     expect(find.byKey(const Key('mini-now-seg')), findsNothing);
 
-    // Double-clicking a row replaces the queue with the library list and
-    // plays the double-clicked song.
-    await doubleTapAndSettle(t, find.text('Morning Light'));
+    // Tapping a row replaces the queue with the library list and plays
+    // the tapped song.
+    await tapCenterAndSettle(t, find.text('Morning Light'));
     expect(app.playing, isTrue);
     expect(app.hasQueue, isTrue);
     expect(app.track.title, 'Morning Light');
@@ -61,7 +61,7 @@ void main() {
     final app = rig.app;
     await scanMusicFolder(t, app, writeFixtureMusic());
     await tapAndSettle(t, find.text('歌曲'));
-    await doubleTapAndSettle(t, firstSongRow);
+    await tapCenterAndSettle(t, firstSongRow);
     expect(app.queue.length, 3);
     final before = app.queue.length;
     // The third song row is a different song than the one playing.
@@ -91,7 +91,7 @@ void main() {
     final app = rig.app;
     await scanMusicFolder(t, app, writeFixtureMusic());
     await tapAndSettle(t, find.text('歌曲'));
-    await doubleTapAndSettle(t, firstSongRow);
+    await tapCenterAndSettle(t, firstSongRow);
     expect(app.playing, isTrue);
 
     // Open Now Playing on the queue tab.
